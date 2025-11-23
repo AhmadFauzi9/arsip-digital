@@ -9,16 +9,7 @@ import {
   buatPesanModal,
 } from "@/components/Modal";
 import { makeAuthenticatedRequest } from "@/utils/auth";
-
-const API_BASE =
-  (process.env.NEXT_PUBLIC_BACKEND_URL
-    ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, "")
-    : "") || "";
-
-function api(path) {
-  if (API_BASE) return `${API_BASE}/api${path}`;
-  return `/api${path}`;
-}
+import { api } from "@/utils/config";
 
 export default function ToolbarTrashActions({
   selectedItems = [],
@@ -38,7 +29,7 @@ export default function ToolbarTrashActions({
 
   const performPermanentDeleteApi = async (items) => {
     const ids = items.map((i) => i.ID ?? i.id).filter(Boolean);
-    await makeAuthenticatedRequest(api("/ijazah/batch/permanent_delete"), {
+    await makeAuthenticatedRequest(api("/ijazah/delete/permanent/batch/"), {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids }),

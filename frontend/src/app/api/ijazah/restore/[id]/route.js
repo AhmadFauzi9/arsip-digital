@@ -1,6 +1,7 @@
 // src/app/api/ijazah/restore/[id]/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function PUT(request, { params }) {
   try {
@@ -12,12 +13,7 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Backend: PUT /api/ijazah/restore/:id
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/ijazah/restore/${id}`;
-
-    const res = await fetch(backendUrl, {
+    const res = await fetch(backendApi(`/ijazah/restore/${id}`), {
       method: "PUT",
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",

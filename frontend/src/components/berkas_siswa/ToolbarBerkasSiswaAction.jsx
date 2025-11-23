@@ -12,7 +12,6 @@ export default function ToolbarBerkasSiswaAction({
   openModal,
   onActionSuccess = () => {},
   activeTab,
-  // Tambahkan prop baru untuk membuka modal
   onUploadBatch,
 }) {
   const handleWarning = (action) => {

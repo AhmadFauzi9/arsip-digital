@@ -1,19 +1,9 @@
-// src/components/UploadBatchForm.jsx
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { makeAuthenticatedRequest } from "@/utils/auth";
-import Modal from "../Modal";
-
-const API_BASE =
-  (process.env.NEXT_PUBLIC_BACKEND_URL
-    ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, "")
-    : "") || "";
-
-function api(path) {
-  if (API_BASE) return `${API_BASE}/api${path}`;
-  return `/api${path}`;
-}
+import { api } from "@/utils/config";
+import Modal from "@/components/Modal";
 
 export default function UploadBatchForm() {
   const [modal, setModal] = useState({
@@ -24,7 +14,98 @@ export default function UploadBatchForm() {
     onConfirm: null,
   });
 
-  const closeModal = () => setModal((prev) => ({ ...prev, isOpen: false }));
+  // Ref untuk menyimpan form data agar bisa dikirim ulang saat konfirmasi overwrite
+  const formDataRef = useRef(null);
+  const formRef = useRef(null);
+
+  const closeModal = () =>
+    setModal((prev) => ({ ...prev, isOpen: false, onConfirm: null }));
+
+  // --- FUNGSI UPLOAD UTAMA (REUSABLE) ---
+  const processUpload = async (formData, force = false) => {
+    setModal({
+      isOpen: true,
+      type: "loading",
+      title: force ? "Menimpa Data..." : "Sedang Upload",
+      message: "Mohon tunggu sebentar...",
+    });
+
+    try {
+      // Tambahkan query param jika force update
+      const endpoint = force
+        ? "/ijazah/upload_batch?force_update=true"
+        : "/ijazah/upload_batch";
+
+      const data = await makeAuthenticatedRequest(api(endpoint), {
+        method: "POST",
+        body: formData,
+      });
+
+      const gagal = Array.isArray(data?.gagal) ? data.gagal : [];
+      const sukses = Array.isArray(data?.sukses) ? data.sukses : [];
+
+      // --- LOGIKA DETEKSI DUPLIKAT ---
+      // Mencari pesan error spesifik dari backend ("sudah ada" atau "force_update")
+      const duplicateErrors = gagal.filter(
+        (msg) =>
+          msg.toLowerCase().includes("sudah ada") ||
+          msg.toLowerCase().includes("force_update")
+      );
+
+      // Jika ada error duplikat DAN ini bukan mode force, tampilkan konfirmasi
+      if (!force && duplicateErrors.length > 0) {
+        setModal({
+          isOpen: true,
+          type: "confirm",
+          title: "Data Sudah Ada",
+          message: `Ditemukan ${duplicateErrors.length} data Ijazah yang NISN-nya sudah ada. Apakah Anda ingin menimpa (Update) data tersebut dengan file baru?`,
+          onConfirm: () => {
+            // Panggil ulang fungsi dengan force = true
+            processUpload(formData, true);
+          },
+        });
+        return; // Berhenti di sini, jangan reset form dulu
+      }
+      // --------------------------------
+
+      if (gagal.length > 0) {
+        const detail =
+          gagal.length > 10
+            ? gagal.slice(0, 10).join("\n") +
+              `\n...(+${gagal.length - 10} lainnya)`
+            : gagal.join("\n");
+
+        setModal({
+          isOpen: true,
+          type: "info",
+          title: `Upload Selesai — Gagal ${gagal.length}`,
+          message: `Sukses: ${sukses.length}\nGagal: ${gagal.length}\n\nDetail Error:\n${detail}`,
+        });
+      } else {
+        setModal({
+          isOpen: true,
+          type: "success",
+          title: "Sukses",
+          message: `Semua file berhasil diunggah (${sukses.length} file).`,
+        });
+      }
+
+      // Reset form hanya jika proses selesai tuntas
+      if (formRef.current) formRef.current.reset();
+      formDataRef.current = null;
+    } catch (err) {
+      console.error("Batch upload error:", err);
+      setModal({
+        isOpen: true,
+        type: "error",
+        title: "Error",
+        message:
+          err?.message ||
+          err?.response?.message ||
+          "Gagal mengunggah batch ijazah.",
+      });
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -44,58 +125,11 @@ export default function UploadBatchForm() {
       return;
     }
 
-    setModal({
-      isOpen: true,
-      type: "loading",
-      title: "Sedang Upload Batch",
-      message: "Mohon tunggu sebentar...",
-    });
+    // Simpan ref data form
+    formDataRef.current = fd;
 
-    try {
-      // ⬇️ makeAuthenticatedRequest langsung kembalikan JSON
-      const data = await makeAuthenticatedRequest(api("/ijazah/upload_batch"), {
-        method: "POST",
-        body: fd,
-      });
-
-      const gagal = Array.isArray(data?.gagal) ? data.gagal : [];
-      const sukses = Array.isArray(data?.sukses) ? data.sukses : [];
-
-      if (gagal.length > 0) {
-        const detail =
-          gagal.length > 10
-            ? gagal.slice(0, 10).join("\n") +
-              `\n...(+${gagal.length - 10} lainnya)`
-            : gagal.join("\n");
-
-        setModal({
-          isOpen: true,
-          type: "info",
-          title: `Upload selesai — Gagal ${gagal.length}`,
-          message: `Sukses: ${sukses.length}\nGagal: ${gagal.length}\n\nDetail:\n${detail}`,
-        });
-      } else {
-        setModal({
-          isOpen: true,
-          type: "info",
-          title: "Sukses",
-          message: `Semua file berhasil diunggah (${sukses.length} file).`,
-        });
-      }
-
-      formElement.reset();
-    } catch (err) {
-      console.error("Batch upload error:", err);
-      setModal({
-        isOpen: true,
-        type: "info",
-        title: "Error",
-        message:
-          err?.message ||
-          err?.response?.message ||
-          "Gagal mengunggah batch ijazah.",
-      });
-    }
+    // Mulai proses upload (mode normal/non-force)
+    await processUpload(fd, false);
   };
 
   return (
@@ -113,6 +147,7 @@ export default function UploadBatchForm() {
       <div className="card">
         <div className="form-section">
           <form
+            ref={formRef}
             id="batchUploadForm"
             className="upload-form"
             onSubmit={handleSubmit}
@@ -140,6 +175,16 @@ export default function UploadBatchForm() {
             </button>
           </form>
         </div>
+        <div className="form-section">
+          <span>
+            Apabila data ijazah masih tersimpan di
+            <span style={{ fontWeight: "bold" }}> Trash Ijazah </span>, mohon
+            hapus atau pulihkan data tersebut terlebih dahulu
+            <span style={{ fontWeight: "bold" }}>
+              untuk mencegah error saat melakukan unggah ulang.
+            </span>
+          </span>
+        </div>
       </div>
 
       <Modal
@@ -148,7 +193,14 @@ export default function UploadBatchForm() {
         title={modal.title}
         message={modal.message}
         onClose={closeModal}
-        onConfirm={modal.onConfirm}
+        onConfirm={async () => {
+          // Handle async confirm agar loading state modal berjalan mulus
+          if (modal.onConfirm) {
+            await modal.onConfirm();
+          } else {
+            closeModal();
+          }
+        }}
       />
     </div>
   );
