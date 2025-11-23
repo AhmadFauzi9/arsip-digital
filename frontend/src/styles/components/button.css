@@ -1,0 +1,64 @@
+/* ====== src/styles/components/button.css ====== */
+/* biru #1066b7 */
+/* hijau #149F1D */
+
+.kelasList button.btn-edit,
+.kelasList button.btn-cancel-table,
+.kelasList button.btn-delete,
+.tahunList button.btn-edit,
+.tahunList button.btn-cancel-table,
+.tahunList button.btn-view,
+.tahunList button.btn-delete {
+  border: none;
+  margin: 3px;
+  padding: 5px 10px;
+  cursor: pointer;
+  justify-items: center;
+  text-decoration: none;
+  color: #fff;
+}
+
+.kelasList button.btn-edit,
+.tahunList button.btn-edit {
+  background: #007bff;
+}
+
+.kelasList button.btn-delete,
+.tahunList button.btn-delete {
+  background: #cf1212;
+}
+
+.kelasList button.btn-cancel-table,
+.tahunList button.btn-cancel-table {
+  background: #c5c5c5;
+}
+
+/* Tombol Aksi */
+button.btn-restore,
+button.btn-download,
+button.btn-edit,
+button.btn-cancel-table,
+button.btn-view,
+button.btn-delete {
+  border: none;
+  margin: auto;
+  padding: 1px;
+  cursor: pointer;
+  justify-items: center;
+  text-decoration: none;
+  border-radius: 5px;
+  background: none;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+/* Icon Tombol Aksi */
+.btn-restore img,
+.btn-download img,
+.btn-edit img,
+.btn-cancel-table img,
+.btn-view img,
+.btn-delete img {
+  width: 20px !important;
+  margin: 3px 3px 2px 3px;
+}

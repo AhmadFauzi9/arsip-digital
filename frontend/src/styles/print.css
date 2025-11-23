@@ -1,0 +1,123 @@
+/* FILE: src/styles/print.css */
+
+/* Sembunyikan container print di layar biasa */
+.print-container {
+  display: none;
+}
+
+@media print {
+  /* 1. SEMBUNYIKAN SEMUA ELEMEN BODY SECARA DEFAULT */
+  body * {
+    visibility: hidden;
+  }
+
+  /* 2. TAMPILKAN HANYA CONTAINER PRINT KITA */
+  .print-container,
+  .print-container * {
+    visibility: visible;
+  }
+
+  /* 3. POSISIKAN CONTAINER PRINT MENUTUPI HALAMAN */
+  .print-container {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 20px;
+    background-color: white;
+    z-index: 99999; /* Pastikan dia di atas segalanya */
+  }
+
+  /* 4. FORMAT HALAMAN */
+  @page {
+    size: auto;
+    margin: 5mm;
+  }
+
+  /* 5. STYLE TABEL AGAR RAPI */
+  .print-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 11px;
+    color: black;
+  }
+  .print-table th,
+  .print-table td {
+    border: 1px solid black;
+    padding: 4px;
+    text-align: center;
+  }
+  .print-table th {
+    background-color: #f0f0f0 !important;
+    -webkit-print-color-adjust: exact; /* Agar warna background tercetak */
+    print-color-adjust: exact;
+  }
+  .print-table td:nth-child(4) {
+    /* Kolom Nama */
+    text-align: left;
+    padding-left: 5px;
+  }
+
+  /* 6. FORMAT TEXT & TANDA TANGAN */
+  .print-header {
+    text-align: center;
+    border-bottom: 2px solid black;
+    margin-bottom: 10px;
+    padding-bottom: 5px;
+  }
+  .print-header h1 {
+    font-size: 16px;
+    margin: 5px 0;
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+  .print-header p {
+    font-size: 12px;
+    margin: 2px 0;
+  }
+
+  .signature-section {
+    margin-top: 30px;
+    font-size: 12px;
+    page-break-inside: avoid;
+  }
+  .signature-flex {
+    display: flex;
+    justify-content: space-between;
+    text-align: center;
+  }
+  .signature-box {
+    width: 40%;
+  }
+  .signature-space {
+    height: 60px;
+  }
+  .signature-name {
+    font-weight: bold;
+    text-decoration: underline;
+  }
+
+  /* 7. PERTAHANKAN BADGE WARNA */
+  .keterangan-badge {
+    color: white !important;
+    border-radius: 4px;
+    padding: 2px 5px;
+    font-size: 9px;
+    font-weight: bold;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Pastikan warna ini sesuai dengan CSS global Anda */
+  .keterangan-lengkap {
+    background-color: #0d6efd !important;
+  }
+  .keterangan-kurang {
+    background-color: #dc3545 !important;
+  }
+  .keterangan-blur {
+    background-color: #fd7e14 !important;
+  }
+}

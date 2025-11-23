@@ -1,0 +1,72 @@
+@import url("https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,300..900;1,300..900&display=swap");
+
+html,
+body {
+  font-family: var(--font-rubik), "Rubik", system-ui, sans-serif;
+  font-optical-sizing: auto;
+  font-smooth: always;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--foreground);
+  background: var(--background);
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (prefers-color-scheme: light) {
+  html {
+    color-scheme: light;
+  }
+}
+
+/* src/app/globals.css */
+
+/* --- Layouts & Base Styles --- */
+@import url("../styles/layout/base.css");
+@import url("../styles/layout/sidebar.css");
+@import url("../styles/layout/wrapper.css");
+@import url("../styles/style.css"); /* Gaya utama */
+@import url("../styles/form.css");
+
+/* --- Components Styles --- */
+@import url("../styles/components/button.css");
+@import url("../styles/components/modal.css");
+@import url("../styles/components/pagination.css");
+@import url("../styles/components/spinner.css");
+@import url("../styles/components/tab.css");
+@import url("../styles/components/modal-edit-ijazah.css");
+
+/* --- Page Specific Styles --- */
+@import url("../styles/arsip-ijazah.css");
+@import url("../styles/berkas_siswa.css");
+@import url("../styles/login.css");
+@import url("../styles/print.css");
+@import url("../styles/settings.css");
+@import url("../styles/table.css");
+@import url("../styles/trash-ijazah.css");
+@import url("../styles/upload-ijazah.css");
+
+/* Tambahkan semua gaya Tailwind/global lainnya di sini */

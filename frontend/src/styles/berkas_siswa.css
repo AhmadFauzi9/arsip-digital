@@ -1,0 +1,77 @@
+/* FILE: src/styles/berkas_siswa.css (atau arsip-ijazah.css) */
+
+/* =================================================
+   1. Style untuk sel (TD) Keterangan
+   =================================================
+*/
+.keterangan.berkas-siswa {
+  text-align: center;
+}
+
+/* =================================================
+   2. Style Dasar untuk Badge Keterangan (SPAN)
+   =================================================
+*/
+td.keterangan.berkas-siswa {
+  text-transform: lowercase;
+  text-transform: capitalize !important;
+}
+.keterangan-badge {
+  /* Penting: membuat span seperti blok agar padding dan background mengikuti konten */
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 10px;
+  font-weight: bold; /* Opsional: Agar teks lebih menonjol */
+}
+
+/* =================================================
+   3. Style Kondisional (Warna dan Background)
+   =================================================
+*/
+.keterangan-lengkap {
+  background: #007bff; /* Biru */
+  color: white;
+}
+
+.keterangan-kurang {
+  background: #ff0019de; /* Merah */
+  color: white;
+}
+
+.keterangan-blur {
+  background: #495057; /* Abu-abu gelap */
+  color: white;
+}
+
+.keterangan-default {
+  background: #dee2e6; /* Abu-abu muda */
+  color: black;
+}
+
+.title-berkas-siswa {
+  text-transform: capitalize;
+}
+
+img.status-ada {
+  width: 20px !important;
+  height: auto;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+img.status-tidak-ada {
+  width: 20px !important;
+  height: auto;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.upload-batch .btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 1rem !important;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: background-color 0.2s, transform 0.1s;
+}

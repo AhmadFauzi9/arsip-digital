@@ -1,0 +1,194 @@
+// File: deleteBerkasSiswaController.go
+
+package berkas_siswa
+
+import (
+	"arsip-digital/backend/config"
+	"arsip-digital/backend/helper"
+	"arsip-digital/backend/models"
+	"fmt"
+	"log"
+	"net/http"
+	"path" // Ganti path/filepath menjadi path
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+)
+
+// Helper untuk memindahkan/me-rename satu file
+func archiveOneFile(storageType string, berkas *models.BerkasSiswa, tipeFile string) (string, error) {
+	var driveID *string
+	var namaFile *string
+
+	if tipeFile == "IJAZAH" {
+		driveID = &berkas.DriveFileIDIjazah
+		namaFile = &berkas.NamaFileIjazah
+	} else if tipeFile == "KK" {
+		driveID = &berkas.DriveFileIDKK
+		namaFile = &berkas.NamaFileKK
+	} else {
+		return "", fmt.Errorf("tipe file tidak valid")
+	}
+
+	if *driveID == "" {
+		return *driveID, nil // Tidak ada file, tidak perlu diproses
+	}
+
+	// 1. Tentukan Nama File Arsip Baru
+	// Menggunakan time.Now().UnixNano() untuk memastikan nama unik, menghindari konflik
+	archiveName := fmt.Sprintf("ARCHIVE_%s_%s_%d", tipeFile, *namaFile, time.Now().UnixNano())
+
+	var trashFolderName string
+	var newID string
+	var err error
+
+	switch storageType {
+	case "DROPBOX":
+		trashFolderName = config.GetEnv("DROPBOX_TRASH_BERKAS_SISWA_FOLDER", "/Trash Arsip Berkas Siswa")
+		if err = helper.PastikanFolderDropbox(trashFolderName); err != nil {
+			return *driveID, fmt.Errorf("gagal memastikan folder trash Dropbox: %w", err)
+		}
+
+		// Dropbox Move membutuhkan currentPath (ID) dan newPath.
+		// *driveID di sini adalah path lama (e.g., /Arsip Berkas Siswa/Berkas Siswa 7-A 2024-2025/BERKAS_IJAZAH_...)
+		currentPath := *driveID
+		newPath := path.Join(trashFolderName, archiveName) // Path baru, termasuk nama file archive
+
+		if err = helper.MoveFile(storageType, currentPath, newPath); err != nil {
+			return *driveID, fmt.Errorf("gagal memindahkan file %s Dropbox (Soft Delete): %w", tipeFile, err)
+		}
+		newID = newPath // Setelah move, ID baru adalah path barunya
+
+	case "GOOGLE_DRIVE":
+		trashFolderName = config.GetEnv("DRIVE_TRASH_BERKAS_SISWA_FOLDER", "Trash Arsip Berkas Siswa")
+		trashFolderID, e := helper.PastikanFolderGoogleDrive(trashFolderName)
+		if e != nil {
+			return *driveID, fmt.Errorf("gagal memastikan folder trash GD: %w", e)
+		}
+
+		// Pindahkan file ke folder trash (gunakan MoveFile)
+		if e = helper.MoveFile(storageType, *driveID, trashFolderID); e != nil {
+			return *driveID, fmt.Errorf("gagal memindahkan file %s GD (Soft Delete): %w", tipeFile, e)
+		}
+
+		// Rename file di folder trash (gunakan RenameFile dengan ID yang sama)
+		if e = helper.RenameFile(storageType, *driveID, archiveName); e != nil {
+			return *driveID, fmt.Errorf("gagal me-rename file %s GD: %w", tipeFile, e)
+		}
+		newID = *driveID // Di GD, FileID tetap sama
+
+	case "IDCLOUDHOST":
+		trashFolderName = config.GetEnv("IDCLOUDHOST_TRASH_BERKAS_SISWA_FOLDER", "/Trash Arsip Berkas Siswa")
+		// Pastikan folder trash ada (di simulasi lokal)
+		if err = helper.PastikanFolderIdCloudHost(trashFolderName); err != nil {
+			return *driveID, fmt.Errorf("gagal memastikan folder trash IDCloudHost: %w", err)
+		}
+
+		// IDCloudHost menggunakan path sebagai ID (DriveFileIDKK/Ijazah adalah path file)
+		currentPath := *driveID
+		newPath := path.Join(trashFolderName, archiveName)
+
+		// Pindahkan file dari path lama ke path baru (di trash folder)
+		if err = helper.MoveFile(storageType, currentPath, newPath); err != nil {
+			return *driveID, fmt.Errorf("gagal memindahkan file %s IDCloudHost (Soft Delete): %w", tipeFile, err)
+		}
+
+		// Karena IDCloudHost menggunakan path sebagai ID, ID baru adalah path baru.
+		newID = newPath
+
+	default:
+		log.Printf("Storage Type %s tidak dikenali, skip file operation.", storageType)
+		return *driveID, nil
+	}
+
+	// Update nama file di DB
+	*namaFile = archiveName
+	return newID, nil
+}
+
+// 🗑️ SoftDeleteBerkasSiswa: Memindahkan file ke trash folder, me-rename, dan soft-delete DB
+func SoftDeleteBerkasSiswa(c *gin.Context) {
+	// ... (Kode tidak berubah, sudah memanggil archiveOneFile dengan benar)
+	id := c.Param("id")
+	var berkas models.BerkasSiswa
+
+	// 1. Ambil Data
+	if err := config.DB.First(&berkas, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Data tidak ditemukan"})
+		return
+	}
+
+	// 2. Tentukan Storage Type
+	storageType := strings.ToUpper(strings.TrimSpace(berkas.StorageType))
+	if storageType == "" {
+		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
+	}
+
+	// 3. Proses Soft Delete File Ijazah
+	newIDIjazah, errIjazah := archiveOneFile(storageType, &berkas, "IJAZAH")
+	if errIjazah != nil {
+		log.Println(errIjazah)
+	} else {
+		berkas.DriveFileIDIjazah = newIDIjazah
+	}
+
+	// 4. Proses Soft Delete File KK
+	newIDKK, errKK := archiveOneFile(storageType, &berkas, "KK")
+	if errKK != nil {
+		log.Println(errKK)
+	} else {
+		berkas.DriveFileIDKK = newIDKK
+	}
+
+	// 5. Soft Delete di DB
+	if err := config.DB.Delete(&berkas).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal soft-delete data: " + err.Error()})
+		return
+	}
+
+	// 6. Simpan perubahan DriveFileID yang baru (path di trash) dan NamaFile
+	config.DB.Save(&berkas)
+
+	c.JSON(http.StatusOK, gin.H{"message": "Data berkas siswa berhasil diarsipkan (soft-deleted). File Ijazah dan KK di cloud telah dipindahkan/di-rename."})
+}
+
+// 💥 PermanentDeleteBerkasSiswa: Hapus permanen data dan file
+func PermanentDeleteBerkasSiswa(c *gin.Context) {
+	id := c.Param("id")
+	var berkas models.BerkasSiswa
+
+	// 1. Ambil Data (termasuk yang soft-deleted)
+	if err := config.DB.Unscoped().First(&berkas, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Data tidak ditemukan"})
+		return
+	}
+
+	// 2. Tentukan Storage Type
+	storageType := strings.ToUpper(strings.TrimSpace(berkas.StorageType))
+	if storageType == "" {
+		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
+	}
+
+	// 3. Hapus File Ijazah & KK di Cloud
+	if berkas.DriveFileIDIjazah != "" {
+		if err := helper.DeleteFile(storageType, berkas.DriveFileIDIjazah); err != nil {
+			log.Printf("Gagal menghapus file Ijazah ID %s dari %s: %v", berkas.DriveFileIDIjazah, storageType, err)
+			// Lanjutkan ke KK
+		}
+	}
+	if berkas.DriveFileIDKK != "" {
+		if err := helper.DeleteFile(storageType, berkas.DriveFileIDKK); err != nil {
+			log.Printf("Gagal menghapus file KK ID %s dari %s: %v", berkas.DriveFileIDKK, storageType, err)
+			// Lanjutkan ke DB
+		}
+	}
+
+	// 4. Hapus Permanen di DB
+	if err := config.DB.Unscoped().Delete(&berkas).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data permanen dari database: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Data dihapus permanen dari database dan file dihapus dari cloud"})
+}

@@ -1,0 +1,329 @@
+/* src/styles/components/modal-edit-ijazah.css */
+.modal-overlay {
+  position: fixed;
+  padding: 10px 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  backdrop-filter: blur(3px);
+}
+
+.modal-bulk .custom-modal-content {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+  max-height: 90vh; /* modal tidak lebih tinggi dari layar */
+  display: flex;
+  flex-direction: column;
+  animation: slideInUp 0.3s ease-out;
+}
+
+.custom-modal-content {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+  max-height: 90vh; /* modal tidak lebih tinggi dari layar */
+  width: 40vw;
+  display: flex;
+  flex-direction: column;
+  animation: slideInUp 0.3s ease-out;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid #e0e0e0;
+  flex-shrink: 0; /* jangan ikut mengecil */
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #004085;
+}
+
+.modal-close-btn {
+  background: transparent;
+  border: none;
+  font-size: 2rem;
+  font-weight: 300;
+  color: #888;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.modal-close-btn:hover {
+  color: #333;
+}
+
+/* === MODAL BULK EDIT === */
+.modal-bulk .modal-body {
+  padding: 10px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1; /* isi ruang yang tersedia */
+  min-height: 0; /* penting untuk flexbox agar scroll bekerja */
+}
+
+.modal-bulk .modal-body .modal-body-inner {
+  overflow-y: auto; /* scroll vertikal */
+  flex: 1; /* isi ambil ruang tersisa */
+  border: #ccc 1px solid;
+  box-sizing: border-box;
+  /* background: linear-gradient(0deg, #fff, #ccc); */
+  background-color: #ccc;
+}
+
+/* === MODAL SINGLE EDIT === */
+.modal-body {
+  padding: 10px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1; /* isi ruang yang tersedia */
+  min-height: 0; /* penting untuk flexbox agar scroll bekerja */
+}
+
+.modal-body .modal-body-inner {
+  overflow-y: auto; /* scroll vertikal */
+  flex: 1; /* isi ambil ruang tersisa */
+  box-sizing: border-box;
+  padding-top: 0px;
+}
+
+.table-container {
+  padding-bottom: 10px; /* beri ruang bawah */
+  padding: 0;
+  margin: 0;
+}
+
+.table-container table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 10px 20px;
+  border-top: 1px solid #e0e0e0;
+  flex-shrink: 0; /* tetap menempel bawah */
+  background: #fff; /* biar jelas saat scroll */
+  border-radius: 0 0 12px 12px;
+}
+
+/* === STYLE FORM & TABEL === */
+.edit-form label,
+.edit-table th {
+  font-weight: 600;
+  color: #555;
+  margin: 4px 0 0 2px;
+  font-size: 0.8rem;
+}
+
+.edit-form input,
+.edit-form select,
+.edit-form textarea,
+.edit-table input,
+.edit-table select,
+.edit-table textarea {
+  padding: 4px 10px;
+  border: 1px solid #ccc;
+  background-color: #f1f1f1;
+  border-radius: 6px;
+  font-size: 1rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.edit-form input:focus,
+.edit-form select:focus,
+.edit-form textarea:focus,
+.edit-table input:focus,
+.edit-table select:focus,
+.edit-table textarea:focus {
+  outline: none;
+  /* border-color: #007bff; */
+  /* box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2); */
+}
+
+/* === LABEL DAN FORM INPUT SEJAJAR / HORIZONTAL === */
+.edit-form {
+  margin-right: 5px;
+  padding: 5px;
+  grid-template-columns: 150px 1fr;
+  gap: 1px 0;
+  align-items: top;
+}
+
+.edit-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.edit-table th {
+  padding: 10px 15px;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.edit-table td {
+  padding: 4px 10px;
+  text-align: left;
+  border-bottom: 1px solid #ddd;
+}
+
+.edit-table td.nomor {
+  text-align: center;
+}
+
+.edit-table td textarea {
+  margin: 2px 0;
+}
+
+.edit-table input,
+.edit-table select,
+.edit-table textarea {
+  min-width: 200px;
+  padding: 5px 8px;
+  outline: none;
+  border: none;
+  border-bottom: 1px solid #ccc;
+  font-size: small;
+}
+
+.edit-table input.kelas {
+  min-width: 100px;
+  width: 100px;
+}
+
+.edit-table input.tgl,
+.edit-table input.tahun {
+  min-width: 60px;
+  width: 60px;
+}
+
+.edit-table textarea {
+  border: 1px solid #ccc;
+  border-color: #ccc !important;
+}
+
+/* === STYLE TOMBOL AKSI === */
+.btn-save,
+.btn-cancel {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.btn-save {
+  background-color: #007bff;
+  color: white;
+}
+
+.btn-save:hover {
+  background-color: #0056b3;
+}
+
+.btn-save:active {
+  transform: scale(0.98);
+}
+
+.btn-cancel {
+  background-color: #e9ecef;
+  color: #495057;
+}
+
+.btn-cancel:hover {
+  background-color: #ced4da;
+}
+
+.btn-cancel:active {
+  transform: scale(0.98);
+}
+
+/* === ANIMASI & STYLE SCROLLBAR (Opsional) === */
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* === STYLING BULK EDIT === */
+.modal-bulk {
+  max-width: 95vw !important;
+  width: 1400px !important;
+}
+
+/* Tambahkan ke file CSS yang sesuai, misalnya modal-edit-ijazah.css */
+.file-exists-tooltip {
+  margin: 5px 0 !important;
+}
+.file-exists-indicator {
+  font-size: 0.7rem;
+  color: #1b1b1b !important;
+  background-color: #ffc107;
+  padding: 3px 10px;
+  border-radius: 15px;
+}
+
+/* === STYLING SCROLLBAR === */
+/* Scrollbar umum */
+.modal-body-inner::-webkit-scrollbar,
+.table-container::-webkit-scrollbar {
+  width: 14px; /* vertikal lebih tebal */
+  height: 14px; /* horizontal lebih tebal */
+}
+
+/* Track (latar belakang scrollbar) */
+.modal-body-inner::-webkit-scrollbar-track,
+.table-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+/* Thumb (batang scrollbar) */
+.modal-body-inner::-webkit-scrollbar-thumb,
+.table-container::-webkit-scrollbar-thumb {
+  background: #999; /* warna lebih gelap */
+  border-radius: 10px;
+  border: 3px solid transparent; /* efek padding internal */
+  background-clip: content-box;
+  transition: background 0.3s;
+}
+
+.modal-body-inner::-webkit-scrollbar-thumb:hover,
+.table-container::-webkit-scrollbar-thumb:hover {
+  background: #666; /* lebih gelap saat hover */
+}
+
+/* Firefox */
+.modal-body-inner,
+.table-container {
+  scrollbar-width: thick; /* tebal */
+  scrollbar-color: #999 #f1f1f1; /* thumb | track */
+}
+
+/* === END STYLING SCROLLBAR === */

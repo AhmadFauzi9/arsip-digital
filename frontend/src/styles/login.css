@@ -1,0 +1,63 @@
+body {
+  margin: 0;
+  padding: 0;
+}
+
+.login-body {
+  background: linear-gradient(-35deg, #04616d, #05193f);
+}
+
+.login-body .content {
+  display: flex !important;
+}
+
+.login-body .content .container-description {
+  width: 700px;
+  display: block !important;
+  background: none;
+  box-shadow: none;
+  color: #f7f9fc;
+  margin: auto;
+  justify-content: center !important;
+}
+
+.login-body h1 {
+  flex: auto;
+  margin: auto 0 10px !important;
+  color: #ffb700;
+  font-size: 4rem;
+  line-height: 43px;
+}
+
+.login-body .content .container-description .title-decoration {
+  width: 400px;
+  margin-left: 60px;
+  border-bottom: solid 4px #f7f9fc;
+}
+
+.login-body .content .container-description .app-description p {
+  color: #f7f9fc;
+  line-height: 1.8rem;
+  font-size: 14px;
+  padding: 10px 50px;
+}
+
+.login-body .content .container-description .app-description p {
+  display: flex;
+  justify-items: center;
+}
+
+/* .login-body .content .container-description .app-description p.medsos {
+  border-left: solid 1px #ffb700;
+  margin-left: 60px;
+} */
+
+.login-body .content .container-description .app-description p img {
+  width: 100px;
+  padding: 0 10px;
+  border-left: solid 2px #ffb700;
+}
+
+.login-body .logo {
+  color: #002a5a;
+}

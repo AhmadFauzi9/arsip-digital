@@ -1,0 +1,55 @@
+/* frontend/src/styles/layout/wrapper.css */
+/* === WRAPPER UTAMA === */
+.wrapper {
+  display: flex;
+  transition: none;
+}
+
+.wrapper.ready {
+  transition: all 0.25s ease;
+}
+
+/* === SIDEBAR === */
+.sidebar {
+  width: 250px;
+  transition: width 0.25s ease-in-out;
+  will-change: width;
+}
+
+.sidebar.collapsed {
+  width: 80px;
+}
+
+/* === ANIMASI KONDISIONAL === */
+.sidebar.animating-expand {
+  transition: width 0.38s cubic-bezier(0.3, 0.9, 0.3, 1); /* smooth expand */
+}
+
+.sidebar.animating-collapse {
+  transition: width 0.38s ease-in-out; /* natural collapse */
+}
+
+/* === KONTEN UTAMA === */
+#main-content {
+  flex: 1;
+  margin-left: 250px;
+  transition: margin-left 0.38s ease-in-out;
+  will-change: margin-left;
+}
+
+.wrapper.animating-expand #main-content {
+  transition: margin-left 0.38s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.wrapper.animating-collapse #main-content {
+  transition: margin-left 0.38s 0.38s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.wrapper.collapsed #main-content {
+  margin-left: 80px;
+}
+
+/* === SAFETY UNTUK SSR === */
+.no-transition * {
+  transition: none !important;
+}

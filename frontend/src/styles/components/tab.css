@@ -1,0 +1,45 @@
+/* Tabs Styling */
+.tabs-container {
+  margin-bottom: 10px;
+  border-bottom: 2px solid #004085;
+}
+
+.tabs {
+  display: flex;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.tab-button {
+  background-color: #e3e2e2;
+  border: none;
+  border-bottom: none;
+  padding: 8px 13px 5px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background-color 0.3s;
+  border-radius: 10px 10px 0 0;
+  margin-right: 4px;
+}
+
+.tab-button:hover {
+  background-color: #b6b6b6;
+}
+
+.tab-button.active {
+  background-color: #004085;
+  color: white;
+  border-color: #004085;
+}
+
+/* Responsive untuk mobile */
+@media (max-width: 768px) {
+  .tabs {
+    flex-wrap: wrap;
+  }
+
+  .tab-button {
+    flex: 1 0 auto;
+    min-width: 80px;
+  }
+}

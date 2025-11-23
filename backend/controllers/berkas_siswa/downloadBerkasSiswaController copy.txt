@@ -1,0 +1,102 @@
+// FILE: downloadBerkasSiswaController.go (VERSI PERBAIKAN)
+package berkas_siswa
+
+import (
+	"arsip-digital/backend/config"
+	"arsip-digital/backend/helper"
+	"arsip-digital/backend/models"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+)
+
+// ⬇️ DownloadBerkasSiswa: Mengunduh satu berkas siswa (streaming)
+// Path: /download/:id/:file_type (file_type: ijazah atau kk)
+func DownloadBerkasSiswa(c *gin.Context) {
+	id := c.Param("id")
+	fileType := strings.ToLower(c.Param("file_type")) // Ambil tipe file
+
+	fmt.Println("INFO: Handler DownloadBerkasSiswa dipanggil.")
+	fmt.Printf("INFO: ID: %s, File Type: %s\n", id, fileType)
+
+	var berkas models.BerkasSiswa
+
+	// 1. Ambil data dari DB
+	if err := config.DB.First(&berkas, id).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Data berkas siswa tidak ditemukan."})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mencari data berkas siswa."})
+		return
+	}
+
+	var driveFileID string
+	var dbFileName string // Ganti nama variabel untuk lebih jelas
+
+	// 2. Tentukan File mana yang akan diunduh
+	if fileType == "ijazah" {
+		driveFileID = berkas.DriveFileIDIjazah
+		dbFileName = berkas.NamaFileIjazah // Nama file lengkap dari DB
+	} else if fileType == "kk" {
+		driveFileID = berkas.DriveFileIDKK
+		dbFileName = berkas.NamaFileKK // Nama file lengkap dari DB
+	} else {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Tipe file tidak valid. Gunakan 'ijazah' atau 'kk'."})
+		return
+	}
+
+	if driveFileID == "" {
+		c.JSON(http.StatusNotFound, gin.H{"error": fmt.Sprintf("File %s tidak ditemukan atau data tidak lengkap (ID file kosong).", strings.ToUpper(fileType))})
+		return
+	}
+
+	// 3. Tentukan Storage Type
+	storage := strings.ToUpper(strings.TrimSpace(berkas.StorageType))
+	if storage == "" {
+		storage = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
+	}
+
+	// 4. Panggil Helper Download
+	// Asumsi helper.DownloadFile mengembalikan (io.ReadCloser, autoFileName, error)
+	reader, autoFileName, err := helper.DownloadFile(storage, driveFileID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Gagal mengunduh file %s dari %s: %v", strings.ToUpper(fileType), storage, err)})
+		return
+	}
+	defer reader.Close()
+
+	// 5. Tentukan Nama File Akhir yang Akan Digunakan untuk Download
+	var finalFileName string
+
+	// Gunakan nama file dari DB (yang sudah lengkap) sebagai prioritas
+	if strings.TrimSpace(dbFileName) != "" {
+		finalFileName = dbFileName
+	} else {
+		// Jika nama DB kosong, gunakan nama dari helper
+		finalFileName = autoFileName
+	}
+
+	// Hapus prefix '/' (yang Anda sebutkan ada di DB)
+	finalFileName = strings.TrimPrefix(finalFileName, "/")
+
+	fmt.Printf("DEBUG: Final Filename yang di-set ke header: %s\n", finalFileName)
+
+	// 6. Set Header dan Streaming
+
+	// 6a. Set Content-Type (PENTING untuk PDF)
+	c.Header("Content-Type", "application/pdf")
+
+	// 6c. Streaming file
+	c.Status(http.StatusOK)
+	_, err = io.Copy(c.Writer, reader)
+	if err != nil {
+		// Log atau handle error streaming
+		c.AbortWithError(http.StatusInternalServerError, err)
+		return
+	}
+}

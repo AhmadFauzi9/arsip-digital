@@ -1,0 +1,435 @@
+.
+├── backend
+│   ├── common
+│   │   └── dataSiswaExcel.go
+│   ├── config
+│   │   ├── db.go
+│   │   ├── env.go
+│   │   └── redis.go
+│   ├── controllers
+│   │   ├── arsip_ijazahs
+│   │   │   ├── deleteIjazahController.go
+│   │   │   ├── downloadIjazahController.go
+│   │   │   ├── getListIjazahController.go
+│   │   │   ├── restoreBatchIjazahController.go
+│   │   │   ├── restoreIjazahController.go
+│   │   │   ├── trashIjazahController.go
+│   │   │   ├── updateBatchIjazahController.go
+│   │   │   ├── updateIjazahController.go
+│   │   │   ├── uploadBatchIjazahController.go
+│   │   │   └── uploadSatuanIjazahController.go
+│   │   ├── arsip_skls
+│   │   │   ├── deleteSKLController.go
+│   │   │   ├── downloadSKLController.go
+│   │   │   ├── getSKLController.go
+│   │   │   ├── updateBatchSKLController.go
+│   │   │   ├── updateSKLController.go
+│   │   │   ├── uploadBatchSKLController.go
+│   │   │   └── uploadSKLSatuanController.go
+│   │   ├── authController.go
+│   │   ├── backupController.go
+│   │   ├── berkas_siswa
+│   │   │   ├── deleteBerkasSiswaController copy.txt
+│   │   │   ├── deleteBerkasSiswaController.go
+│   │   │   ├── downloadBerkasSiswaController copy.txt
+│   │   │   ├── downloadBerkasSiswaController.go
+│   │   │   ├── getListBerkasSiswaController copy.txt
+│   │   │   ├── getListBerkasSiswaController.go
+│   │   │   ├── restoreBerkasSiswaController.go
+│   │   │   ├── trashBerkasSiswaController.go
+│   │   │   ├── updateBerkasSiswaController.go
+│   │   │   ├── uploadBerkasSiswaController copy.txt
+│   │   │   ├── uploadBerkasSiswaController.go
+│   │   │   └── viewBerkasSiswaController.go
+│   │   ├── logs
+│   │   │   ├── deleteLogPerubahanIjazahController.go
+│   │   │   ├── deleteLogUploadedController.go
+│   │   │   ├── getListLogUploaded.go
+│   │   │   └── logPerubahanIjazahController.go
+│   │   ├── masterKelasController.go
+│   │   ├── masterTahunController.go
+│   │   ├── settingsController.go
+│   │   ├── statusController.go
+│   │   ├── usersController.go
+│   │   └── viewFileController.go
+│   ├── converted_pdfs
+│   ├── env copy
+│   ├── go.mod
+│   ├── go.sum
+│   ├── helper
+│   │   ├── convertText.go
+│   │   ├── dropbox copy.txt
+│   │   ├── dropbox.go
+│   │   ├── dropbox_oauth.go
+│   │   ├── exel.go
+│   │   ├── folders.go
+│   │   ├── idCloudHost.go
+│   │   ├── log_ijazah.go
+│   │   ├── log_skl.go
+│   │   ├── parseTanggal.go
+│   │   ├── parsingNamaFile.go
+│   │   ├── pdf_converter copy.txt
+│   │   ├── pdf_converter.go
+│   │   ├── random.go
+│   │   ├── scanOCR.go
+│   │   ├── settings.go
+│   │   ├── storageHandler.go
+│   │   ├── storageTypeGetter.go
+│   │   ├── time_utils.go
+│   │   ├── tingkat.go
+│   │   ├── tokenize.go
+│   │   ├── unzip.go
+│   │   ├── uploadToDrive.go
+│   │   ├── validationFile.go
+│   │   └── zipHelper.go
+│   ├── main.go
+│   ├── middleware
+│   │   ├── authMiddleware.go
+│   │   ├── cors.go
+│   │   └── roleMiddleware.go
+│   ├── models
+│   │   ├── arsip_ijazahs.go
+│   │   ├── berkas_siswa.go
+│   │   ├── job_payload.go
+│   │   ├── log_gagal_upload_file_ijazah.go
+│   │   ├── log_gagal_upload_file_skl.go
+│   │   ├── log_perubahan_ijazahs.go
+│   │   ├── log_upload-batch_ijazah.go
+│   │   ├── log_upload_batch_skl.go
+│   │   ├── master_kelas.go
+│   │   ├── master_tahun.go
+│   │   ├── settings.go
+│   │   ├── skl.go
+│   │   ├── users.go
+│   │   └── wali_kelas.go
+│   ├── ocrScan.py
+│   ├── routes
+│   │   ├── authRoutes.go
+│   │   └── routes.go
+│   ├── tmp
+│   │   └── batch_ijazah
+│   └── worker
+│       ├── batchFileHandler.go
+│       ├── batchWorker.go
+│       └── retentionCleaner.go
+├── collect_scripts.sh
+├── frontend
+│   ├── README.md
+│   ├── collect_scripts.sh
+│   ├── env copy.local
+│   ├── eslint.config.mjs
+│   ├── jsconfig.json
+│   ├── next.config.mjs
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── public
+│   │   ├── file.svg
+│   │   ├── globe.svg
+│   │   ├── icons
+│   │   │   ├── app-folder-white.svg
+│   │   │   ├── archive-black.svg
+│   │   │   ├── archive-letter-white.svg
+│   │   │   ├── archive-white.svg
+│   │   │   ├── book-white.svg
+│   │   │   ├── certificate-2-black.svg
+│   │   │   ├── certificate-2-white.svg
+│   │   │   ├── certificate-3-black.svg
+│   │   │   ├── certificate-3-white.svg
+│   │   │   ├── certificate-black.svg
+│   │   │   ├── certificate-white.svg
+│   │   │   ├── certificate.png
+│   │   │   ├── certificates-black.svg
+│   │   │   ├── certificates-white.svg
+│   │   │   ├── check-green-bold.svg
+│   │   │   ├── check-green.svg
+│   │   │   ├── check-orange.svg
+│   │   │   ├── close-black.svg
+│   │   │   ├── close-white.svg
+│   │   │   ├── copy-document-black.svg
+│   │   │   ├── copy-document-white.svg
+│   │   │   ├── dashboard-black.svg
+│   │   │   ├── dashboard-white.svg
+│   │   │   ├── dashboard2-black.svg
+│   │   │   ├── dashboard2-white.svg
+│   │   │   ├── delete-file-red.svg
+│   │   │   ├── delete-red.svg
+│   │   │   ├── delete-white.svg
+│   │   │   ├── disable-delete-file.svg
+│   │   │   ├── document-black.svg
+│   │   │   ├── document-white.svg
+│   │   │   ├── double-document-black.svg
+│   │   │   ├── double-document-white.svg
+│   │   │   ├── download-green.svg
+│   │   │   ├── download-white.svg
+│   │   │   ├── edit-2-blue.svg
+│   │   │   ├── edit-blue.svg
+│   │   │   ├── edit-list.svg
+│   │   │   ├── edit-white.svg
+│   │   │   ├── edit.svg
+│   │   │   ├── eror-red-bold.svg
+│   │   │   ├── error-red.svg
+│   │   │   ├── excel-document.svg
+│   │   │   ├── excel2.svg
+│   │   │   ├── eye-view-hide.svg
+│   │   │   ├── file-certificate-black.svg
+│   │   │   ├── file-certificate-white.svg
+│   │   │   ├── file-download-black.svg
+│   │   │   ├── file-download-white.svg
+│   │   │   ├── file-upload-black.svg
+│   │   │   ├── file-upload-white.svg
+│   │   │   ├── layout-4-black.svg
+│   │   │   ├── layout-4-white.svg
+│   │   │   ├── letter-2-opened-black.svg
+│   │   │   ├── letter-2-opened-white.svg
+│   │   │   ├── letter-opened-white.svg
+│   │   │   ├── list-check-2-black.svg
+│   │   │   ├── list-check-2-white.svg
+│   │   │   ├── log-black.svg
+│   │   │   ├── log-white.svg
+│   │   │   ├── logout-black.svg
+│   │   │   ├── logout-white.svg
+│   │   │   ├── mail-send-black.svg
+│   │   │   ├── mail-send-white.svg
+│   │   │   ├── medsos.svg
+│   │   │   ├── mrengut-kaget.svg
+│   │   │   ├── mrengut-males.svg
+│   │   │   ├── number-7-black.svg
+│   │   │   ├── number-7-white.svg
+│   │   │   ├── number-8-black.svg
+│   │   │   ├── number-8-white.svg
+│   │   │   ├── number-9-black.svg
+│   │   │   ├── number-9-white.svg
+│   │   │   ├── number-eight-black.svg
+│   │   │   ├── number-eight-white.svg
+│   │   │   ├── number-nine-black.svg
+│   │   │   ├── number-nine-white.svg
+│   │   │   ├── number-seven-black.svg
+│   │   │   ├── number-seven-white.svg
+│   │   │   ├── pencil-2-black.svg
+│   │   │   ├── pencil-2-white.svg
+│   │   │   ├── picture-black.svg
+│   │   │   ├── picture-white.svg
+│   │   │   ├── print-black.svg
+│   │   │   ├── print-white.svg
+│   │   │   ├── restore-green.svg
+│   │   │   ├── restore-white.svg
+│   │   │   ├── senyum-lebar.svg
+│   │   │   ├── senyum-senang.svg
+│   │   │   ├── settings-black.svg
+│   │   │   ├── settings-white.svg
+│   │   │   ├── trash-black.svg
+│   │   │   ├── trash-list.svg
+│   │   │   ├── trash-white.svg
+│   │   │   ├── undo-arrow-green.svg
+│   │   │   ├── undo-green.svg
+│   │   │   ├── upload-batch-black.svg
+│   │   │   ├── upload-batch-white.svg
+│   │   │   ├── upload-black.svg
+│   │   │   ├── upload-cloud-black.svg
+│   │   │   ├── upload-cloud-white.svg
+│   │   │   ├── upload-white.svg
+│   │   │   ├── view-eye-black.svg
+│   │   │   ├── view-eye-blue.svg
+│   │   │   ├── zip-file-purple.svg
+│   │   │   └── zip-file.svg
+│   │   ├── illustration-2.png
+│   │   ├── illustration-3.png
+│   │   ├── illustration.png
+│   │   ├── illustration1.png
+│   │   ├── illustration2.png
+│   │   ├── logos
+│   │   │   ├── mtsa.png
+│   │   │   └── yayasan.png
+│   │   ├── next.svg
+│   │   ├── vercel.svg
+│   │   └── window.svg
+│   └── src
+│       ├── all_my_scripts.txt
+│       ├── app
+│       │   ├── (auth)
+│       │   │   ├── layout.jsx
+│       │   │   └── login
+│       │   │       └── page.jsx
+│       │   ├── (dashboard)
+│       │   │   ├── arsip_ijazah
+│       │   │   │   └── page.jsx
+│       │   │   ├── arsip_skl
+│       │   │   │   └── page.jsx
+│       │   │   ├── berkas_siswa
+│       │   │   │   ├── BerkasSiswaClientPage.jsx
+│       │   │   │   ├── [tingkat]
+│       │   │   │   │   └── page.jsx
+│       │   │   │   └── page.jsx
+│       │   │   ├── home
+│       │   │   │   └── page.jsx
+│       │   │   ├── layout.jsx
+│       │   │   ├── log_batch_ijazah
+│       │   │   │   └── page.jsx
+│       │   │   ├── log_batch_skl
+│       │   │   │   └── page.jsx
+│       │   │   ├── log_upload_ijazah
+│       │   │   │   └── page.jsx
+│       │   │   ├── log_upload_skl
+│       │   │   │   └── page.jsx
+│       │   │   ├── riwayat_ijazah
+│       │   │   │   └── page.jsx
+│       │   │   ├── settings
+│       │   │   │   └── page.jsx
+│       │   │   ├── trash_ijazah
+│       │   │   │   └── page.jsx
+│       │   │   ├── upload_ijazah
+│       │   │   │   └── page.jsx
+│       │   │   └── upload_skl
+│       │   │       └── page.jsx
+│       │   ├── api
+│       │   │   ├── berkas_siswa
+│       │   │   │   ├── [action]
+│       │   │   │   │   └── [id]
+│       │   │   │   │       └── [type]
+│       │   │   │   │           └── route.js
+│       │   │   │   ├── delete
+│       │   │   │   │   └── [id]
+│       │   │   │   │       ├── [type]
+│       │   │   │   │       │   └── route.js
+│       │   │   │   │       └── route.js
+│       │   │   │   ├── delete-by-tingkat
+│       │   │   │   │   └── route.js
+│       │   │   │   ├── download
+│       │   │   │   │   └── zip-by-class
+│       │   │   │   │       └── route.js
+│       │   │   │   ├── list
+│       │   │   │   │   └── route.js
+│       │   │   │   ├── status
+│       │   │   │   │   └── [id]
+│       │   │   │   │       └── route.js
+│       │   │   │   ├── upload_batch
+│       │   │   │   │   └── route.js
+│       │   │   │   └── upload_satuan
+│       │   │   │       └── [id]
+│       │   │   │           └── route.js
+│       │   │   ├── dashboard
+│       │   │   │   └── route.js
+│       │   │   ├── ijazah
+│       │   │   │   ├── list
+│       │   │   │   │   └── route.js
+│       │   │   │   ├── trash
+│       │   │   │   │   └── route.js
+│       │   │   │   ├── upload
+│       │   │   │   │   └── route.js
+│       │   │   │   └── upload_batch
+│       │   │   │       └── route.js
+│       │   │   ├── log_uploaded
+│       │   │   │   ├── log_ijazahs
+│       │   │   │   │   └── route.js
+│       │   │   │   └── log_skls
+│       │   │   │       └── route.js
+│       │   │   ├── login
+│       │   │   │   └── route.js
+│       │   │   ├── master
+│       │   │   │   └── tahun
+│       │   │   │       └── route.js
+│       │   │   └── skl
+│       │   │       ├── list
+│       │   │       │   └── route.js
+│       │   │       ├── update
+│       │   │       │   └── [id]
+│       │   │       │       └── route.js
+│       │   │       └── update-batch
+│       │   │           └── route.js
+│       │   ├── favicon.ico
+│       │   ├── globals.css
+│       │   ├── layout.js
+│       │   ├── page.jsx
+│       │   └── page.module.css
+│       ├── collect_scripts.sh
+│       ├── components
+│       │   ├── ClientShell.jsx
+│       │   ├── Filters.jsx
+│       │   ├── ItemsPerPageSelector.jsx
+│       │   ├── MasterKelas.jsx
+│       │   ├── MasterTahun.jsx
+│       │   ├── Modal.jsx
+│       │   ├── ModalManager.jsx
+│       │   ├── Pagination.jsx
+│       │   ├── Sidebar.jsx
+│       │   ├── StorageSelector.jsx
+│       │   ├── arsip_ijazah
+│       │   │   ├── ActionButtons.jsx
+│       │   │   ├── EditModal.jsx
+│       │   │   ├── Modal copy.jsx
+│       │   │   ├── ToolbarIjazahActions.jsx
+│       │   │   ├── UploadBatchForm.jsx
+│       │   │   ├── UploadIjazahForm copy.jsx
+│       │   │   └── UploadIjazahForm.jsx
+│       │   ├── arsip_skl
+│       │   │   ├── ActionButtonsSKL.jsx
+│       │   │   ├── EditModalSKL.jsx
+│       │   │   ├── ToolbarSKLAction.jsx
+│       │   │   ├── UploadBatchSKLForm.jsx
+│       │   │   ├── UploadSKLForm copy.jsx
+│       │   │   └── UploadSKLForm.jsx
+│       │   ├── berkas_siswa
+│       │   │   ├── ActionButtonsBerkasSiswa copy 2.jsx
+│       │   │   ├── ActionButtonsBerkasSiswa copy.jsx
+│       │   │   ├── ActionButtonsBerkasSiswa.jsx
+│       │   │   ├── BerkasSiswaContainer.jsx
+│       │   │   ├── ToolbarBerkasSiswaAction copy 2.jsx
+│       │   │   ├── ToolbarBerkasSiswaAction copy.jsx
+│       │   │   ├── ToolbarBerkasSiswaAction.jsx
+│       │   │   ├── UploadBatchBerkasSiswa copy.txt
+│       │   │   ├── UploadBatchBerkasSiswa.txt
+│       │   │   ├── UploadDataBerkasSiswaForm.txt
+│       │   │   ├── uploadBerkasSiswaFormModal copy.jsx
+│       │   │   └── uploadBerkasSiswaFormModal.jsx
+│       │   ├── logs
+│       │   │   ├── FilterLog.jsx
+│       │   │   └── ToolbarLogActions.jsx
+│       │   └── trash_ijazah
+│       │       └── ToolbarTrashActions.jsx
+│       ├── context
+│       │   └── SidebarContext.jsx
+│       ├── styles
+│       │   ├── arsip-ijazah.css
+│       │   ├── berkas_siswa.css
+│       │   ├── components
+│       │   │   ├── button.css
+│       │   │   ├── modal-edit-ijazah.css
+│       │   │   ├── modal.css
+│       │   │   ├── pagination.css
+│       │   │   ├── spinner.css
+│       │   │   └── tab.css
+│       │   ├── form.css
+│       │   ├── layout
+│       │   │   ├── base.css
+│       │   │   ├── sidebar.css
+│       │   │   └── wrapper.css
+│       │   ├── login.css
+│       │   ├── print copy.css
+│       │   ├── print.css
+│       │   ├── settings.css
+│       │   ├── style.css
+│       │   ├── table.css
+│       │   ├── trash-ijazah.css
+│       │   └── upload-ijazah.css
+│       └── utils
+│           ├── auth.js
+│           ├── berkasSiswaActionHandler copy 2.js
+│           ├── berkasSiswaActionHandler copy.js
+│           ├── berkasSiswaActionHandler.js
+│           ├── config.js
+│           ├── exportExcel.js
+│           ├── exportExcelSKL.js
+│           ├── exportLogExcel copy.js
+│           ├── exportLogExcel.js
+│           ├── filterAndSort.js
+│           ├── formatter.js
+│           ├── ijazahActionHandler.js
+│           ├── middleware.js
+│           ├── sklActionHandler.js
+│           └── validation.js
+├── requirements.txt
+├── setup_venv.sh
+├── struktur_folder.txt
+└── struktur_program_arsip-digital.txt
+
+85 directories, 348 files

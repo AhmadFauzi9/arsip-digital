@@ -1,0 +1,209 @@
+// FILE: src/components/UploadDataBerkasSiswaForm.jsx
+"use client";
+
+import React, { useState, useEffect } from "react";
+import Modal from "./Modal";
+import { safeOpenModal } from "./Modal"; // Impor safeOpenModal jika dibutuhkan
+
+/**
+ * Modal untuk mengunggah Ijazah dan/atau KK untuk data siswa yang sudah ada.
+ * Bisa juga digunakan untuk menambahkan data baru jika item == null (meski ini lebih baik dihindari).
+ */
+export default function UploadBerkasSiswaForm({
+  isOpen,
+  onClose,
+  item, // Data siswa yang akan di-update (jika ada)
+  onSave, // Handler untuk submit upload
+  onError, // Handler untuk error validasi
+}) {
+  const isNew = !item;
+  const initialForm = {
+    file_ijazah: null,
+    file_kk: null,
+    // Gunakan nilai item yang ada sebagai nilai default untuk dikirimkan di payload
+    nisn: item?.nisn || "",
+    induk: item?.induk || "",
+    nama_siswa: item?.nama_siswa || "",
+    kelas: item?.kelas || "",
+    tahun_ajaran: item?.tahun_ajaran || "",
+    berkas_ijazah: item?.berkas_ijazah || "",
+    berkas_kk: item?.berkas_kk || "",
+    keterangan: item?.keterangan || "",
+  };
+
+  const [form, setForm] = useState(initialForm);
+  const [loading, setLoading] = useState(false);
+  const [modal, setModal] = useState({
+    isOpen: false,
+    type: "info",
+    title: "",
+    message: "",
+  });
+
+  useEffect(() => {
+    // Reset form saat modal dibuka
+    if (isOpen) {
+      setForm(initialForm);
+    }
+  }, [isOpen, item]); // Tambahkan item di dependency agar form direset jika item berubah
+
+  const handleChange = (e) => {
+    const { name, files, value } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: files ? files[0] : value,
+    }));
+  };
+
+  // === VALIDASI FORM ===
+  const validate = () => {
+    // Periksa apakah minimal salah satu file dipilih
+    if (!form.file_ijazah && !form.file_kk) {
+      onError("Pilih minimal satu file (Ijazah atau KK) untuk diunggah.");
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    setLoading(true);
+    try {
+      // Panggil handler onSave dari parent dengan metadata dan file yang diupdate
+      await onSave(initialForm, {
+        // Kirim data metadata awal + file
+        ijazah: form.file_ijazah,
+        kk: form.file_kk,
+      });
+
+      // Sukses
+      onClose();
+    } catch (error) {
+      // Error akan ditangani oleh parent (melalui modal global) atau melalui onError
+      onError(error.message || "Gagal mengunggah berkas.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Komponen ini harus dibungkus dalam Modal khusus
+  if (!isOpen) return null;
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      type="custom"
+      title={`Upload Berkas ${item?.nama_siswa ? item.nama_siswa : ""}`}
+    >
+      {/* Container dan Card Style dari arsip-ijazah */}
+      <div className="container-upload">
+        <div className="card-header">
+          <img
+            src="/icons/upload-black.svg"
+            alt="Upload Icon"
+            className="icons"
+          />
+          <div className="title">
+            <h1>Upload Berkas Siswa</h1>
+          </div>
+        </div>
+        <div className="card">
+          <div className="form-section">
+            <h2 className="section-title">Data Siswa</h2>
+            <div className="upload-form">
+              <input
+                type="text"
+                value={initialForm.nisn}
+                disabled
+                placeholder="NISN"
+              />
+              <input
+                type="text"
+                value={initialForm.induk || "Tidak Ada No. Induk"}
+                disabled
+                placeholder="Nomor Induk"
+              />
+              <input
+                type="text"
+                value={initialForm.nama_siswa}
+                disabled
+                placeholder="Nama Siswa"
+              />
+            </div>
+
+            <form
+              id="uploadForm"
+              className="upload-form"
+              onSubmit={handleSubmit}
+            >
+              <h2 className="section-title">Pilih Berkas (Update/Tambah)</h2>
+
+              {/* Input File Ijazah */}
+              <div className="form-group">
+                <label>File Ijazah (PDF)</label>
+                <input
+                  type="file"
+                  name="file_ijazah"
+                  accept="application/pdf"
+                  onChange={handleChange}
+                />
+                {item && item.nama_file_ijazah && (
+                  <small
+                    style={{
+                      color: "green",
+                      marginTop: "5px",
+                      display: "block",
+                    }}
+                  >
+                    File Ijazah saat ini: **{item.nama_file_ijazah}**
+                  </small>
+                )}
+              </div>
+
+              {/* Input File KK */}
+              <div className="form-group">
+                <label>File Kartu Keluarga (KK) (PDF)</label>
+                <input
+                  type="file"
+                  name="file_kk"
+                  accept="application/pdf"
+                  onChange={handleChange}
+                />
+                {item && item.nama_file_kk && (
+                  <small
+                    style={{
+                      color: "green",
+                      marginTop: "5px",
+                      display: "block",
+                    }}
+                  >
+                    File KK saat ini: **{item.nama_file_kk}**
+                  </small>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={loading}
+              >
+                {loading ? "Sedang Mengunggah..." : "Upload Berkas"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={onClose}
+                disabled={loading}
+              >
+                Batal
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}

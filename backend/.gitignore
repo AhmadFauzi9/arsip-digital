@@ -1,0 +1,36 @@
+# /home/jipau/arsip-digital/backend/.gitignore
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, build artifacts
+*.test
+*.out
+
+# Output of the go coverage tool
+*.coverprofile
+
+# Environment and credentials
+.env
+drive-credentials.json
+arsip-digital/backend/tmp.json
+
+# Skrip deployment
+push.sh
+
+# IDE/editor folders
+.vscode/
+.idea/
+*.swp
+
+# Node/npm/other possible front-end build folders (optional)
+node_modules/
+dist/
+build/
+
+# OS-specific files
+.DS_Store
+Thumbs.db

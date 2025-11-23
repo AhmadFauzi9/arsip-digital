@@ -1,0 +1,40 @@
+# --- ROOT .gitignore ---
+
+# Python Virtual Environment (Penyebab utama error 408 kamu)
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Environment Variables (Penting untuk keamanan!)
+.env
+env_copy
+.env.local
+
+# Editor & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Node modules (jaga-jaga jika ada install npm di root)
+node_modules/
+.next/
+
+frontend/node_modules/
+frontend/.next/
+
+# --- TAMBAHAN PENTING ---
+
+# Kredensial (Jangan sampai bocor!)
+drive-credentials.json
+arsip-digital/backend/tmp.json
+
+# File Binary / Hasil Compile (Agar tidak mengotori repo)
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+all_my_scripts.txt

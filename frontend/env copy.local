@@ -1,0 +1,7 @@
+# .env.local
+
+# URL untuk backend eksternal (digunakan di server, tidak perlu NEXT_PUBLIC_)
+BACKEND_URL=http://localhost:8084
+
+# URL untuk aplikasi Next.js Anda (digunakan di browser/client)
+NEXT_PUBLIC_APP_URL=http://localhost:3000

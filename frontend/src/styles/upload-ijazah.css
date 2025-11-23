@@ -1,0 +1,32 @@
+/* src/styles/upload-ijazah.css */
+body .upload-ijazah-body {
+  margin: 0;
+  padding: 0;
+}
+
+.upload-ijazah .container {
+  display: flex;
+}
+
+.content .container .container-upload {
+  flex: 1;
+  box-sizing: border-box;
+}
+
+.content .container .container-upload .card-header {
+  border-bottom: 1px solid #ccc;
+}
+
+.content .container .container-upload .card {
+  margin: 20px;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.content .container .container-upload .card .form-section {
+  margin: 10px 0 0 0;
+}
+
+.upload-batch .upload-form h2.input-zip {
+  margin-top: 14px !important;
+}

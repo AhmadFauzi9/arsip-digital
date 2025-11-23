@@ -1,0 +1,6 @@
+pillow
+pytesseract
+pdf2image
+packaging
+PyMuPDF
+opencv-python
