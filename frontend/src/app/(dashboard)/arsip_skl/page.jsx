@@ -10,6 +10,7 @@ import Modal, {
   safeCloseModal,
 } from "@/components/Modal";
 import { makeAuthenticatedRequest, getAuthToken } from "@/utils/auth";
+import { api } from "@/utils/config";
 import { applyFiltersAndSort, setFilter, setSort } from "@/utils/filterAndSort";
 import ActionButtonsSKL from "@/components/arsip_skl/ActionButtonsSKL";
 import Filters from "@/components/Filters";
@@ -17,16 +18,6 @@ import ToolbarSKLAction from "@/components/arsip_skl/ToolbarSKLAction";
 import { convertDateToDDMMYYYY } from "@/utils/formatter";
 
 import "@/styles/arsip-ijazah.css";
-
-const API_BASE =
-  (process.env.NEXT_PUBLIC_BACKEND_URL
-    ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, "")
-    : "") || "";
-
-function api(path) {
-  if (API_BASE) return `${API_BASE}/api${path}`;
-  return `/api${path}`;
-}
 
 export default function ListSKLPage() {
   const [data, setData] = useState([]);
@@ -228,7 +219,7 @@ export default function ListSKLPage() {
           })),
         };
 
-        const url = api("/skl/update-batch");
+        const url = api("/skl/update_batch");
         const batchRes = await makeAuthenticatedRequest(url, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },

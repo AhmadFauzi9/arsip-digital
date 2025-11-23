@@ -6,6 +6,7 @@ import EditModal from "@/components/arsip_ijazah/EditModal";
 import Modal, { safeOpenModal, safeCloseModal } from "@/components/Modal";
 import Pagination from "@/components/Pagination";
 import { makeAuthenticatedRequest, getAuthToken } from "@/utils/auth";
+import { api } from "@/utils/config";
 import { applyFiltersAndSort, setFilter, setSort } from "@/utils/filterAndSort";
 import { convertDateToDDMMYYYY } from "@/utils/formatter";
 import ActionButtons from "@/components/arsip_ijazah/ActionButtons";
@@ -14,16 +15,6 @@ import ToolbarActions from "@/components/arsip_ijazah/ToolbarIjazahActions";
 
 import "@/styles/arsip-ijazah.css";
 import "@/styles/style.css";
-
-const API_BASE =
-  (process.env.NEXT_PUBLIC_BACKEND_URL
-    ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, "")
-    : "") || "";
-
-function api(path) {
-  if (API_BASE) return `${API_BASE}/api${path}`;
-  return `/api${path}`;
-}
 
 export default function ArsipIjazahPage() {
   const [data, setData] = useState([]);

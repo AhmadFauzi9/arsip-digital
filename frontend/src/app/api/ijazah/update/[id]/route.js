@@ -1,6 +1,7 @@
 // src/app/api/ijazah/update/[id]/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function PUT(request, { params }) {
   try {
@@ -15,11 +16,7 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/ijazah/update/${id}`;
-
-    console.log(`📝 Update Single ID ${id} ke: ${backendUrl}`);
+    console.log(`📝 Update Single ID ${id} ke: ${backendApi}`);
 
     // 2. Cek Tipe Konten (Apakah Multipart/File atau JSON?)
     const contentType = request.headers.get("content-type") || "";
@@ -38,7 +35,7 @@ export async function PUT(request, { params }) {
         backendFormData.append(key, value);
       }
 
-      backendResponse = await fetch(backendUrl, {
+      backendResponse = await fetch(backendApi(`/ijazah/update/${id}`), {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -53,7 +50,7 @@ export async function PUT(request, { params }) {
 
       const body = await request.json();
 
-      backendResponse = await fetch(backendUrl, {
+      backendResponse = await fetch(backendApi(`/ijazah/update/${id}`), {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,

@@ -4,15 +4,7 @@
 import React, { useState, useRef } from "react"; // === TAMBAHAN 1: Import useRef ===
 import Modal from "../Modal";
 import { makeAuthenticatedRequest } from "@/utils/auth";
-
-const API_BASE =
-  (process.env.NEXT_PUBLIC_BACKEND_URL
-    ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, "")
-    : "") || "";
-
-function api(path) {
-  return API_BASE ? `${API_BASE}/api${path}` : `/api${path}`;
-}
+import { api } from "@/utils/config";
 
 export default function UploadSKLForm() {
   // === TAMBAHAN 2: Ambil ukuran maksimal dari .env.local ===
@@ -162,7 +154,7 @@ export default function UploadSKLForm() {
     setModal({
       isOpen: true,
       type: "loading",
-      title: "Sedang Upload SKL",
+      title: "Sedang Upload",
       message: "Mohon tunggu sebentar...",
     });
 
@@ -177,7 +169,7 @@ export default function UploadSKLForm() {
       fd.append("keterangan", form.keterangan || "-");
       fd.append("file_skl", form.file);
 
-      const res = await makeAuthenticatedRequest(api("/upload/skl"), {
+      const res = await makeAuthenticatedRequest(api("/skl/upload"), {
         method: "POST",
         body: fd,
       });
@@ -199,7 +191,7 @@ export default function UploadSKLForm() {
             });
             try {
               await makeAuthenticatedRequest(
-                api("/upload/skl?force_update=true"),
+                api("/skl/upload?force_update=true"),
                 {
                   method: "POST",
                   body: fd,

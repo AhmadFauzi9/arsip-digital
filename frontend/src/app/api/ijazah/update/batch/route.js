@@ -1,6 +1,7 @@
 // src/app/api/ijazah/update/batch/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function PUT(request) {
   try {
@@ -13,11 +14,7 @@ export async function PUT(request) {
 
     const body = await request.json();
 
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/ijazah/update/batch`;
-
-    const res = await fetch(backendUrl, {
+    const res = await fetch(backendApi(`/ijazah/update/batch`), {
       method: "PUT",
       headers: {
         Authorization: `Bearer ${token}`,

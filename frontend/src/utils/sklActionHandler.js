@@ -1,16 +1,7 @@
 "use client";
 
 import { makeAuthenticatedRequest, getAuthToken } from "@/utils/auth";
-
-const API_BASE =
-  (process.env.NEXT_PUBLIC_BACKEND_URL
-    ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, "")
-    : "") || "";
-
-function api(path) {
-  if (API_BASE) return `${API_BASE}/api${path}`;
-  return `/api${path}`;
-}
+import { api } from "@/utils/config";
 
 // === DOWNLOAD ZIP ===
 export async function handleDownloadZipSKL(items) {
@@ -47,7 +38,7 @@ export async function handleBulkDeleteSKL(items) {
 
   const ids = items.map((i) => i.ID ?? i.id).filter(Boolean);
   await makeAuthenticatedRequest(`/api/skl/delete/batch`, {
-    method: "DELETE",
+    method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ids }),
   });

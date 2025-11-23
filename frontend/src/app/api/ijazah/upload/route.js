@@ -1,6 +1,7 @@
 // src/app/api/ijazah/upload/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function POST(request) {
   try {
@@ -15,13 +16,7 @@ export async function POST(request) {
     // 2. Ambil FormData dari Frontend
     const formData = await request.formData();
 
-    // 3. Setup URL Backend
-    // Endpoint Backend: POST /api/ijazah/upload
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/ijazah/upload`;
-
-    console.log(`🚀 Upload Ijazah Satuan ke: ${backendUrl}`);
+    console.log(`🚀 Upload Ijazah Satuan ke: ${backendApi}`);
 
     // 4. Re-pack FormData untuk Backend
     const backendFormData = new FormData();
@@ -30,7 +25,7 @@ export async function POST(request) {
     }
 
     // 5. Forward ke Backend
-    const backendResponse = await fetch(backendUrl, {
+    const backendResponse = await fetch(backendApi(`/ijazah/upload`), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,

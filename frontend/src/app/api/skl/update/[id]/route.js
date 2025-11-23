@@ -1,6 +1,7 @@
 // FILE: src/app/api/skl/update/[id]/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function PUT(request, { params }) {
   try {
@@ -11,10 +12,6 @@ export async function PUT(request, { params }) {
     if (!token) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/skl/update/${id}`;
 
     // Cek Content-Type request untuk menentukan cara forward
     const contentType = request.headers.get("content-type") || "";
@@ -31,7 +28,7 @@ export async function PUT(request, { params }) {
         backendFormData.append(key, value);
       }
 
-      backendResponse = await fetch(backendUrl, {
+      backendResponse = await fetch(backendApi(`/skl/update/${id}`), {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -44,7 +41,7 @@ export async function PUT(request, { params }) {
       // === UPDATE DATA SAJA (JSON) ===
       const jsonData = await request.json();
 
-      backendResponse = await fetch(backendUrl, {
+      backendResponse = await fetch(backendApi(`/skl/update/${id}`), {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,

@@ -1,6 +1,7 @@
 // src/app/api/ijazah/upload_batch/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function POST(request) {
   try {
@@ -15,13 +16,7 @@ export async function POST(request) {
     // 2. Ambil FormData dari Frontend
     const formData = await request.formData();
 
-    // 3. Setup URL Backend
-    // Endpoint Backend: POST /api/ijazah/upload_batch
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/ijazah/upload_batch`;
-
-    console.log(`📦 Upload Batch ke: ${backendUrl}`);
+    console.log(`📦 Upload Batch ke: ${backendApi}`);
 
     // 4. Re-pack FormData
     const backendFormData = new FormData();
@@ -31,7 +26,7 @@ export async function POST(request) {
     }
 
     // 5. Forward ke Backend
-    const backendResponse = await fetch(backendUrl, {
+    const backendResponse = await fetch(backendApi(`/ijazah/upload_batch`), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,

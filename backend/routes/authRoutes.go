@@ -44,10 +44,10 @@ func AuthRoutes(r *gin.Engine) {
 		skl.GET("/view/:id/:filename", controllers.ViewSKL)
 		skl.GET("/list", arsip_skls.GetListSKL)
 		skl.PUT("/update/:id", arsip_skls.UpdateSKL)
-		skl.PUT("/update/batch", arsip_skls.UpdateBatchSKL)
+		skl.PUT("/update_batch", arsip_skls.UpdateBatchSKL)
 		skl.DELETE("/delete/:id", arsip_skls.DeleteSKL)
 		skl.DELETE("/permanent/delete/:id", arsip_skls.DeleteSKL)
-		skl.DELETE("/delete/batch", arsip_skls.DeleteSKLBatch)
+		skl.POST("/delete/batch", arsip_skls.DeleteSKLBatch)
 
 		// --> api/ijazah/
 		ijazah := protected.Group("/ijazah")

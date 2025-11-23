@@ -4,15 +4,7 @@
 import React, { useState } from "react";
 import Modal from "../Modal";
 import { makeAuthenticatedRequest } from "@/utils/auth";
-
-const API_BASE =
-  (process.env.NEXT_PUBLIC_BACKEND_URL
-    ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, "")
-    : "") || "";
-
-function api(path) {
-  return API_BASE ? `${API_BASE}/api${path}` : `/api${path}`;
-}
+import { api } from "@/utils/config";
 
 export default function UploadBatchSKLForm() {
   const [modal, setModal] = useState({
@@ -44,12 +36,12 @@ export default function UploadBatchSKLForm() {
     setModal({
       isOpen: true,
       type: "loading",
-      title: "Sedang Upload Batch SKL",
+      title: "Sedang Upload",
       message: "Mohon tunggu sebentar...",
     });
 
     try {
-      const res = await makeAuthenticatedRequest(api("/upload/batch-skl"), {
+      const res = await makeAuthenticatedRequest(api("/skl/upload_batch"), {
         method: "POST",
         body: fd,
       });
