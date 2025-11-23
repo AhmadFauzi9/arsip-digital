@@ -29,7 +29,7 @@ export default function ToolbarTrashActions({
 
   const performPermanentDeleteApi = async (items) => {
     const ids = items.map((i) => i.ID ?? i.id).filter(Boolean);
-    await makeAuthenticatedRequest(api("/ijazah/delete/permanent/batch/"), {
+    await makeAuthenticatedRequest(api("/ijazah/delete/permanent/batch"), {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids }),

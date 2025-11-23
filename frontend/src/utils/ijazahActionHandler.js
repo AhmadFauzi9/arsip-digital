@@ -2,17 +2,8 @@
 "use client";
 
 import { makeAuthenticatedRequest, getAuthToken } from "@/utils/auth";
+import { api } from "@/utils/config";
 import { exportIjazahToExcel } from "./exportExcel";
-
-const API_BASE =
-  (process.env.NEXT_PUBLIC_BACKEND_URL
-    ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, "")
-    : "") || "";
-
-function api(path) {
-  if (API_BASE) return `${API_BASE}/api${path}`;
-  return `/api${path}`;
-}
 
 // === VIEW ===
 export async function handleDetail(item) {
@@ -239,7 +230,7 @@ export async function handleRestore(item) {
 
 // === PERMANENT DELETE ===
 export async function handlePermanentDelete(item) {
-  await makeAuthenticatedRequest(`/api/ijazah/permanent_delete/${item.ID}`, {
+  await makeAuthenticatedRequest(`/api/ijazah/delete/permanent/${item.ID}`, {
     method: "DELETE",
   });
   return true;

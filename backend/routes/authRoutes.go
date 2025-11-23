@@ -60,6 +60,7 @@ func AuthRoutes(r *gin.Engine) {
 		ijazah.PUT("/update/:id", arsip_ijazahs.EditIjazahByAdmin)
 		ijazah.PUT("/update/batch", arsip_ijazahs.UpdateBatchIjazah)
 		ijazah.GET("/list", arsip_ijazahs.GetListIjazah)
+		ijazah.GET("/batch_status/:batch_id", arsip_ijazahs.CheckBatchStatus)
 		ijazah.DELETE("/delete/:id", arsip_ijazahs.SoftDeleteIjazah)
 		ijazah.POST("/delete/batch", arsip_ijazahs.SoftDeleteBatchIjazah)
 		ijazah.DELETE("/delete/permanent/:id", arsip_ijazahs.PermanentDeleteIjazah)

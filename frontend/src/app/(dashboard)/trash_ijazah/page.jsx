@@ -8,20 +8,11 @@ import Filters from "@/components/Filters";
 import ActionButtons from "@/components/arsip_ijazah/ActionButtons";
 import ToolbarTrashActions from "@/components/trash_ijazah/ToolbarTrashActions";
 import { makeAuthenticatedRequest } from "@/utils/auth";
+import { api } from "@/utils/config";
 import { applyFiltersAndSort, setFilter, setSort } from "@/utils/filterAndSort";
 import { convertDateToDDMMYYYY } from "@/utils/formatter";
 
 import "@/styles/arsip-ijazah.css";
-
-const API_BASE =
-  (process.env.NEXT_PUBLIC_BACKEND_URL
-    ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, "")
-    : "") || "";
-
-function api(path) {
-  if (API_BASE) return `${API_BASE}/api${path}`;
-  return `/api${path}`;
-}
 
 const ITEMS_PER_PAGE = 10;
 
@@ -44,31 +35,29 @@ export default function TrashIjazahPage() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // === FUNGSI HELPER MODAL ===
-  function showLoading(message = "Memproses...") {
-    setModal({
-      isOpen: true,
-      type: "loading",
-      title: "Mohon Tunggu",
-      message: message,
-      onConfirm: null,
-    });
-  }
+  // function showLoading(message = "Memproses...") {
+  //   setModal({
+  //     isOpen: true,
+  //     type: "loading",
+  //     title: "Mohon Tunggu",
+  //     message: message,
+  //     onConfirm: null,
+  //   });
+  // }
 
   function hideModal() {
     setModal((prev) => ({ ...prev, isOpen: false, onConfirm: null }));
   }
 
-  // Fungsi ini tidak lagi digunakan oleh action buttons,
-  // tetapi mungkin digunakan oleh Filter
-  function openConfirm(message, onConfirm) {
-    setModal({
-      isOpen: true,
-      type: "confirm",
-      title: "Konfirmasi",
-      message,
-      onConfirm,
-    });
-  }
+  // function openConfirm(message, onConfirm) {
+  //   setModal({
+  //     isOpen: true,
+  //     type: "confirm",
+  //     title: "Konfirmasi",
+  //     message,
+  //     onConfirm,
+  //   });
+  // }
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
@@ -77,8 +66,6 @@ export default function TrashIjazahPage() {
       tableContainer.scrollTop = 0;
     }
   };
-
-  // ==========================================
 
   useEffect(() => {
     const saved = localStorage.getItem("sidebarCollapsed") === "true";
@@ -157,9 +144,7 @@ export default function TrashIjazahPage() {
     return dataToDisplay.map((item, index) => {
       const displayIndex = startIndex + index + 1;
 
-      // *** LOGIKA BARU UNTUK CLASS BARIS ***
       const rowClass = displayIndex % 2 !== 0 ? "row-even" : "row-odd";
-      // *************************************
 
       const ttl = [item.TempatLahir, convertDateToDDMMYYYY(item.TanggalLahir)]
         .filter(Boolean)

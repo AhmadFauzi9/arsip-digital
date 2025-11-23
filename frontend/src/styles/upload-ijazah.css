@@ -23,6 +23,29 @@ body .upload-ijazah-body {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
+.content .container .container-upload .card.catatan {
+  margin: 20px;
+  box-shadow: none !important;
+  border-radius: 10px;
+  background-color: #f0f0f0;
+}
+
+.card.catatan span {
+  line-height: 1rem;
+  text-align: justify !important;
+  display: block;
+  white-space: normal;
+  font-style: italic;
+}
+.card.catatan small.pin {
+  background-color: #ff0000;
+  padding: 0 10px;
+  width: 3px;
+  border-radius: 5px;
+  margin: 0 0.5rem 0 0;
+  font-size: 0.5rem;
+}
+
 .content .container .container-upload .card .form-section {
   margin: 10px 0 0 0;
 }

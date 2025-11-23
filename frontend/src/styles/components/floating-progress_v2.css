@@ -1,0 +1,269 @@
+/* src/styles/components/floating-progress.css */
+
+:root {
+  --fp-primary: #007bff;
+  --fp-primary-dark: #0056b3;
+  --fp-success: #28a745;
+  --fp-success-bg: #d4edda;
+  --fp-error: #dc3545;
+  --fp-error-bg: #f8d7da;
+  --fp-text: #333;
+  --fp-text-muted: #6c757d;
+  --fp-bg: #ffffff;
+  --font-rubik: "Rubik", system-ui, sans-serif;
+}
+
+.floating-progress-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 360px;
+  background-color: var(--fp-bg);
+  border-radius: 12px; /* Lebih rounded agar modern */
+  /* Shadow yang lebih dalam & halus (Glassmorphism feel tanpa blur berat) */
+  box-shadow: 0 8px 32px rgba(0, 42, 90, 0.15), 0 2px 8px rgba(0, 0, 0, 0.05);
+  z-index: 9999;
+  font-family: var(--font-rubik);
+  animation: slideInSpring 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.05); /* Border sangat tipis */
+}
+
+/* Animasi Masuk dengan sedikit efek membal (Spring) */
+@keyframes slideInSpring {
+  from {
+    transform: translateY(120%) scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* --- HEADER STYLE --- */
+.fp-header {
+  padding: 16px 20px;
+  background-color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fp-title-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Icon Box dengan Background Circle */
+.fp-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+}
+
+.fp-icon-box.active {
+  background-color: rgba(0, 123, 255, 0.1); /* Light Blue */
+  color: var(--fp-primary);
+}
+
+.fp-icon-box.success {
+  background-color: rgba(40, 167, 69, 0.1); /* Light Green */
+  color: var(--fp-success);
+}
+
+.fp-icon-box svg {
+  width: 18px;
+  height: 18px;
+}
+
+.fp-text-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.fp-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--fp-text);
+  line-height: 1.2;
+}
+
+.fp-subtitle {
+  font-size: 11px;
+  color: var(--fp-text-muted);
+  margin-top: 2px;
+}
+
+/* Tombol Close Modern */
+.fp-close-btn {
+  background: #f1f3f5;
+  border: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #adb5bd;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.fp-close-btn:hover {
+  background: #e9ecef;
+  color: var(--fp-error);
+  transform: rotate(90deg);
+}
+
+/* --- BODY STYLE --- */
+.fp-body {
+  padding: 0 20px 20px 20px;
+}
+
+/* Progress Bar Wrapper */
+.fp-progress-wrapper {
+  margin-bottom: 16px;
+}
+
+.fp-bar-info {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.fp-percentage-label {
+  color: var(--fp-text-muted);
+  font-weight: 500;
+}
+
+.fp-percentage-value {
+  font-weight: 700;
+  color: var(--fp-primary);
+}
+
+.fp-bar-bg {
+  width: 100%;
+  height: 8px;
+  background-color: #e9ecef;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+/* Animated Striped Progress Bar */
+.fp-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.4s ease-out;
+  position: relative;
+}
+
+.fp-bar-fill.active {
+  background-color: var(--fp-primary);
+  /* Membuat efek garis-garis miring */
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.15) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.15) 50%,
+    rgba(255, 255, 255, 0.15) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 1rem 1rem;
+  animation: progress-stripes 1s linear infinite;
+}
+
+.fp-bar-fill.completed {
+  background-color: var(--fp-success);
+}
+
+@keyframes progress-stripes {
+  from {
+    background-position: 1rem 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* --- STATS BADGES (NEW DESIGN) --- */
+.fp-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f3f5;
+}
+
+/* Desain Badge untuk Stats */
+.fp-stat-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  border-radius: 8px;
+  background-color: #f8f9fa; /* Default gray */
+  transition: background-color 0.3s;
+}
+
+.fp-stat-badge .label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--fp-text-muted);
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+.fp-stat-badge .value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fp-text);
+}
+
+/* Warna Spesifik per Badge */
+.fp-stat-badge.total .value {
+  color: #495057;
+}
+
+.fp-stat-badge.success {
+  background-color: rgba(40, 167, 69, 0.08);
+}
+.fp-stat-badge.success .value {
+  color: var(--fp-success);
+}
+
+.fp-stat-badge.error {
+  background-color: rgba(220, 53, 69, 0.05);
+}
+.fp-stat-badge.error .value {
+  color: var(--fp-text-muted); /* Default abu jika 0 */
+}
+
+.fp-stat-badge.error.has-error {
+  background-color: rgba(220, 53, 69, 0.1);
+}
+.fp-stat-badge.error.has-error .value {
+  color: var(--fp-error); /* Merah menyala jika ada error */
+}
+
+/* Responsive Tweak */
+@media (max-width: 480px) {
+  .floating-progress-container {
+    width: 90%;
+    right: 5%;
+    left: 5%;
+    bottom: 16px;
+  }
+}
+/* wes mantab poll */

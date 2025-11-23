@@ -1,0 +1,250 @@
+/* src/styles/components/floating-progress.css */
+
+:root {
+  /* Palette Modern */
+  --fp-blue: #007bff;
+  --fp-blue-glow: rgba(59, 130, 246, 0.4);
+
+  --fp-green: #10b981;
+  --fp-green-glow: rgba(16, 185, 129, 0.4);
+
+  --fp-red: #ef4444;
+  --fp-red-glow: rgba(239, 68, 68, 0.4);
+
+  --fp-bg: #ffffff;
+  --fp-text-dark: #111827;
+  --fp-text-gray: #777e89;
+
+  --font-base: "Rubik", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.fp-card {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 320px; /* Ukuran compact */
+  background: var(--fp-bg);
+  border-radius: 14px;
+  padding: 18px 20px;
+  z-index: 9999;
+  font-family: var(--font-base);
+
+  /* Shadow modern yang lembut tapi dalam */
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1),
+    0 8px 10px -6px rgba(0, 0, 0, 0.2);
+
+  /* Animasi muncul */
+  animation: slideInPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+@keyframes slideInPop {
+  0% {
+    transform: translateY(20px) scale(0.95);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* --- STATE STYLING (Border halus indikator status) --- */
+.fp-card.active {
+  border-left: 4px solid var(--fp-blue);
+}
+.fp-card.success {
+  border-left: 4px solid var(--fp-green);
+}
+.fp-card.warning {
+  border-left: 4px solid var(--fp-red);
+}
+
+/* --- HEADER --- */
+.fp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.fp-status-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Pulsing Dot */
+.fp-status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--fp-blue);
+  box-shadow: 0 0 0 0 var(--fp-blue-glow);
+}
+
+.fp-card.active .fp-status-dot {
+  animation: pulse-blue 2s infinite;
+}
+.fp-card.success .fp-status-dot {
+  background-color: var(--fp-green);
+  box-shadow: none; /* Stop pulsing when done */
+}
+.fp-card.warning .fp-status-dot {
+  background-color: var(--fp-red);
+  box-shadow: none;
+}
+
+@keyframes pulse-blue {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 var(--fp-blue-glow);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(59, 130, 246, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+  }
+}
+
+.fp-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fp-text-dark);
+}
+
+.fp-percent {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fp-blue);
+  font-variant-numeric: tabular-nums;
+}
+
+.fp-close-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--fp-text-gray);
+  padding: 0;
+  display: flex;
+  transition: color 0.2s, transform 0.2s;
+}
+.fp-close-btn:hover {
+  color: var(--fp-text-dark);
+  transform: scale(1.1);
+}
+.fp-close-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* --- PROGRESS BAR (The "Attractive" Part) --- */
+.fp-track {
+  width: 100%;
+  height: 6px;
+  background-color: #e0e4e9;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.fp-fill {
+  height: 100%;
+  background: var(--fp-blue); /* Default */
+  border-radius: 99px;
+  position: relative;
+  overflow: hidden;
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s;
+}
+
+/* Gradient & Glow Effect untuk Bar */
+.fp-card.active .fp-fill {
+  background: linear-gradient(90deg, var(--fp-blue), #002a5a);
+  box-shadow: 0 0 10px var(--fp-blue-glow);
+}
+.fp-card.success .fp-fill {
+  background: var(--fp-green);
+  box-shadow: 0 0 10px var(--fp-green-glow);
+}
+.fp-card.warning .fp-fill {
+  background: var(--fp-red);
+}
+
+/* Shimmer Animation (Kilau berjalan) */
+.fp-shimmer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.4),
+    transparent
+  );
+  transform: translateX(-100%);
+}
+.fp-card.active .fp-shimmer {
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* --- STATS GRID --- */
+.fp-stats {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #e0e4e9;
+  padding-top: 12px;
+}
+
+.fp-stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* Center alignment looks cleaner here */
+  flex: 1;
+  background-color: #f3f4f5;
+  padding: 6px 0;
+  border-radius: 5px;
+  margin: 0 0.3rem;
+}
+
+.fp-stat-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fp-text-dark);
+  line-height: 1.2;
+}
+
+.fp-stat-lbl {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--fp-text-gray);
+  margin-top: 2px;
+}
+
+/* Color accents for stats */
+.fp-stat-item.success .fp-stat-val {
+  color: var(--fp-green);
+}
+.fp-stat-item.error .fp-stat-val {
+  color: var(--fp-red);
+}
+
+/* Mobile Tweak */
+@media (max-width: 480px) {
+  .fp-card {
+    width: calc(100% - 40px);
+    right: 20px;
+    left: 20px;
+  }
+}

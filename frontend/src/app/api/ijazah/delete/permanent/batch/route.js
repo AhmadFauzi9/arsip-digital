@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { backendApi } from "@/utils/config";
 
-export async function POST(request) {
+export async function DELETE(request) {
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get("token")?.value;
@@ -15,7 +15,7 @@ export async function POST(request) {
     const body = await request.json();
 
     const res = await fetch(backendApi(`/ijazah/delete/permanent/batch`), {
-      method: "POST",
+      method: "DELETE",
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",

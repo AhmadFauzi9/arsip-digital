@@ -3,15 +3,19 @@
 
 import Sidebar from "@/components/Sidebar";
 import { SidebarProvider } from "@/context/SidebarContext";
+import { UploadProvider } from "@/context/UploadContext";
+
 import "@/styles/layout/wrapper.css";
 
 export default function DashboardLayout({ children }) {
   return (
     <SidebarProvider>
-      <div className="wrapper">
-        <Sidebar />
-        <main className="content">{children}</main>
-      </div>
+      <UploadProvider>
+        <div className="wrapper">
+          <Sidebar />
+          <main className="content">{children}</main>
+        </div>
+      </UploadProvider>
     </SidebarProvider>
   );
 }
