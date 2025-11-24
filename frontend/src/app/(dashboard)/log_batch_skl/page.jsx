@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import Modal, { safeOpenModal, safeCloseModal } from "@/components/Modal";
-import { makeAuthenticatedRequest, requiredLogin } from "@/utils/auth";
+import { makeAuthenticatedRequest } from "@/utils/auth";
 import { convertDateToDDMMYYYY } from "@/utils/formatter";
 import { exportLogToExcel } from "@/utils/exportLogExcel";
 import Pagination from "@/components/Pagination";
@@ -37,7 +37,10 @@ export default function LogUploadedPage() {
   const [filterTahun, setFilterTahun] = useState("");
   const [filterBulan, setFilterBulan] = useState("");
   const [filterTanggal, setFilterTanggal] = useState("");
-  const [sortBy, setSortBy] = useState("");
+
+  // PERBAIKAN 1: Set default sort ke "StartTimeDesc" (Terbaru)
+  const [sortBy, setSortBy] = useState("StartTimeDesc");
+
   const [search, setSearch] = useState("");
 
   // === Option sets ===
@@ -66,9 +69,8 @@ export default function LogUploadedPage() {
   const closeModal = () =>
     setModal((prev) => ({ ...prev, isOpen: false, onConfirm: null }));
 
-  // Inisialisasi helper modal global (dipakai oleh safeOpenModal / safeCloseModal)
+  // Inisialisasi helper modal global
   useEffect(() => {
-    requiredLogin(); // Panggil requiredLogin
     try {
       if (Modal && typeof Modal.initializeHelpers === "function") {
         Modal.initializeHelpers(setModal);
@@ -80,8 +82,10 @@ export default function LogUploadedPage() {
 
   // === Lifecycle ===
   useEffect(() => {
-    setIsSidebarCollapsed(localStorage.getItem("sidebarCollapsed") === "true");
+    const savedCollapsed = localStorage.getItem("sidebarCollapsed") === "true";
+    setIsSidebarCollapsed(savedCollapsed);
   }, []);
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -99,12 +103,11 @@ export default function LogUploadedPage() {
   ]);
 
   // === Fetch data ===
-
   async function fetchData() {
     setLoading(true);
     try {
       const result = await makeAuthenticatedRequest(
-        "/api/log_uploaded/log_batch_skl/list",
+        "/api/log_uploaded/log_batch_skls/list",
         { method: "GET" }
       );
       const arr = Array.isArray(result?.data)
@@ -116,7 +119,6 @@ export default function LogUploadedPage() {
       if (selectAllRef.current) selectAllRef.current.checked = false;
     } catch (err) {
       console.error("Fetch error:", err);
-      // Gunakan safeOpenModal untuk menampilkan error dari fetch data
       safeOpenModal("error", err.message || "Gagal memuat data.", "Kesalahan");
     } finally {
       setLoading(false);
@@ -129,7 +131,7 @@ export default function LogUploadedPage() {
     setSelectedIds(new Set()); // Kosongkan selected ids
   };
 
-  // === Populate filter tanggal (tidak diubah) ===
+  // === Populate filter tanggal ===
   function populateDateFilters(data) {
     const ys = new Set(),
       ms = new Set(),
@@ -155,7 +157,7 @@ export default function LogUploadedPage() {
     setDates([...ds].sort((a, b) => a - b));
   }
 
-  // === Apply filters & sort (tidak diubah) ===
+  // === Apply filters & sort ===
   function applyFilters() {
     let arr = [...logData];
     const kw = search.trim().toLowerCase();
@@ -204,6 +206,7 @@ export default function LogUploadedPage() {
       });
     }
 
+    // Sorting Logic
     if (sortBy === "NamaFileGagalAsc" || sortBy === "NamaFileGagalDesc") {
       arr.sort((a, b) => {
         const ma = (
@@ -234,17 +237,17 @@ export default function LogUploadedPage() {
     if (selectAllRef.current) selectAllRef.current.checked = false;
   }
 
-  /* hitung selected items array dari filtered/visible data (tidak diubah) */
+  /* hitung selected items array dari filtered/visible data */
   const selectedItemsArray = Array.from(selectedIds)
     .map((id) => logData.find((r) => (r.ID ?? r.id) === id))
     .filter(Boolean);
 
-  // === Items Per Page & Pagination Logic (Disinkronkan dengan SKL) ===
+  // === Items Per Page & Pagination Logic ===
   const handleItemsPerPageChange = (newItemsPerPage) => {
     setItemsPerPage(newItemsPerPage);
     setCurrentPage(1);
     const tableContainer = document.querySelector(".container-ijazah-table");
-    if (tableContainer) tableContainer.scrollTop = 0; // Tambahkan: Kosongkan seleksi saat itemsPerPage berubah
+    if (tableContainer) tableContainer.scrollTop = 0;
     setSelectedIds(new Set());
   };
   const totalItems = filtered.length;
@@ -267,8 +270,8 @@ export default function LogUploadedPage() {
     setCurrentPage(page);
     document.querySelector(".container-ijazah-table")?.scrollTo(0, 0);
   };
-  // === Checkbox logic (Disinkronkan dengan SKL) ===
 
+  // === Checkbox logic ===
   const toggleSelectAll = (checked) => {
     setSelectedIds((prevSelectedIds) => {
       const newSet = new Set(prevSelectedIds);
@@ -277,10 +280,8 @@ export default function LogUploadedPage() {
         .filter(Boolean);
 
       if (checked) {
-        // Tambahkan semua ID yang terlihat ke set
         currentVisibleIds.forEach((id) => newSet.add(id));
       } else {
-        // Hapus semua ID yang terlihat dari set
         currentVisibleIds.forEach((id) => newSet.delete(id));
       }
 
@@ -290,21 +291,20 @@ export default function LogUploadedPage() {
 
   useEffect(() => {
     if (selectAllRef.current) {
-      // Hitung berapa banyak item yang ditampilkan saat ini yang telah dipilih
       const visibleSelectedCount = dataToDisplay.filter((d) =>
         selectedIds.has(d.ID ?? d.id)
       ).length;
-      const totalVisible = dataToDisplay.length; // Indeterminate: Beberapa item terlihat dipilih, tetapi tidak semua
+      const totalVisible = dataToDisplay.length;
 
       selectAllRef.current.indeterminate =
-        visibleSelectedCount > 0 && visibleSelectedCount < totalVisible; // Checked: Semua item terlihat dipilih DAN ada item yang terlihat
+        visibleSelectedCount > 0 && visibleSelectedCount < totalVisible;
 
       selectAllRef.current.checked =
         totalVisible > 0 && visibleSelectedCount === totalVisible;
-    } // Ketergantungan: selectedIds (untuk count), dataToDisplay (untuk item yang terlihat)
+    }
   }, [selectedIds, dataToDisplay]);
 
-  // === ACTION HANDLERS (Export - PERBAIKAN PADA PEMETAAN DATA) ===
+  // === ACTION HANDLERS (Export - DIPERBAIKI) ===
   const handleExport = async (itemsToExport) => {
     const dataToMap =
       Array.isArray(itemsToExport) && itemsToExport.length
@@ -320,28 +320,30 @@ export default function LogUploadedPage() {
       return;
     }
 
-    // Map data ke struktur yang sesuai dengan header Log Batch Upload
+    // PERBAIKAN 2: Map data agar sesuai dengan header tabel UI
     const data = dataToMap.map((item) => ({
       "Batch Id": safeGet(item, "BatchId", "batch_id") || "",
       Status: safeGet(item, "Status", "status") || "",
-      "Total File": safeGet(item, "TotalFiles", "total_files") || "",
-      "File Diproses": safeGet(item, "FilesProcessed", "files_processed") || "",
-      "File Sukses": safeGet(item, "FilesSukses", "files_sukses") || "",
-      "File Gagal": safeGet(item, "FilesGagal", "files_gagal") || "",
-      "Alasan Gagal": safeGet(item, "AlasanGagal", "message") || "",
+      "Jumlah File": safeGet(item, "TotalFiles", "total_files") || 0,
+      "File Diproses": safeGet(item, "FilesProcessed", "files_processed") || 0,
+      "File Sukses": safeGet(item, "FilesSukses", "files_sukses") || 0,
+      "File Gagal": safeGet(item, "FilesGagal", "files_gagal") || 0,
+      Alasan: safeGet(item, "AlasanGagal", "message") || "",
       "Tanggal Upload": convertDateToDDMMYYYY(
         safeGet(item, "StartTime", "start_time", "CreatedAt", "created_at") ||
           "",
         true
       ),
-      // MEMASTIKAN UpdatedBy (Uploader) disertakan
-      Uploader: safeGet(item, "UpdatedBy") || "",
+      Uploader:
+        safeGet(item, "UpdatedBy", "uploaded_by") === 1
+          ? "admin"
+          : safeGet(item, "UpdatedBy", "uploaded_by") || "",
     }));
 
     await exportLogToExcel(data, "log_batch_skl.xlsx");
   };
 
-  // PERBAIKAN: Ganti safeOpenModal untuk pesan sukses dengan openModal lokal
+  // Fungsi delete batch
   async function handleDeleteSingle(id) {
     safeOpenModal(
       "confirm",
@@ -351,20 +353,16 @@ export default function LogUploadedPage() {
         safeOpenModal("loading", "Menghapus data...");
         try {
           await makeAuthenticatedRequest(
-            `/api/log_uploaded/log_batch_skl/delete/${id}`,
+            `/api/log_uploaded/log_batch_skls/delete/${id}`,
             { method: "DELETE" }
           );
 
-          // 1. Refresh data dan clear selection
           await onActionSuccess();
-          // 2. Tutup modal loading
           safeCloseModal();
-          // 3. Tampilkan feedback sukses menggunakan openModal lokal
           openModal("info", "Data berhasil dihapus.", "Sukses");
         } catch (err) {
           safeCloseModal();
           console.error(err);
-          // Tampilkan feedback error menggunakan safeOpenModal
           safeOpenModal(
             "error",
             err.message || "Gagal menghapus data.",
@@ -375,7 +373,7 @@ export default function LogUploadedPage() {
     );
   }
 
-  // === Render table (tidak diubah) ===
+  // === Render table ===
   const renderRows = () => {
     if (loading)
       return (
@@ -392,11 +390,8 @@ export default function LogUploadedPage() {
 
     return dataToDisplay.map((item, idx) => {
       const id = item.ID ?? item.id;
-
       const displayIndex = startIndex + idx + 1;
-      // *** LOGIKA BARU UNTUK CLASS BARIS ***
       const rowClass = displayIndex % 2 !== 0 ? "row-even" : "row-odd";
-      // *************************************
 
       return (
         <tr key={id || idx} className={rowClass}>
@@ -434,7 +429,8 @@ export default function LogUploadedPage() {
                 "StartTime",
                 "created_at",
                 "CreatedAt"
-              )
+              ),
+              true
             )}
           </td>
           <td style={{ textAlign: "center" }}>
@@ -513,12 +509,8 @@ export default function LogUploadedPage() {
 
               <ToolbarLogActions
                 selectedItems={selectedItemsArray}
-                deleteEndpoint="/log_uploaded/log_batch_skl/delete/batch"
-                onExport={async (items) => {
-                  const toExport =
-                    Array.isArray(items) && items.length ? items : filtered;
-                  await exportLogToExcel(toExport, "log_batch_skl.xlsx");
-                }}
+                deleteEndpoint="/log_uploaded/log_batch_skls/delete/batch"
+                onExport={handleExport}
                 onClearSelection={() => setSelectedIds(new Set())}
                 onActionSuccess={onActionSuccess}
                 openModal={safeOpenModal}
@@ -574,6 +566,8 @@ export default function LogUploadedPage() {
             if (modal.onConfirm) await modal.onConfirm();
           } catch (error) {
             console.error("Error during modal confirmation:", error);
+          } finally {
+            closeModal();
           }
         }}
       />

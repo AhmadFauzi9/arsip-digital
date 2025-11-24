@@ -38,7 +38,7 @@ export default function LogUploadedPage() {
   const [filterTahun, setFilterTahun] = useState("");
   const [filterBulan, setFilterBulan] = useState("");
   const [filterTanggal, setFilterTanggal] = useState("");
-  const [sortBy, setSortBy] = useState("");
+  const [sortBy, setSortBy] = useState("StartTimeDesc");
   const [search, setSearch] = useState("");
 
   // === Sidebar & pagination state ===

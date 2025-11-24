@@ -2,15 +2,14 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-// Diperbarui: Import komponen helper dan modal
 import Modal, { safeOpenModal, safeCloseModal } from "@/components/Modal";
-import { makeAuthenticatedRequest, requiredLogin } from "@/utils/auth";
+import { makeAuthenticatedRequest } from "@/utils/auth";
 import { convertDateToDDMMYYYY } from "@/utils/formatter";
 import { exportLogToExcel } from "@/utils/exportLogExcel";
-import Pagination from "@/components/Pagination"; // Ditambahkan
-import ToolbarLogActions from "@/components/logs/ToolbarLogActions"; // Ditambahkan
-import ItemsPerPageSelector from "@/components/ItemsPerPageSelector"; // Ditambahkan
-import FilterLog from "@/components/logs/FilterLog"; // Ditambahkan
+import Pagination from "@/components/Pagination";
+import ToolbarLogActions from "@/components/logs/ToolbarLogActions";
+import ItemsPerPageSelector from "@/components/ItemsPerPageSelector";
+import FilterLog from "@/components/logs/FilterLog";
 
 import "@/styles/arsip-ijazah.css";
 
@@ -19,8 +18,7 @@ function safeGet(item, ...keys) {
   if (item == null) return undefined;
   for (const k of keys) {
     if (k in item && item[k] != null) return item[k];
-    // Tambahkan pengecekan snake_case dan PascalCase
-    const low = k.toLowerCase().replace(/([a-z])([A-Z])/g, "$1_$2"); // Konversi ke snake_case heuristik
+    const low = k.toLowerCase().replace(/([a-z])([A-Z])/g, "$1_$2");
     if (low in item && item[low] != null) return item[low];
   }
   return undefined;
@@ -38,7 +36,7 @@ export default function LogUploadedPage() {
   const [filterTahun, setFilterTahun] = useState("");
   const [filterBulan, setFilterBulan] = useState("");
   const [filterTanggal, setFilterTanggal] = useState("");
-  const [sortBy, setSortBy] = useState("");
+  const [sortBy, setSortBy] = useState("StartTimeDesc");
   const [search, setSearch] = useState("");
 
   // === Option sets (Dipertahankan) ===
@@ -48,8 +46,8 @@ export default function LogUploadedPage() {
 
   // === Sidebar & pagination state ===
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1); // Ditambahkan
-  const [itemsPerPage, setItemsPerPage] = useState(10); // Ditambahkan
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // === Modal global ===
   const [modal, setModal] = useState({
@@ -66,7 +64,6 @@ export default function LogUploadedPage() {
 
   // Inisialisasi helper modal global
   useEffect(() => {
-    requiredLogin(); // Panggil requiredLogin
     try {
       if (Modal && typeof Modal.initializeHelpers === "function") {
         Modal.initializeHelpers(setModal);
@@ -105,7 +102,7 @@ export default function LogUploadedPage() {
     try {
       const result = await makeAuthenticatedRequest(
         // API Endpoint diubah menjadi SKL
-        "/api/log_uploaded/log_skl/list",
+        "/api/log_uploaded/log_skls/list",
         { method: "GET" }
       );
       const arr = Array.isArray(result?.data)
@@ -290,7 +287,7 @@ export default function LogUploadedPage() {
     } // Ketergantungan: selectedIds (untuk count), dataToDisplay (untuk item yang terlihat)
   }, [selectedIds, dataToDisplay]);
 
-  // === ACTION HANDLERS (Export - PERBAIKAN PADA PEMETAAN DATA) ===
+  // === ACTION HANDLERS (Export - DIPERBAIKI) ===
   const handleExport = async (itemsToExport) => {
     const dataToMap =
       Array.isArray(itemsToExport) && itemsToExport.length
@@ -306,18 +303,18 @@ export default function LogUploadedPage() {
       return;
     }
 
-    // Map data ke struktur yang sesuai dengan header Log Upload File Satuan
+    // Map data agar sesuai dengan kolom di tabel
+    // Header Excel: Batch Id, Nama File, Alasan Gagal, Tanggal Upload, Uploader
     const data = dataToMap.map((item) => ({
-      "Batch Id": safeGet(item, "BatchId", "batch_id") || "",
-      "Nama File": safeGet(item, "FileName", "file_name") || "",
-      "Alasan Gagal": safeGet(item, "AlasanGagal", "message") || "",
+      "Batch Id": safeGet(item, "BatchID", "batch_id") || "",
+      "Nama File": safeGet(item, "NamaFileGagal", "nama_file_gagal") || "",
+      "Alasan Gagal": safeGet(item, "AlasanGagal", "alasan_gagal") || "",
       "Tanggal Upload": convertDateToDDMMYYYY(
         safeGet(item, "StartTime", "start_time", "CreatedAt", "created_at") ||
           "",
         true
       ),
-      // MEMASTIKAN UpdatedBy (Uploader) disertakan
-      Uploader: safeGet(item, "UpdatedBy") || "",
+      Uploader: safeGet(item, "UploadedBy", "uploaded_by") === 1 ? "admin" : "",
     }));
 
     await exportLogToExcel(data, "log_upload_skl.xlsx");
@@ -334,7 +331,7 @@ export default function LogUploadedPage() {
         try {
           await makeAuthenticatedRequest(
             // Endpoint SKL
-            `/api/log_uploaded/log_skl/delete/${id}`,
+            `/api/log_uploaded/log_skls/delete/${id}`,
             { method: "DELETE" }
           );
 
@@ -501,13 +498,8 @@ export default function LogUploadedPage() {
               {/* Diintegrasikan: ToolbarLogActions (menggantikan tombol Export dan Delete Terpilih lama) */}
               <ToolbarLogActions
                 selectedItems={selectedItemsArray}
-                // Endpoint delete batch SKL
-                deleteEndpoint="/log_uploaded/log_skl/delete/batch"
-                onExport={async (items) => {
-                  const toExport =
-                    Array.isArray(items) && items.length ? items : filtered;
-                  await exportLogToExcel(toExport, "log_upload_skl.xlsx");
-                }}
+                deleteEndpoint="/log_uploaded/log_skls/delete/batch"
+                onExport={handleExport} // Menggunakan handleExport yang sudah diperbaiki
                 onClearSelection={() => setSelectedIds(new Set())}
                 onActionSuccess={onActionSuccess}
                 openModal={safeOpenModal}

@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Sidebar from "@/components/Sidebar";
 import UploadForm from "@/components/arsip_ijazah/UploadIjazahForm";
 import UploadBatchForm from "@/components/arsip_ijazah/UploadBatchForm";
 

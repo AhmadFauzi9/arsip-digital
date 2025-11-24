@@ -1,6 +1,7 @@
 // src/app/api/log_uploaded/log_batch_ijazahs/delete/batch/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function POST(request) {
   try {
@@ -12,29 +13,22 @@ export async function POST(request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // 2. Ambil Data ID dari Frontend
     const body = await request.json(); // { ids: [...] }
-
-    // 3. Setup URL Backend
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-
-    // Endpoint Backend untuk Batch Delete Log Batch Ijazah
-    // (Sesuaikan jika backend Anda menggunakan DELETE method atau path berbeda)
-    const backendUrl = `${BACKEND_API_BASE}/api/log_uploaded/log_batch_ijazahs/delete/batch`;
-
-    console.log(`📦 Batch Delete Log Batch Ijazah ke: ${backendUrl}`);
+    console.log(`📦 Batch Delete Log Batch Ijazah ke: ${backendApi}`);
 
     // 4. Forward ke Backend
-    const backendResponse = await fetch(backendUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-      cache: "no-store",
-    });
+    const backendResponse = await fetch(
+      backendApi(`/log_uploaded/log_batch_ijazahs/delete/batch`),
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+        cache: "no-store",
+      }
+    );
 
     // 5. Handle Response
     if (!backendResponse.ok) {

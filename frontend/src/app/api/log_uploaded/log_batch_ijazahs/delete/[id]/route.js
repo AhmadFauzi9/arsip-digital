@@ -1,6 +1,7 @@
 // src/app/api/log_uploaded/log_ijazahs/delete/[id]/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function DELETE(request, { params }) {
   try {
@@ -12,17 +13,16 @@ export async function DELETE(request, { params }) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/log_uploaded/log_batch_ijazahs/delete/${id}`;
+    console.log(`🗑️ Menghapus Log Ijazah ID ${id} ke: ${backendApi}`);
 
-    console.log(`🗑️ Menghapus Log Ijazah ID ${id} ke: ${backendUrl}`);
-
-    const backendResponse = await fetch(backendUrl, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
+    const backendResponse = await fetch(
+      backendApi(`/log_uploaded/log_batch_ijazahs/delete/${id}`),
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      }
+    );
 
     if (!backendResponse.ok) {
       const errorText = await backendResponse.text();

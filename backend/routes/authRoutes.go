@@ -43,6 +43,7 @@ func AuthRoutes(r *gin.Engine) {
 		skl.GET("/download/:id", arsip_skls.DownloadSKL)
 		skl.GET("/view/:id/:filename", controllers.ViewSKL)
 		skl.GET("/list", arsip_skls.GetListSKL)
+		skl.GET("/batch_status/:batch_id", arsip_skls.CheckBatchStatus)
 		skl.PUT("/update/:id", arsip_skls.UpdateSKL)
 		skl.PUT("/update_batch", arsip_skls.UpdateBatchSKL)
 		skl.DELETE("/delete/:id", arsip_skls.DeleteSKL)
@@ -89,18 +90,18 @@ func AuthRoutes(r *gin.Engine) {
 		logUpload := protected.Group("/log_uploaded")
 		// Log Uploaded File Ijazah & SKL
 		logUpload.GET("/log_ijazahs/list", logs.GetListLogUploadedIjazah)
-		logUpload.GET("/log_skl/list", logs.GetListLogUploadedSKL)
+		logUpload.GET("/log_skls/list", logs.GetListLogUploadedSKL)
 		logUpload.DELETE("/log_ijazahs/delete/:id", logs.DeleteLogUploadedIjazah)
-		logUpload.DELETE("/log_skl/delete/:id", logs.DeleteLogUploadedSKL)
+		logUpload.DELETE("/log_skls/delete/:id", logs.DeleteLogUploadedSKL)
 		logUpload.POST("/log_ijazahs/delete/batch", logs.DeleteLogUploadedBatchFileIjazah)
-		logUpload.POST("/log_skl/delete/batch", logs.DeleteLogUploadedBatchFileSKL)
+		logUpload.POST("/log_skls/delete/batch", logs.DeleteLogUploadedBatchFileSKL)
 		// Log Uploaded Batch Ijazah & SKL
 		logUpload.GET("/log_batch_ijazahs/list", logs.GetLogUploadedBatchIjazah)
-		logUpload.GET("/log_batch_skl/list", logs.GetLogUploadedBatchSKL)
+		logUpload.GET("/log_batch_skls/list", logs.GetLogUploadedBatchSKL)
 		logUpload.DELETE("/log_batch_ijazahs/delete/:id", logs.DeleteLogUploadedBatchIjazah)
-		logUpload.DELETE("/log_batch_skl/delete/:id", logs.DeleteLogUploadedBatchSKL)
+		logUpload.DELETE("/log_batch_skls/delete/:id", logs.DeleteLogUploadedBatchSKL)
 		logUpload.POST("/log_batch_ijazahs/delete/batch", logs.BatchDeleteLogUploadedBatchIjazah)
-		logUpload.POST("/log_batch_skl/delete/batch", logs.BatchDeleteLogUploadedBatchSKL)
+		logUpload.POST("/log_batch_skls/delete/batch", logs.BatchDeleteLogUploadedBatchSKL)
 
 		// --> api/log_perubahan_ijazah
 		logPerubahanIjazah := protected.Group("/log_perubahan_ijazah")

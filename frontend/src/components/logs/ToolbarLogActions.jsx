@@ -3,22 +3,13 @@
 
 import React from "react";
 import { makeAuthenticatedRequest } from "@/utils/auth";
+import { api } from "@/utils/config";
 import {
   safeOpenModal,
   safeCloseModal,
   buatPesanModal,
 } from "@/components/Modal";
 import { resetFiltersAndDom } from "@/utils/filterAndSort";
-
-const API_BASE =
-  (process.env.NEXT_PUBLIC_BACKEND_URL
-    ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, "")
-    : "") || "";
-
-function api(path) {
-  if (API_BASE) return `${API_BASE}/api${path}`;
-  return `/api${path}`;
-}
 
 /**
  * ToolbarLogAction
@@ -59,7 +50,6 @@ export default function ToolbarLogAction({
     }
     try {
       if (typeof onExport === "function") {
-        // Berikan selectedItems ke callback agar parent bisa memilih data mana yang diexport
         await onExport(selectedItems);
       } else {
         safeOpenModal("info", "Fungsi export belum disediakan.", "Info");
@@ -85,15 +75,12 @@ export default function ToolbarLogAction({
       buatPesanModal("Hapus", count, " data terpilih?"),
       "Konfirmasi",
       async () => {
-        // user confirmed
         safeOpenModal("loading", "Menghapus data...");
         try {
           await performBatchDeleteApi(selectedItems);
 
-          // reset dom/filters (sama seperti toolbar trash)
           resetFiltersAndDom();
 
-          // tunggu onActionSuccess jika ada
           if (typeof onActionSuccess === "function") {
             try {
               await Promise.resolve(onActionSuccess?.());
@@ -102,17 +89,14 @@ export default function ToolbarLogAction({
             }
           }
 
-          // close loading
           safeCloseModal();
 
-          // clear selection di parent
           try {
             onClearSelection && onClearSelection();
           } catch (e) {
             console.warn("onClearSelection error:", e);
           }
 
-          // show success
           safeOpenModal(
             "info",
             buatPesanModal("Data", count, " berhasil dihapus."),

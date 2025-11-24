@@ -1,11 +1,15 @@
+// src/components/arsip_skl/UploadBatchSKLForm.jsx
 "use client";
 
 import React, { useState, useRef } from "react";
 import Modal from "../Modal";
 import { makeAuthenticatedRequest } from "@/utils/auth";
 import { api } from "@/utils/config";
+// Import Context
+import { useUpload } from "@/context/UploadContext";
 
 export default function UploadBatchSKLForm() {
+  const { startMonitoring } = useUpload(); // Pakai Global Context
   const [modal, setModal] = useState({
     isOpen: false,
     type: "info",
@@ -14,141 +18,65 @@ export default function UploadBatchSKLForm() {
     onConfirm: null,
   });
 
-  // Ref untuk menyimpan FormData agar bisa dikirim ulang saat konfirmasi
-  const formDataRef = useRef(null);
   const formRef = useRef(null);
-
-  const closeModal = () =>
-    setModal((prev) => ({ ...prev, isOpen: false, onConfirm: null }));
-
-  // Fungsi Upload Utama (Bisa dipanggil ulang dengan force=true)
-  const processUpload = async (formData, force = false) => {
-    setModal({
-      isOpen: true,
-      type: "loading",
-      title: force ? "Menimpa Data..." : "Sedang Upload",
-      message: "Mohon tunggu sebentar...",
-    });
-
-    try {
-      // Tambahkan query param jika force update
-      const endpoint = force
-        ? "/skl/upload_batch?force_update=true"
-        : "/skl/upload_batch";
-
-      const res = await makeAuthenticatedRequest(api(endpoint), {
-        method: "POST",
-        body: formData,
-      });
-
-      const gagal = Array.isArray(res?.gagal) ? res.gagal : [];
-      const sukses = Array.isArray(res?.sukses) ? res.sukses : [];
-
-      // --- LOGIKA DETEKSI DUPLIKAT ---
-      const duplicateErrors = gagal.filter(
-        (msg) =>
-          msg.toLowerCase().includes("sudah ada") ||
-          msg.toLowerCase().includes("force_update")
-      );
-
-      // Jika ada error duplikat DAN ini bukan mode force, tawarkan konfirmasi
-      if (!force && duplicateErrors.length > 0) {
-        setModal({
-          isOpen: true,
-          type: "confirm",
-          title: "Data Sudah Ada",
-          message: `Ditemukan ${duplicateErrors.length} data SKL yang sudah ada (Duplikat NISN). Apakah Anda ingin menimpa (Update) data tersebut dengan file baru?`,
-          onConfirm: () => {
-            // Panggil ulang fungsi ini dengan force = true
-            processUpload(formData, true);
-          },
-        });
-        return; // Keluar, jangan reset form dulu
-      }
-      // --------------------------------
-
-      if (gagal.length > 0) {
-        const detail =
-          gagal.length > 10
-            ? gagal.slice(0, 10).join("\n") +
-              `\n...(+${gagal.length - 10} lainnya)`
-            : gagal.join("\n");
-
-        setModal({
-          isOpen: true,
-          type: "info",
-          title: `Upload Selesai — Gagal ${gagal.length}`,
-          message: `Sukses: ${sukses.length}\nGagal: ${gagal.length}\n\nDetail Error:\n${detail}`,
-        });
-      } else {
-        setModal({
-          isOpen: true,
-          type: "success",
-          title: "Sukses",
-          message: `Semua file berhasil diunggah (${sukses.length} file).`,
-        });
-      }
-
-      // Reset form hanya jika sukses total atau selesai report failure biasa
-      if (formRef.current) formRef.current.reset();
-      formDataRef.current = null;
-    } catch (err) {
-      console.error("Batch upload error:", err);
-      setModal({
-        isOpen: true,
-        type: "error",
-        title: "Error",
-        message: err.message || "Gagal mengunggah batch SKL.",
-      });
-    }
-  };
+  const closeModal = () => setModal((prev) => ({ ...prev, isOpen: false }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const formElement = e.target;
-    const fd = new FormData(formElement);
+    const fd = new FormData(e.target);
 
-    const excelFile = fd.get("data_excel");
-    const zipFile = fd.get("zip_file");
-
-    if (!excelFile || !zipFile) {
+    if (!fd.get("data_excel") || !fd.get("zip_file")) {
       setModal({
         isOpen: true,
         type: "info",
         title: "Validasi",
-        message: "Kedua file (Excel dan ZIP) wajib dipilih.",
+        message: "File wajib dipilih.",
       });
       return;
     }
 
-    // Simpan ref form data untuk jaga-jaga retry
-    formDataRef.current = fd;
+    setModal({
+      isOpen: true,
+      type: "loading",
+      title: "Menginisialisasi...",
+      message: "Mengirim data...",
+    });
 
-    // Mulai proses upload normal
-    await processUpload(fd, false);
+    try {
+      const response = await makeAuthenticatedRequest(
+        api("/skl/upload_batch"),
+        {
+          method: "POST",
+          body: fd,
+        }
+      );
+
+      setModal({ isOpen: false }); // Tutup loading modal
+
+      // START MONITORING (TYPE = 'skl')
+      startMonitoring(response.batch_id, "skl");
+
+      e.target.reset(); // Reset form
+    } catch (err) {
+      console.error("Batch SKL init error:", err);
+      let msg = err.message || "Gagal init batch SKL.";
+      if (err.response?.data?.error) msg = err.response.data.error;
+
+      setModal({ isOpen: true, type: "error", title: "Gagal", message: msg });
+    }
   };
 
   return (
     <div className="container-upload upload-batch">
       <div className="card-header">
-        <img
-          src="/icons/upload-batch-black.svg"
-          alt="Upload Batch Icon"
-          className="icons"
-        />
+        <img src="/icons/upload-batch-black.svg" alt="Icon" className="icons" />
         <div className="title">
           <h1>Upload Batch SKL</h1>
         </div>
       </div>
-
       <div className="card">
         <div className="form-section">
-          <form
-            ref={formRef}
-            id="batchUploadForm"
-            className="upload-form"
-            onSubmit={handleSubmit}
-          >
+          <form ref={formRef} className="upload-form" onSubmit={handleSubmit}>
             <h2 className="input-excel">Data Siswa (Excel)</h2>
             <input
               type="file"
@@ -157,6 +85,7 @@ export default function UploadBatchSKLForm() {
               accept=".xlsx,.xls"
               required
             />
+
             <h2 className="input-zip">File SKL (Zip)</h2>
             <input
               type="file"
@@ -165,11 +94,30 @@ export default function UploadBatchSKLForm() {
               accept="application/zip"
               required
             />
+            <small
+              style={{
+                color: "#666",
+                display: "block",
+                marginBottom: "10px",
+              }}
+            >
+              Maksimal 50 file PDF dalam satu file ZIP.
+            </small>
             <button type="submit" className="btn btn-primary">
               Upload
             </button>
           </form>
         </div>
+      </div>
+      <div className="card catatan">
+        <span>
+          <small className="pin"></small>
+          Proses upload berjalan di latar belakang. Anda bebas berpindah
+          halaman. Notifikasi akan muncul di pojok kanan bawah saat selesai.
+          Pastikan data Excel dan nama dalam file SKL sesuai. Sistem akan
+          otomatis <b>melewati</b> data yang NISN-nya sudah ada (Duplikat) dan
+          akan mecatatnya di menu <b>(Log Upload SKL)</b>.
+        </span>
       </div>
 
       <Modal
@@ -178,13 +126,6 @@ export default function UploadBatchSKLForm() {
         title={modal.title}
         message={modal.message}
         onClose={closeModal}
-        onConfirm={async () => {
-          if (modal.onConfirm) {
-            await modal.onConfirm();
-          } else {
-            closeModal();
-          }
-        }}
       />
     </div>
   );

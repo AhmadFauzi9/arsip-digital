@@ -1,6 +1,7 @@
 // src/app/api/log_uploaded/log_batch_ijazahs/list/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function GET(request) {
   try {
@@ -11,19 +12,17 @@ export async function GET(request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Backend Endpoint: GET /api/log_uploaded/log_ijazahs/list
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/log_uploaded/log_batch_ijazahs/list`;
-
-    const backendResponse = await fetch(backendUrl, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      cache: "no-store",
-    });
+    const backendResponse = await fetch(
+      backendApi(`/log_uploaded/log_batch_ijazahs/list`),
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+      }
+    );
 
     if (!backendResponse.ok) {
       const errorText = await backendResponse.text();

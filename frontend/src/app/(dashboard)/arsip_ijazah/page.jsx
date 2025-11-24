@@ -1,4 +1,4 @@
-// FILE: src/app/arsip-ijazah/page.jsx
+// src/app/arsip-ijazah/page.jsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -37,14 +37,12 @@ export default function ArsipIjazahPage() {
     onConfirm: null,
   });
 
-  // === FUNGSI HELPER MODAL LOKAL (Dipulihkan ke versi minimal/lama) ===
-  // Menggunakan openModal/closeModal yang memanggil setModal
+  // === FUNGSI HELPER MODAL LOKAL ===
   const openModal = (type, message, title = "", onConfirm = null) => {
     setModal({ isOpen: true, type, title, message, onConfirm });
   };
   const closeModal = () =>
     setModal((prev) => ({ ...prev, isOpen: false, onConfirm: null }));
-  // ======================================================================
 
   const handleValidationError = (message) => {
     safeCloseModal();
@@ -60,7 +58,7 @@ export default function ArsipIjazahPage() {
     }
   }, []);
 
-  // === Fungsi fetchData dibuat global supaya bisa dipakai di mana saja ===
+  // === Fungsi fetchData Global ===
   async function fetchData() {
     setLoading(true);
     try {
@@ -71,7 +69,6 @@ export default function ArsipIjazahPage() {
       setData(arr);
     } catch (err) {
       console.error("Gagal fetch arsip ijazah:", err);
-      // Menggunakan safeOpenModal untuk error
       safeOpenModal(
         "error",
         err?.message || "Gagal memuat data arsip.",
@@ -82,13 +79,22 @@ export default function ArsipIjazahPage() {
     }
   }
 
-  // Panggil fetchData sekali saat mount
   useEffect(() => {
+    setSort("Kelas", "asc");
     fetchData();
+
+    const handleAutoRefresh = () => {
+      console.log("Menerima sinyal refresh otomatis...");
+      fetchData();
+    };
+    window.addEventListener("reloadArsipIjazah", handleAutoRefresh);
+
+    return () => {
+      window.removeEventListener("reloadArsipIjazah", handleAutoRefresh);
+    };
   }, []);
 
   useEffect(() => {
-    // Dipicu saat data state berubah
     setFiltered(applyFiltersAndSort(data));
   }, [data]);
 
@@ -98,7 +104,6 @@ export default function ArsipIjazahPage() {
       console.log("openEditIjazah event received:", e.detail);
       const detail = e.detail;
       if (!detail) return;
-      // If detail already array (rare), else single item
       const items = Array.isArray(detail) ? detail : [detail];
       setEditItems(items);
       setIsEditOpen(true);
@@ -110,7 +115,7 @@ export default function ArsipIjazahPage() {
   const handleSearch = (e) => {
     setFilter("search", e.target.value);
     setFiltered(applyFiltersAndSort(data));
-    setCurrentPage(1); // Reset halaman ke 1 setelah pencarian
+    setCurrentPage(1);
   };
 
   const closeEditModal = () => {
@@ -118,17 +123,15 @@ export default function ArsipIjazahPage() {
     setEditItems([]);
   };
 
-  // Parent handler untuk menyimpan hasil edit (bisa single atau bulk)
   const handleSaveEdited = async (rows) => {
     const errorMessages = [];
     const isBulkUpdate = rows.length > 1;
 
     safeOpenModal("loading", "Menyimpan perubahan...", "Mohon Tunggu");
     try {
-      // === 1) Validasi Frontend (Logika sama, hanya diperiksa kembali) ===
+      // === Validasi Frontend ===
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
-
         const nama = (r.NamaSiswa ?? r.nama_siswa ?? "").toString().trim();
         const nisn = (r.NISN ?? r.nisn ?? "").toString().trim();
         const tempat = (r.TempatLahir ?? r.tempat_lahir ?? "")
@@ -137,55 +140,41 @@ export default function ArsipIjazahPage() {
         const tanggal = r.TanggalLahir ?? r.tanggal_lahir ?? "";
         const kelas = (r.Kelas ?? r.kelas ?? "").toString().trim();
         const tahun = (r.TahunLulus ?? r.tahun_lulus ?? "").toString().trim();
-
         const prefix = `Baris ${i + 1} (${nama || "Nama Kosong"})`;
 
-        // Cek Validasi: (Logika validasi di sini tetap sama)
-        if (!nama || nama.length > 50) {
+        if (!nama || nama.length > 50)
           errorMessages.push(
             `${prefix}: Nama siswa wajib diisi (maks 50 karakter).`
           );
-        }
-        if (!/^\d{10}$/.test(nisn)) {
+        if (!/^\d{10}$/.test(nisn))
           errorMessages.push(`${prefix}: NISN harus 10 digit angka.`);
-        }
-        if (!tempat || tempat.length > 50) {
+        if (!tempat || tempat.length > 50)
           errorMessages.push(
             `${prefix}: Tempat lahir wajib diisi (maks 50 karakter).`
           );
-        }
-        if (!tanggal || isNaN(new Date(tanggal).getTime())) {
+        if (!tanggal || isNaN(new Date(tanggal).getTime()))
           errorMessages.push(`${prefix}: Tanggal lahir wajib diisi dan valid.`);
-        }
-        if (!kelas || kelas.length > 20) {
+        if (!kelas || kelas.length > 20)
           errorMessages.push(
             `${prefix}: Kelas wajib diisi (maks 20 karakter).`
           );
-        }
-        if (!tahun || !/^\d{4}(-\d{4})?$/.test(tahun)) {
+        if (!tahun || !/^\d{4}(-\d{4})?$/.test(tahun))
           errorMessages.push(
             `${prefix}: Tahun lulus harus format YYYY atau YYYY-YYYY.`
           );
-        }
       }
 
       if (errorMessages.length > 0) {
-        const validationErrorMsg = errorMessages.join("\n");
-        throw new Error(`Validasi Gagal:\n${validationErrorMsg}`);
+        throw new Error(`Validasi Gagal:\n${errorMessages.join("\n")}`);
       }
 
-      // === 2) Kirim Update ke Backend ===
+      // === Update ke Backend ===
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
         const id = r.ID ?? r.id;
-        if (!id) {
-          console.warn("handleSaveEdited: skip row tanpa ID", r);
-          continue;
-        }
+        if (!id) continue;
 
         const simplePrefix = `No ${i + 1}`;
-
-        // Normalisasi nilai (Logika Normalisasi yang sama)
         const nama_siswa = (r.NamaSiswa ?? r.nama_siswa ?? "")
           .toString()
           .trim();
@@ -209,7 +198,6 @@ export default function ArsipIjazahPage() {
           .trim();
 
         if (r.File) {
-          // UPDATE DENGAN FILE (FormData)
           const fd = new FormData();
           fd.append("nama_siswa", nama_siswa);
           fd.append("nisn", nisn);
@@ -238,36 +226,25 @@ export default function ArsipIjazahPage() {
               serverMsg = j.error || j.message || JSON.stringify(j);
             } catch (e) {}
 
-            // *** MODIFIKASI INI: Sederhanakan serverMsg jika ada konflik NISN ***
             if (
               res.status === 409 &&
               serverMsg.includes("NISN dari file ijazah")
             ) {
-              // Menggunakan regex untuk mengekstrak 3 kelompok digit NISN
               const regex = /\((\d{10})\).*?\((\d{10})\)/;
               const match = serverMsg.match(regex);
-
               if (match && match.length === 3) {
-                const nisnFile = match[1];
-                const nisnData = match[2];
-
                 serverMsg = `NISN di file ijazah tidak cocok dengan NISN ${nama_siswa}.`;
               } else {
-                // Fallback jika regex gagal
                 serverMsg = `[409] Konflik NISN, file bukan milik siswa ini.`;
               }
             }
-            // *** AKHIR MODIFIKASI ***
-
             if (isBulkUpdate) {
-              const bulkErrorMsg = `${simplePrefix}: ${serverMsg}`;
-              errorMessages.push(bulkErrorMsg);
+              errorMessages.push(`${simplePrefix}: ${serverMsg}`);
             } else {
               throw new Error(`Gagal menyimpan:\n[${res.status}] ${serverMsg}`);
             }
           }
         } else {
-          // UPDATE TANPA FILE (JSON) (Logika sama)
           const url = api(`/ijazah/update/${id}`);
           const payload = {
             nama_siswa,
@@ -280,7 +257,6 @@ export default function ArsipIjazahPage() {
             no_keputusan,
             keterangan,
           };
-
           try {
             await makeAuthenticatedRequest(url, {
               method: "PUT",
@@ -289,46 +265,37 @@ export default function ArsipIjazahPage() {
             });
           } catch (err) {
             if (isBulkUpdate) {
-              const bulkErrorMsg = `${simplePrefix}: ${
-                err?.message || "Error tidak diketahui."
-              }`;
-              errorMessages.push(bulkErrorMsg);
+              errorMessages.push(
+                `${simplePrefix}: ${err?.message || "Error tidak diketahui."}`
+              );
             } else {
               throw new Error(`Gagal menyimpan: ${err?.message || err}`);
             }
           }
         }
-      } // end loop rows
+      }
 
-      // === 3) Tampilkan Hasil Akhir (Menggunakan \n) ===
       if (errorMessages.length > 0) {
         const totalFailed = errorMessages.length;
-        const totalSuccess = rows.length - totalFailed; // Pesan Ringkasan: Menggunakan \n sebagai ganti <br/>
-
+        const totalSuccess = rows.length - totalFailed;
         const summaryMsg = `Update Selesai: Sukses ${totalSuccess}, Gagal ${totalFailed}.`;
-
         let errorBody;
         if (totalFailed === 1) {
           errorBody = `Ditemukan eror:\n${errorMessages[0]}`;
         } else {
-          const errorList = errorMessages.join("\n- ");
-          errorBody = `Detail eror:\n- ${errorList}`;
+          errorBody = `Detail eror:\n- ${errorMessages.join("\n- ")}`;
         }
 
-        // >>> BARIS PERBAIKAN DITAMBAHKAN DI SINI <<<
-        await fetchData(); // 1. Ambil ulang data dari server (refresh)
-        setSelectedItems([]); // 2. Kosongkan seleksi item
-        // closeEditModal() TIDAK dipanggil agar modal edit tetap terbuka
-
-        safeCloseModal(); // Tutup loading modal // Menggabungkan semua pesan menggunakan \n
-
+        await fetchData();
+        setSelectedItems([]);
+        safeCloseModal();
         safeOpenModal(
           "error",
           `${summaryMsg}\n\n${errorBody}`,
           "Pembaruan Gagal"
         );
         return;
-      } // Jika tidak ada error sama sekali (FULL SUCCESS - Tetap Ditutup)
+      }
 
       await fetchData();
       setSelectedItems([]);
@@ -336,7 +303,6 @@ export default function ArsipIjazahPage() {
       closeEditModal();
       safeOpenModal("info", "Perubahan berhasil disimpan.", "Berhasil");
     } catch (err) {
-      // Blok ini menangani error validasi frontend atau error update tunggal
       safeCloseModal();
       console.error("handleSaveEdited error:", err);
       const displayMessage =
@@ -348,13 +314,11 @@ export default function ArsipIjazahPage() {
     }
   };
 
-  // Fungsi umum untuk refresh data dan clear selection
   const onActionSuccess = async () => {
     await fetchData();
-    setSelectedItems([]); // Kosongkan selected items
+    setSelectedItems([]);
   };
 
-  // === Handler untuk Pindah Halaman ===
   const handlePageChange = (page) => {
     setCurrentPage(page);
     const tableContainer = document.querySelector(".container-ijazah-table");
@@ -363,36 +327,28 @@ export default function ArsipIjazahPage() {
     }
   };
 
-  // === Handler Baru untuk Items Per Page (BARU) ===
   const handleItemsPerPageChange = (newItemsPerPage) => {
     setItemsPerPage(newItemsPerPage);
-    setCurrentPage(1); // Selalu reset ke halaman 1 saat mengubah jumlah item per halaman
+    setCurrentPage(1);
   };
-  // =========================================================================
 
-  // === Logika Slicing Data Disesuaikan (MODIFIKASI) ===
   const totalItems = filtered.length;
-  // >>> Gunakan itemsPerPage dari state, dan pastikan nilainya valid (minimal 1) <<<
   const itemsPerPageToUse = itemsPerPage > 0 ? itemsPerPage : totalItems;
   const totalPages = Math.ceil(totalItems / itemsPerPageToUse);
 
-  // Pastikan currentPage tidak melebihi totalPages setelah filtering
   useEffect(() => {
     if (currentPage > totalPages && totalPages > 0) {
       setCurrentPage(totalPages);
     } else if (currentPage === 0 && totalPages > 0) {
       setCurrentPage(1);
     } else if (totalPages === 0) {
-      setCurrentPage(1); // Reset ke 1 jika tidak ada data
+      setCurrentPage(1);
     }
-    // Tambahkan itemsPerPageToUse ke dependency array
   }, [filtered.length, totalPages, itemsPerPageToUse]);
 
-  // Gunakan itemsPerPageToUse dalam perhitungan startIndex/endIndex
   const startIndex = (currentPage - 1) * itemsPerPageToUse;
   const endIndex = startIndex + itemsPerPageToUse;
   const dataToDisplay = filtered.slice(startIndex, endIndex);
-  // =========================================================================
 
   function renderRows() {
     if (loading) {
@@ -412,11 +368,7 @@ export default function ArsipIjazahPage() {
 
     return dataToDisplay.map((item, index) => {
       const displayIndex = startIndex + index + 1;
-
-      // *** LOGIKA BARU UNTUK CLASS BARIS ***
       const rowClass = displayIndex % 2 !== 0 ? "row-even" : "row-odd";
-      // *************************************
-
       const tempat = item.TempatLahir || item.tempat_lahir || "";
       const tanggal = item.TanggalLahir || item.tanggal_lahir || "";
       const ttl = [tempat, convertDateToDDMMYYYY(tanggal)]
@@ -455,7 +407,6 @@ export default function ArsipIjazahPage() {
           <ActionButtons
             item={item}
             context="archive"
-            // *** Meneruskan fungsi async untuk refresh data ***
             onActionSuccess={onActionSuccess}
           />
         </tr>
@@ -468,7 +419,7 @@ export default function ArsipIjazahPage() {
       <div className="container">
         <div className="card-header">
           <img
-            src="/icons/archive-black.svg" // Ganti URL ikon
+            src="/icons/archive-black.svg"
             alt="Arsip icons"
             className="icons"
           />
@@ -489,32 +440,24 @@ export default function ArsipIjazahPage() {
 
         <div className="card">
           <div className="container-table">
-            {/* === FILTERS & TOOLBAR ACTIONS === */}
             <div className="filters">
-              {/* === 4. Penerusan Props ke Komponen Filters (MODIFIKASI) === */}
               <Filters
                 data={data}
                 onFiltered={(newFilteredData) => {
                   setFiltered(newFilteredData);
-                  setCurrentPage(1); // Reset ke halaman 1 setelah filter
-
-                  // Penting: Jika user memilih 'All', nilai itemsPerPage akan sama dengan jumlah data
+                  setCurrentPage(1);
                   if (itemsPerPage === filtered.length) {
                     setItemsPerPage(newFilteredData.length);
                   }
                 }}
-                // >>> PROPS BARU UNTUK ITEMS PER PAGE <<<
-                itemsPerPage={itemsPerPage} // State itemsPerPage saat ini
-                totalFilteredItems={filtered.length} // Jumlah data yang sudah difilter
-                onItemsPerPageChange={handleItemsPerPageChange} // Handler saat nilai berubah
-                // >>> END PROPS BARU <<<
+                itemsPerPage={itemsPerPage}
+                totalFilteredItems={filtered.length}
+                onItemsPerPageChange={handleItemsPerPageChange}
               />
-              {/* ========================================================================= */}
               <ToolbarActions
                 selectedItems={selectedItems}
                 onBulkEdit={(items) => {
                   if (!items.length) {
-                    // Ganti showError
                     safeOpenModal(
                       "info",
                       "Pilih minimal 1 item untuk diedit",
@@ -526,13 +469,11 @@ export default function ArsipIjazahPage() {
                   setIsEditOpen(true);
                 }}
                 onClearSelection={() => setSelectedItems([])}
-                // *** Meneruskan fungsi async untuk refresh data ***
                 onActionSuccess={onActionSuccess}
-                openModal={openModal} // Dibiarkan jika ToolbarActions masih membutuhkannya
+                openModal={openModal}
               />
             </div>
 
-            {/* === TABLE IJAZAH === */}
             <div className="container-ijazah-table">
               <table className="ijazah-table">
                 <thead>
@@ -582,19 +523,15 @@ export default function ArsipIjazahPage() {
                 <tbody id="tbody">{renderRows()}</tbody>
               </table>
             </div>
-            {/* === 5. Penerusan Props ke Komponen Pagination (MODIFIKASI) === */}
             <Pagination
               totalItems={totalItems}
-              // >>> Gunakan itemsPerPageToUse yang dinamis <<<
               itemsPerPage={itemsPerPageToUse}
               currentPage={currentPage}
               onPageChange={handlePageChange}
             />
-            {/* ======================================= */}
           </div>
         </div>
       </div>
-      {/* Edit modal (modular component) */}
       <EditModal
         isOpen={isEditOpen}
         onClose={closeEditModal}
