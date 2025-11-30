@@ -36,23 +36,23 @@
 }
 
 /* Variasi warna untuk tipe modal */
-.modal-info {
+.modal-box.modal-info {
   border-top: 5px solid #007bff;
 }
 
-/* .modal-warning {
-  border-top: 5px solid #ff5500;
-} */
+.modal-box.modal-warning {
+  border-top: 5px solid #ff9100;
+}
 
-/* .modal-error {
-  border-top: 5px solid #ff0000;
-} */
+.modal-box.modal-error {
+  border-top: 5px solid #ef0707;
+}
 
-.modal-confirm {
+.modal-box.modal-confirm {
   border-top: 5px solid #28a745;
 }
 
-.modal-loading {
+.modal-box.modal-loading {
   border-top: 5px solid #ffc107;
 }
 

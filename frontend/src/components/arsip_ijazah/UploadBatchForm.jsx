@@ -152,11 +152,20 @@ export default function UploadBatchForm() {
         <div className="card catatan">
           <span>
             <small className="pin"></small>
-            Proses upload berjalan di latar belakang. Anda bebas berpindah
-            halaman. Notifikasi akan muncul di pojok kanan bawah saat selesai.
-            Pastikan data Excel dan nama dalam file Ijazah sesuai. Sistem akan
-            otomatis <b>melewati</b> data yang NISN-nya sudah ada (Duplikat) dan
-            akan mecatatnya di menu <b>(Log Upload Ijazah)</b>.
+            Proses <b>upload batch</b> berjalan di latar belakang. Anda bebas
+            berpindah halaman. Notifikasi akan muncul di pojok kanan bawah saat
+            selesai. Pastikan data Excel dan nama dalam file Ijazah sesuai.
+            Sistem akan otomatis <b>melewati</b> data yang NISN-nya sudah ada
+            (Duplikat) dan akan mecatatnya di menu <b>(Log Upload Ijazah)</b>.
+          </span>
+        </div>
+        <div className="card catatan">
+          <span>
+            <small className="pin"></small>
+            Proses <b>single upload</b> memiliki prioritas hasil scan
+            <b> OCR &gt; Form</b> jika terdapat data dari scan <b>OCR</b> yang
+            tidak sesuai dengan file Ijazah maka silakan di edit secara manual
+            pada menu <b>(Arsip Ijazah - Edit Ijazah)</b>.
           </span>
         </div>
       </div>

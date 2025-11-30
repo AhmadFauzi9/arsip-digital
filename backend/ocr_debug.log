@@ -1,0 +1,6 @@
+2025-11-30 08:39:24,643 - DEBUG - STREAM b'IHDR' 16 13
+2025-11-30 08:39:24,644 - DEBUG - STREAM b'pHYs' 41 9
+2025-11-30 08:39:24,644 - DEBUG - STREAM b'IDAT' 62 442685
+2025-11-30 08:39:24,644 - INFO - PASS 1: NORMAL
+2025-11-30 08:39:24,769 - DEBUG - ['tesseract', '/tmp/tess_nphznj4o_input.PNG', '/tmp/tess_nphznj4o', '-l', 'ind', '--psm', '6', 'txt']
+2025-11-30 08:39:25,320 - INFO - PASS 1 OK

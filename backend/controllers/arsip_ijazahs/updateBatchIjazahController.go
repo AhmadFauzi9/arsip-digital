@@ -1,4 +1,5 @@
 // backend/controllers/updateBatchIjazahController.go
+// backend/controllers/updateBatchIjazahController.go
 package arsip_ijazahs
 
 import (
@@ -36,7 +37,6 @@ type BatchUpdateIjazahRequest struct {
 	Items []BatchUpdateIjazahItem `json:"items"`
 }
 
-// Struct untuk Response Batch agar lebih informatif
 type BatchUpdateIjazahResponse struct {
 	Message      string            `json:"message"`
 	TotalItems   int               `json:"total_items"`
@@ -48,6 +48,14 @@ type BatchFailedItem struct {
 	ID     uint   `json:"id"`
 	NISN   string `json:"nisn"`
 	Reason string `json:"reason"`
+}
+
+// Helper untuk mengambil nilai string dari pointer dengan aman
+func getStringFromPtr(ptr *string) string {
+	if ptr == nil {
+		return "-"
+	}
+	return *ptr
 }
 
 // EditBatchIjazahByAdmin - batch update berdasarkan pola EditIjazahByAdmin
@@ -83,7 +91,7 @@ func UpdateBatchIjazah(c *gin.Context) {
 		kelas := strings.TrimSpace(it.Kelas)
 		tahun := strings.TrimSpace(it.TahunLulus)
 		keterangan := helper.NormalizeKeterangan(it.Keterangan)
-		noIjazah := strings.TrimSpace(it.NoIjazah)
+		noIjazahInput := strings.TrimSpace(it.NoIjazah)
 		noKeputusan := strings.TrimSpace(it.NoKeputusan)
 		storageType := strings.ToUpper(strings.TrimSpace(it.StorageType))
 
@@ -152,11 +160,32 @@ func UpdateBatchIjazah(c *gin.Context) {
 			log.KeteranganSebelum = existing.Keterangan
 			log.KeteranganSesudah = keterangan
 		}
-		if noIjazah != existing.NoIjazah {
-			updates["no_ijazah"] = noIjazah
-			log.NoIjazahSebelum = existing.NoIjazah
-			log.NoIjazahSesudah = noIjazah
+
+		// --- PERBAIKAN LOGIKA NO IJAZAH (Input String vs DB Pointer) ---
+		var noIjazahPtr *string
+		if noIjazahInput != "" && noIjazahInput != "-" {
+			sanitized := helper.SanitizeUTF8(noIjazahInput)
+			noIjazahPtr = &sanitized
 		}
+
+		// Bandingkan pointer
+		isNoIjazahChanged := false
+		if existing.NoIjazah == nil && noIjazahPtr != nil {
+			isNoIjazahChanged = true
+		} else if existing.NoIjazah != nil && noIjazahPtr == nil {
+			isNoIjazahChanged = true
+		} else if existing.NoIjazah != nil && noIjazahPtr != nil && *existing.NoIjazah != *noIjazahPtr {
+			isNoIjazahChanged = true
+		}
+
+		if isNoIjazahChanged {
+			updates["no_ijazah"] = noIjazahPtr
+			// Logging (dereference pointer ke string agar bisa disimpan di log)
+			log.NoIjazahSebelum = getStringFromPtr(existing.NoIjazah)
+			log.NoIjazahSesudah = getStringFromPtr(noIjazahPtr)
+		}
+		// -------------------------------------------------------------
+
 		if noKeputusan != existing.NoKeputusan {
 			updates["no_keputusan"] = noKeputusan
 			log.NoKeputusanSebelum = existing.NoKeputusan
@@ -210,11 +239,12 @@ func UpdateBatchIjazah(c *gin.Context) {
 					}
 
 					// ❌ Pengecekan Kritis 2: No. Ijazah File vs No. Ijazah Input
-					if ocrNoIjazah != "" && ocrNoIjazah != noIjazah {
+					// Hanya cek jika input tidak kosong
+					if noIjazahInput != "" && noIjazahInput != "-" && ocrNoIjazah != "" && ocrNoIjazah != noIjazahInput {
 						failedItems = append(failedItems, BatchFailedItem{
 							ID:     it.ID,
 							NISN:   newNisn,
-							Reason: fmt.Sprintf("Nomor Ijazah dari file (%s) tidak cocok dengan Nomor Ijazah yang di-input (%s).", ocrNoIjazah, noIjazah),
+							Reason: fmt.Sprintf("Nomor Ijazah dari file (%s) tidak cocok dengan Nomor Ijazah yang di-input (%s).", ocrNoIjazah, noIjazahInput),
 						})
 						continue
 					}

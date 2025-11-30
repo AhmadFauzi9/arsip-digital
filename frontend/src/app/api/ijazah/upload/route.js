@@ -3,9 +3,12 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { backendApi } from "@/utils/config";
 
+// Izinkan durasi eksekusi lebih lama di Vercel/Next.js (jika deploy serverless)
+export const maxDuration = 300; // 5 menit
+export const dynamic = "force-dynamic";
+
 export async function POST(request) {
   try {
-    // 1. Cek Token
     const cookieStore = await cookies();
     const token = cookieStore.get("token")?.value;
 
@@ -13,60 +16,62 @@ export async function POST(request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // 2. Ambil FormData dari Frontend
     const formData = await request.formData();
+    console.log(`🚀 [Next.js] Mulai Upload Ijazah ke Backend...`);
 
-    console.log(`🚀 Upload Ijazah Satuan ke: ${backendApi}`);
+    // Setup Timeout Manual (misal 10 menit / 600 detik)
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 600000); 
 
-    // 4. Re-pack FormData untuk Backend
-    const backendFormData = new FormData();
-    for (const [key, value] of formData.entries()) {
-      backendFormData.append(key, value);
-    }
-
-    // 5. Forward ke Backend
-    const backendResponse = await fetch(backendApi(`/ijazah/upload`), {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-        // Content-Type otomatis dihandle oleh fetch saat ada FormData
-      },
-      body: backendFormData,
-      cache: "no-store",
-    });
-
-    // 6. Handle Response
-    const responseText = await backendResponse.text();
-
-    let data;
     try {
-      data = JSON.parse(responseText);
-    } catch (e) {
-      // Jika backend return error string (bukan JSON)
-      if (!backendResponse.ok) {
+      const backendResponse = await fetch(backendApi(`/ijazah/upload`), {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+        body: formData,
+        cache: "no-store",
+        // PENTING UNTUK FILE UPLOAD:
+        duplex: "half", 
+        signal: controller.signal, 
+      });
+
+      clearTimeout(timeoutId); // Hapus timer jika selesai sebelum timeout
+
+      const responseText = await backendResponse.text();
+      let data;
+      
+      try {
+        data = JSON.parse(responseText);
+      } catch (e) {
+        console.error("❌ Backend Raw Response:", responseText);
         return NextResponse.json(
-          {
-            error: "Terjadi kesalahan pada server backend.",
-            details: responseText,
-          },
-          { status: backendResponse.status }
+          { error: "Respon backend tidak valid", details: responseText },
+          { status: backendResponse.status || 500 }
         );
       }
-      // Jika sukses tapi bukan JSON (jarang terjadi untuk API JSON)
-      data = { message: "Upload berhasil", details: responseText };
+
+      if (!backendResponse.ok) {
+        console.error("❌ Backend Error:", data);
+        return NextResponse.json(data, { status: backendResponse.status });
+      }
+
+      console.log("✅ [Next.js] Upload Berhasil");
+      return NextResponse.json(data, { status: 200 });
+
+    } catch (fetchError) {
+      clearTimeout(timeoutId);
+      if (fetchError.name === 'AbortError') {
+        return NextResponse.json({ error: "Request Timeout: Backend terlalu lama merespon (>10 menit)" }, { status: 504 });
+      }
+      throw fetchError;
     }
 
-    if (!backendResponse.ok) {
-      console.error("❌ Backend Error:", data);
-      return NextResponse.json(data, { status: backendResponse.status });
-    }
-
-    return NextResponse.json(data, { status: 200 });
   } catch (error) {
     console.error("🔥 API Route Upload Error:", error);
     return NextResponse.json(
-      { error: "Internal Server Error" },
+      { error: "Internal Server Error", details: error.message },
       { status: 500 }
     );
   }

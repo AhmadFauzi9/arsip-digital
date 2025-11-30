@@ -1,4 +1,3 @@
-// backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go
 package arsip_ijazahs
 
 import (
@@ -18,7 +17,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/go-redis/redis/v8"
 )
 
 var tahunLulusRegex = regexp.MustCompile(`^\d{4}-\d{4}$`)
@@ -138,30 +136,7 @@ func UploadIjazahBatch(c *gin.Context) {
 	})
 }
 
-func CheckBatchStatus(c *gin.Context) {
-	batchID := c.Param("batch_id")
-	key := "batch_progress:" + batchID
-
-	if config.RedisClient == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Redis client not initialized"})
-		return
-	}
-
-	val, err := config.RedisClient.Get(context.Background(), key).Result()
-	if err == redis.Nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Batch ID tidak ditemukan atau sudah kadaluarsa"})
-		return
-	} else if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil status redis"})
-		return
-	}
-
-	var statusData map[string]interface{}
-	json.Unmarshal([]byte(val), &statusData)
-
-	c.JSON(http.StatusOK, statusData)
-}
-
+// --- WORKER FUNCTION (FIXED) ---
 func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string, files []os.DirEntry, siswaList []common.DataSiswaExel, storageType string) {
 	defer os.RemoveAll(tempDir)
 
@@ -174,7 +149,7 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 	updateRedisProgress(batchID, "processing", 0, totalFiles, 0, 0)
 
 	for i, f := range files {
-		// --- DEKLARASI VARIABEL DI AWAL LOOP ---
+		// PERBAIKAN: Semua variabel dideklarasikan di awal loop agar aman dari goto
 		var (
 			filePath       = filepath.Join(extractedDir, f.Name())
 			errorReason    string
@@ -184,13 +159,15 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			newPath        string
 			existingByNISN models.ArsipIjazah
 			existingNo     models.ArsipIjazah
-			// PERBAIKAN 1: Gunakan struct helper.UploadResult, bukan pointer
-			uploadResult helper.UploadResult
-			filePDF      *os.File
-			skl          models.SKL
-			save         models.ArsipIjazah
+			uploadResult   helper.UploadResult
+			filePDF        *os.File
+			skl            models.SKL
+			save           models.ArsipIjazah
+
+			// Variabel untuk No Ijazah (Pindahkan ke sini)
+			finalNoIjazah *string
+			rawNoIjazah   string
 		)
-		// --------------------------------------------------------------------
 
 		fileStat, err := os.Stat(filePath)
 		if err != nil {
@@ -202,12 +179,27 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			goto HandleError
 		}
 
-		// OCR & Parsing
+		// 1. OCR & Parsing
 		{
-			outputOCR, _ := helper.ScanOCR(filePath)
-			_ = json.Unmarshal([]byte(outputOCR), &ocrData)
+			outputOCR, err := helper.ScanOCR(filePath)
+			if err != nil {
+				errorReason = "Gagal memproses OCR"
+				goto HandleError
+			}
+
+			if err := json.Unmarshal([]byte(outputOCR), &ocrData); err != nil {
+				errorReason = "Format hasil OCR tidak valid"
+				goto HandleError
+			}
+
+			jenisDokumen := ocrData["jenis_dokumen"]
+			if jenisDokumen == "SKL" {
+				errorReason = "File terdeteksi sebagai SKL (Surat Keterangan Lulus). Harap upload di menu SKL."
+				goto HandleError
+			}
 		}
 
+		// 2. Matching Data
 		{
 			namaOCR := strings.ToUpper(ocrData["nama"])
 			if namaOCR != "" && helper.IsValidNama(namaOCR) {
@@ -232,36 +224,43 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			goto HandleError
 		}
 
+		// Validasi NISN
 		if len(matchedSiswa.NISN) != 10 {
 			errorReason = "NISN harus 10 digit"
 			os.Remove(newPath)
 			goto HandleError
 		}
 
+		// Cek Duplikat NISN
 		if err := config.DB.Where("nisn = ?", matchedSiswa.NISN).First(&existingByNISN).Error; err == nil {
 			errorReason = fmt.Sprintf("Data NISN %s sudah ada (Duplikat)", matchedSiswa.NISN)
 			os.Remove(newPath)
 			goto HandleError
 		}
 
-		{
-			noIjazah := helper.SanitizeUTF8(ocrData["no_ijazah"])
-			if noIjazah != "" {
-				if config.DB.Where("no_ijazah = ?", noIjazah).First(&existingNo).RowsAffected > 0 {
-					errorReason = fmt.Sprintf("Nomor ijazah %s sudah ada", noIjazah)
-					os.Remove(newPath)
-					goto HandleError
-				}
-			}
-		}
+		// --- LOGIKA NO IJAZAH (POINTER & UNIQUE) ---
+		// Gunakan variabel yang sudah dideklarasikan di atas
+		rawNoIjazah = helper.SanitizeUTF8(ocrData["no_ijazah"])
 
+		if rawNoIjazah != "" && rawNoIjazah != "-" {
+			// Cek duplikat di DB hanya jika string valid
+			if config.DB.Where("no_ijazah = ?", rawNoIjazah).First(&existingNo).RowsAffected > 0 {
+				errorReason = fmt.Sprintf("Nomor ijazah %s sudah digunakan oleh siswa lain", rawNoIjazah)
+				os.Remove(newPath)
+				goto HandleError
+			}
+			// Assign alamat string ke pointer
+			finalNoIjazah = &rawNoIjazah
+		}
+		// --------------------------------------------------------
+
+		// Upload
 		filePDF, err = os.Open(newPath)
 		if err != nil {
 			errorReason = "Gagal membuka file"
 			os.Remove(newPath)
 			goto HandleError
 		}
-		// UploadFile mengembalikan (UploadResult, error)
 		uploadResult, err = helper.UploadFile(storageType, filePDF, namaFileBaru, "")
 		filePDF.Close()
 		if err != nil {
@@ -270,6 +269,7 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			goto HandleError
 		}
 
+		// Prepare DB Data
 		{
 			tempatLahir := ocrData["tempat_lahir"]
 			if tempatLahir == "" {
@@ -289,11 +289,6 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 				finalTahunLulus = tl
 			}
 
-			noIjazah := helper.SanitizeUTF8(ocrData["no_ijazah"])
-			if noIjazah == "" {
-				noIjazah = "-"
-			}
-
 			save = models.ArsipIjazah{
 				NamaSiswa:    helper.SanitizeUTF8(matchedSiswa.Nama),
 				NISN:         helper.SanitizeUTF8(matchedSiswa.NISN),
@@ -306,7 +301,7 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 				DriveFileID:  uploadResult.FileID,
 				StorageType:  storageType,
 				Keterangan:   helper.SanitizeUTF8(helper.NormalizeKeterangan(matchedSiswa.Keterangan)),
-				NoIjazah:     noIjazah,
+				NoIjazah:     finalNoIjazah, // Pointer
 				NoKeputusan:  helper.SanitizeUTF8(ocrData["no_keputusan"]),
 				UploadedBy:   userID,
 			}
@@ -319,8 +314,9 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			goto HandleError
 		}
 
+		// Update data SKL jika ada
 		if config.DB.Where("nisn = ?", save.NISN).First(&skl).RowsAffected > 0 {
-			config.DB.Model(&skl).Updates(map[string]interface{}{
+			config.DB.Model(&skl).Updates(map[string]any{
 				"nama_siswa":    save.NamaSiswa,
 				"kelas":         save.Kelas,
 				"tahun_lulus":   save.TahunLulus,
@@ -336,7 +332,6 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 
 	HandleError:
 		gagal = append(gagal, f.Name()+" ("+errorReason+")")
-		// PERBAIKAN 2: Gunakan nama model yang benar: LogGagalUploadFileIjazah
 		_ = config.DB.Create(&models.LogGagalUploadFileIjazah{
 			BatchID:       batchID,
 			NamaFileGagal: f.Name(),
@@ -349,7 +344,6 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 
 	updateRedisProgress(batchID, "completed", totalFiles, totalFiles, len(sukses), len(gagal))
 
-	// PERBAIKAN 3: Gunakan nama model yang benar: LogUploadBatchIjazah
 	_ = config.DB.Create(&models.LogUploadBatchIjazah{
 		BatchID:        batchID,
 		Status:         "selesai",
@@ -369,7 +363,7 @@ func updateRedisProgress(batchID, status string, processed, total, success, fail
 		percentage = int((float64(processed) / float64(total)) * 100)
 	}
 
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"status":          status,
 		"total_files":     total,
 		"files_processed": processed,

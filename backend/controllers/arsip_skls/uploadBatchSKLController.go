@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/go-redis/redis/v8"
 )
 
 var tahunLulusRegexSKL = regexp.MustCompile(`^\d{4}-\d{4}$`)
@@ -146,36 +145,6 @@ func UploadBatchSKL(c *gin.Context) {
 	})
 }
 
-func CheckBatchStatus(c *gin.Context) {
-	batchID := c.Param("batch_id")
-	key := "batch_progress:" + batchID
-
-	// Pastikan Redis Client sudah siap
-	if config.RedisClient == nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Redis client not initialized"})
-		return
-	}
-
-	// Ambil data dari Redis
-	val, err := config.RedisClient.Get(context.Background(), key).Result()
-	if err == redis.Nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Batch ID tidak ditemukan atau sudah kadaluarsa"})
-		return
-	} else if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil status redis", "details": err.Error()})
-		return
-	}
-
-	// Decode JSON string dari Redis ke map agar rapi saat dikirim sebagai JSON response
-	var statusData map[string]interface{}
-	if err := json.Unmarshal([]byte(val), &statusData); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal parsing data status"})
-		return
-	}
-
-	c.JSON(http.StatusOK, statusData)
-}
-
 // --- WORKER FUNCTION ---
 func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir string, files []os.DirEntry, siswaList []common.DataSiswaExel, storageType string) {
 	defer os.RemoveAll(tempDir)
@@ -184,13 +153,12 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 	var sukses, gagal []string
 	now := time.Now()
 	const MB = 1024 * 1024
-	maxSizeMB := 1 // Default SKL biasanya lebih kecil, sesuaikan jika perlu
+	maxSizeMB := 1
 
 	// Init Redis Progress
 	updateRedisProgressSKL(batchID, "processing", 0, totalFiles, 0, 0)
 
 	for i, f := range files {
-		// --- DEKLARASI VARIABEL DI AWAL LOOP (PENTING UNTUK GOTO) ---
 		var (
 			filePath     = filepath.Join(extractedDir, f.Name())
 			errorReason  string
@@ -203,7 +171,6 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 			filePDF      *os.File
 			save         models.SKL
 		)
-		// ------------------------------------------------------------
 
 		// 1. Cek Ukuran
 		fileStat, err := os.Stat(filePath)
@@ -216,10 +183,28 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 			goto HandleError
 		}
 
-		// 2. OCR & Parsing
+		// 2. OCR & Parsing (UPDATED LOGIC)
 		{
-			outputOCR, _ := helper.ScanOCR(filePath)
-			_ = json.Unmarshal([]byte(outputOCR), &ocrData)
+			outputOCR, err := helper.ScanOCR(filePath)
+			if err != nil {
+				errorReason = "Gagal memproses OCR"
+				goto HandleError
+			}
+
+			// Parse JSON langsung
+			if err := json.Unmarshal([]byte(outputOCR), &ocrData); err != nil {
+				errorReason = "Format hasil OCR tidak valid (Bukan JSON)"
+				goto HandleError
+			}
+
+			// === VALIDASI JENIS DOKUMEN (STRICT VIA PYTHON RESULT) ===
+			jenisDokumen := ocrData["jenis_dokumen"] // "IJAZAH", "SKL", "UNKNOWN"
+
+			if jenisDokumen == "IJAZAH" {
+				errorReason = "File terdeteksi sebagai IJAZAH (memiliki nomor ijazah). Harap upload di menu Ijazah."
+				goto HandleError
+			}
+			// ========================================================
 		}
 
 		// 3. Matching Data (Prioritas Excel)
@@ -255,7 +240,7 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 			goto HandleError
 		}
 
-		// [KONSISTENSI] Cek Duplikat NISN -> SKIP (Jangan Overwrite)
+		// Cek Duplikat NISN
 		if err := config.DB.Where("nisn = ?", matchedSiswa.NISN).First(&existing).Error; err == nil {
 			errorReason = fmt.Sprintf("Data SKL dengan NISN %s sudah ada (Duplikat)", matchedSiswa.NISN)
 			os.Remove(newPath)
@@ -277,7 +262,7 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 			goto HandleError
 		}
 
-		// 7. Persiapan Data & Simpan DB
+		// 7. Simpan DB
 		{
 			tempatLahir := ocrData["tempat_lahir"]
 			if tempatLahir == "" {
@@ -315,7 +300,7 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 
 		if err := config.DB.Create(&save).Error; err != nil {
 			errorReason = "DB Error: " + err.Error()
-			helper.DeleteFile(storageType, uploadResult.FileID) // Rollback cloud
+			helper.DeleteFile(storageType, uploadResult.FileID)
 			os.Remove(newPath)
 			goto HandleError
 		}
@@ -355,13 +340,14 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 	})
 }
 
+// Helper: Update Redis
 func updateRedisProgressSKL(batchID, status string, processed, total, success, failed int) {
 	percentage := 0
 	if total > 0 {
 		percentage = int((float64(processed) / float64(total)) * 100)
 	}
 
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"status":          status,
 		"total_files":     total,
 		"files_processed": processed,

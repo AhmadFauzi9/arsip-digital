@@ -4,3 +4,5 @@ pdf2image
 packaging
 PyMuPDF
 opencv-python
+numpy
+pip

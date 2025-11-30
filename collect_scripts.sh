@@ -13,9 +13,7 @@ find . -type f \
     ! -path "./venv/*" \
     ! -path "./.venv/*" \
     ! -path "./.next/*" \
-    ! -path "./frontend/.next/*" \
     ! -path "./node_modules/*" \
-    ! -path "./frontend/node_modules/*" \
     ! -path "./docs/*" \
     ! -path "./.git/*" \
     ! -path "./temp/*" \

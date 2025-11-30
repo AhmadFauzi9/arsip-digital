@@ -399,8 +399,8 @@ export default function ArsipIjazahPage() {
           <td style={{ whiteSpace: "nowrap" }}>{item.Kelas}</td>
           <td style={{ whiteSpace: "nowrap" }}>{ttl}</td>
           <td style={{ whiteSpace: "nowrap" }}>{item.TahunLulus}</td>
-          <td>{item.NoIjazah}</td>
-          <td>{item.NoKeputusan}</td>
+          <td style={{ whiteSpace: "nowrap" }}>{item.NoIjazah}</td>
+          <td style={{ whiteSpace: "nowrap" }}>{item.NoKeputusan}</td>
           <td className="keterangan">
             <div className="scrollbar-ket">{item.Keterangan || "-"}</div>
           </td>

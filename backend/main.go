@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"os/exec"
 
 	"github.com/gin-gonic/gin"
 )
@@ -43,7 +44,6 @@ func main() {
 		panic("Database connection failed!")
 	}
 
-	// === TAMBAHKAN INISIALISASI REDIS DI SINI ===
 	// Koneksi ke Redis untuk caching
 	config.ConnectRedisClient()
 	if config.RedisClient == nil {
@@ -51,7 +51,19 @@ func main() {
 		// karena fungsi ConnectRedisClient menggunakan log.Fatalf
 		log.Println("Peringatan: Koneksi ke Redis gagal. Aplikasi akan berhenti.")
 	}
-	// =============================================
+
+	// === CHECK PACKAGE PYTHON ===
+	cmd := exec.Command("/home/jipau/arsip-digital/.venv/bin/python", "-m", "pip", "list")
+
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+	// === CHECK PACKAGE PYTHON ===
+
+	fmt.Println("=== Package Python Terinstall ===")
+	fmt.Println(string(output))
 
 	// Migrasi model
 	allModels := []any{
