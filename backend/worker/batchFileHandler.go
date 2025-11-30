@@ -88,6 +88,15 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 		return fmt.Errorf("gagal upload ke Google Drive: %w", err)
 	}
 
+	// --- PERBAIKAN DI SINI: Logika Pointer untuk No Ijazah ---
+	var noIjazahPtr *string
+	// Pastikan string tidak kosong dan bukan strip
+	if matchedSiswa.NoIjazah != "" && matchedSiswa.NoIjazah != "-" {
+		tmp := matchedSiswa.NoIjazah // Copy value
+		noIjazahPtr = &tmp           // Ambil alamat memori
+	}
+	// ---------------------------------------------------------
+
 	// Step 5: Simpan ke database utama
 	save := models.ArsipIjazah{
 		NamaSiswa:    matchedSiswa.Nama,
@@ -100,7 +109,7 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 		LinkDrive:    linkDrive,
 		DriveFileID:  driveFileID,
 		NoKeputusan:  matchedSiswa.NoKeputusan,
-		NoIjazah:     matchedSiswa.NoIjazah,
+		NoIjazah:     noIjazahPtr, // Gunakan variabel pointer yang sudah dibuat
 		Keterangan:   matchedSiswa.Keterangan,
 		UploadedBy:   userID,
 	}

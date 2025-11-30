@@ -14,18 +14,25 @@
 │   │   │   ├── restoreBatchIjazahController.go
 │   │   │   ├── restoreIjazahController.go
 │   │   │   ├── trashIjazahController.go
+│   │   │   ├── updateBatchIjazahController copy.txt
 │   │   │   ├── updateBatchIjazahController.go
+│   │   │   ├── updateIjazahController copy.txt
 │   │   │   ├── updateIjazahController.go
+│   │   │   ├── uploadBatchIjazahController copy.txt
 │   │   │   ├── uploadBatchIjazahController.go
-│   │   │   └── uploadSatuanIjazahController.go
+│   │   │   ├── uploadSatuanIjazahController.go
+│   │   │   ├── uploadSatuanIjazahController_Force_Update.txt
+│   │   │   └── uploadSatuanIjazahController_lama.txt
 │   │   ├── arsip_skls
 │   │   │   ├── deleteSKLController.go
 │   │   │   ├── downloadSKLController.go
 │   │   │   ├── getSKLController.go
 │   │   │   ├── updateBatchSKLController.go
 │   │   │   ├── updateSKLController.go
+│   │   │   ├── uploadBatchSKLController copy.txt
 │   │   │   ├── uploadBatchSKLController.go
-│   │   │   └── uploadSKLSatuanController.go
+│   │   │   ├── uploadSKLSatuanController.go
+│   │   │   └── uploadSKLSatuanController_Force_Update.txt
 │   │   ├── authController.go
 │   │   ├── backupController.go
 │   │   ├── berkas_siswa
@@ -49,11 +56,12 @@
 │   │   ├── masterKelasController.go
 │   │   ├── masterTahunController.go
 │   │   ├── settingsController.go
+│   │   ├── statusBatchController.go
 │   │   ├── statusController.go
 │   │   ├── usersController.go
 │   │   └── viewFileController.go
 │   ├── converted_pdfs
-│   ├── env copy
+│   ├── env_copy
 │   ├── go.mod
 │   ├── go.sum
 │   ├── helper
@@ -93,6 +101,7 @@
 │   │   ├── job_payload.go
 │   │   ├── log_gagal_upload_file_ijazah.go
 │   │   ├── log_gagal_upload_file_skl.go
+│   │   ├── log_perubahan_ijazahs copy.txt
 │   │   ├── log_perubahan_ijazahs.go
 │   │   ├── log_upload-batch_ijazah.go
 │   │   ├── log_upload_batch_skl.go
@@ -102,16 +111,21 @@
 │   │   ├── skl.go
 │   │   ├── users.go
 │   │   └── wali_kelas.go
+│   ├── ocrScan copy.py
+│   ├── ocrScan terbaru.py
 │   ├── ocrScan.py
+│   ├── ocrScan_hybrid.py
+│   ├── ocr_debug.log
 │   ├── routes
 │   │   ├── authRoutes.go
 │   │   └── routes.go
-│   ├── tmp
-│   │   └── batch_ijazah
+│   ├── uploads
+│   │   └── ijazah
 │   └── worker
 │       ├── batchFileHandler.go
 │       ├── batchWorker.go
 │       └── retentionCleaner.go
+├── backup.sh
 ├── collect_scripts.sh
 ├── frontend
 │   ├── README.md
@@ -252,8 +266,10 @@
 │       │   │       └── page.jsx
 │       │   ├── (dashboard)
 │       │   │   ├── arsip_ijazah
+│       │   │   │   ├── page copy.jsx
 │       │   │   │   └── page.jsx
 │       │   │   ├── arsip_skl
+│       │   │   │   ├── page copy.jsx
 │       │   │   │   └── page.jsx
 │       │   │   ├── berkas_siswa
 │       │   │   │   ├── BerkasSiswaClientPage.jsx
@@ -310,32 +326,129 @@
 │       │   │   ├── dashboard
 │       │   │   │   └── route.js
 │       │   │   ├── ijazah
+│       │   │   │   ├── batch_status
+│       │   │   │   │   └── [batch_id]
+│       │   │   │   │       └── route.js
+│       │   │   │   ├── delete
+│       │   │   │   │   ├── [id]
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   └── permanent
+│       │   │   │   │       ├── [id]
+│       │   │   │   │       │   └── route.js
+│       │   │   │   │       └── batch
+│       │   │   │   │           └── route.js
+│       │   │   │   ├── delete-batch
+│       │   │   │   │   └── route.js
+│       │   │   │   ├── download
+│       │   │   │   │   ├── [id]
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   ├── batch-zip
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   ├── excel
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   └── zip
+│       │   │   │   │       └── route.js
 │       │   │   │   ├── list
 │       │   │   │   │   └── route.js
+│       │   │   │   ├── permanent-delete
+│       │   │   │   │   └── [id]
+│       │   │   │   │       └── route.js
+│       │   │   │   ├── restore
+│       │   │   │   │   ├── [id]
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   └── batch
+│       │   │   │   │       └── route.js
 │       │   │   │   ├── trash
 │       │   │   │   │   └── route.js
+│       │   │   │   ├── update
+│       │   │   │   │   ├── [id]
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   └── batch
+│       │   │   │   │       └── route.js
 │       │   │   │   ├── upload
 │       │   │   │   │   └── route.js
-│       │   │   │   └── upload_batch
+│       │   │   │   ├── upload_batch
+│       │   │   │   │   └── route.js
+│       │   │   │   └── view
+│       │   │   │       └── [id]
+│       │   │   │           └── [filename]
+│       │   │   │               └── route.js
+│       │   │   ├── log_perubahan_ijazah
+│       │   │   │   ├── delete
+│       │   │   │   │   └── batch
+│       │   │   │   │       └── route.js
+│       │   │   │   └── list
 │       │   │   │       └── route.js
 │       │   │   ├── log_uploaded
+│       │   │   │   ├── log_batch_ijazahs
+│       │   │   │   │   ├── delete
+│       │   │   │   │   │   ├── [id]
+│       │   │   │   │   │   │   └── route.js
+│       │   │   │   │   │   └── batch
+│       │   │   │   │   │       └── route.js
+│       │   │   │   │   └── list
+│       │   │   │   │       └── route.js
+│       │   │   │   ├── log_batch_skls
+│       │   │   │   │   ├── delete
+│       │   │   │   │   │   ├── [id]
+│       │   │   │   │   │   │   └── route.js
+│       │   │   │   │   │   └── batch
+│       │   │   │   │   │       └── route.js
+│       │   │   │   │   └── list
+│       │   │   │   │       └── route.js
 │       │   │   │   ├── log_ijazahs
-│       │   │   │   │   └── route.js
+│       │   │   │   │   ├── delete
+│       │   │   │   │   │   ├── [id]
+│       │   │   │   │   │   │   └── route.js
+│       │   │   │   │   │   └── batch
+│       │   │   │   │   │       └── route.js
+│       │   │   │   │   └── list
+│       │   │   │   │       └── route.js
 │       │   │   │   └── log_skls
-│       │   │   │       └── route.js
+│       │   │   │       ├── delete
+│       │   │   │       │   ├── [id]
+│       │   │   │       │   │   └── route.js
+│       │   │   │       │   └── batch
+│       │   │   │       │       └── route.js
+│       │   │   │       └── list
+│       │   │   │           └── route.js
 │       │   │   ├── login
 │       │   │   │   └── route.js
 │       │   │   ├── master
 │       │   │   │   └── tahun
 │       │   │   │       └── route.js
 │       │   │   └── skl
+│       │   │       ├── batch_status
+│       │   │       │   └── [batch_id]
+│       │   │       │       └── route.js
+│       │   │       ├── delete
+│       │   │       │   ├── [id]
+│       │   │       │   │   └── route.js
+│       │   │       │   ├── batch
+│       │   │       │   │   └── route.js
+│       │   │       │   └── permanent
+│       │   │       │       └── [id]
+│       │   │       │           └── route.js
+│       │   │       ├── download
+│       │   │       │   ├── [id]
+│       │   │       │   │   └── route.js
+│       │   │       │   └── batch-zip
+│       │   │       │       └── route.js
 │       │   │       ├── list
 │       │   │       │   └── route.js
 │       │   │       ├── update
 │       │   │       │   └── [id]
 │       │   │       │       └── route.js
-│       │   │       └── update-batch
-│       │   │           └── route.js
+│       │   │       ├── update_batch
+│       │   │       │   └── route.js
+│       │   │       ├── upload
+│       │   │       │   └── route.js
+│       │   │       ├── upload_batch
+│       │   │       │   └── route.js
+│       │   │       └── view
+│       │   │           └── [id]
+│       │   │               └── [filename]
+│       │   │                   └── route.js
 │       │   ├── favicon.ico
 │       │   ├── globals.css
 │       │   ├── layout.js
@@ -345,6 +458,8 @@
 │       ├── components
 │       │   ├── ClientShell.jsx
 │       │   ├── Filters.jsx
+│       │   ├── FloatingProgressBar.jsx
+│       │   ├── FloatingProgressBar_v2.jsx
 │       │   ├── ItemsPerPageSelector.jsx
 │       │   ├── MasterKelas.jsx
 │       │   ├── MasterTahun.jsx
@@ -352,22 +467,25 @@
 │       │   ├── ModalManager.jsx
 │       │   ├── Pagination.jsx
 │       │   ├── Sidebar.jsx
+│       │   ├── Sidebar_Copy.jsx
 │       │   ├── StorageSelector.jsx
 │       │   ├── arsip_ijazah
 │       │   │   ├── ActionButtons.jsx
 │       │   │   ├── EditModal.jsx
 │       │   │   ├── Modal copy.jsx
 │       │   │   ├── ToolbarIjazahActions.jsx
+│       │   │   ├── UploadBatchForm copy.jsx
 │       │   │   ├── UploadBatchForm.jsx
-│       │   │   ├── UploadIjazahForm copy.jsx
-│       │   │   └── UploadIjazahForm.jsx
+│       │   │   ├── UploadIjazahForm.jsx
+│       │   │   └── UploadIjazahForm_Force_Update.jsx
 │       │   ├── arsip_skl
 │       │   │   ├── ActionButtonsSKL.jsx
 │       │   │   ├── EditModalSKL.jsx
 │       │   │   ├── ToolbarSKLAction.jsx
+│       │   │   ├── UploadBatchSKLForm copy.jsx
 │       │   │   ├── UploadBatchSKLForm.jsx
-│       │   │   ├── UploadSKLForm copy.jsx
-│       │   │   └── UploadSKLForm.jsx
+│       │   │   ├── UploadSKLForm.jsx
+│       │   │   └── UploadSKLForm_Force_Update.jsx
 │       │   ├── berkas_siswa
 │       │   │   ├── ActionButtonsBerkasSiswa copy 2.jsx
 │       │   │   ├── ActionButtonsBerkasSiswa copy.jsx
@@ -387,12 +505,16 @@
 │       │   └── trash_ijazah
 │       │       └── ToolbarTrashActions.jsx
 │       ├── context
-│       │   └── SidebarContext.jsx
+│       │   ├── SidebarContext.jsx
+│       │   ├── UploadContext copy.jsx
+│       │   └── UploadContext.jsx
 │       ├── styles
 │       │   ├── arsip-ijazah.css
 │       │   ├── berkas_siswa.css
 │       │   ├── components
 │       │   │   ├── button.css
+│       │   │   ├── floating-progress.css
+│       │   │   ├── floating-progress_v2.css
 │       │   │   ├── modal-edit-ijazah.css
 │       │   │   ├── modal.css
 │       │   │   ├── pagination.css
@@ -413,8 +535,6 @@
 │       │   └── upload-ijazah.css
 │       └── utils
 │           ├── auth.js
-│           ├── berkasSiswaActionHandler copy 2.js
-│           ├── berkasSiswaActionHandler copy.js
 │           ├── berkasSiswaActionHandler.js
 │           ├── config.js
 │           ├── exportExcel.js
@@ -429,7 +549,6 @@
 │           └── validation.js
 ├── requirements.txt
 ├── setup_venv.sh
-├── struktur_folder.txt
-└── struktur_program_arsip-digital.txt
+└── struktur_folder.txt
 
-85 directories, 348 files
+146 directories, 406 files
