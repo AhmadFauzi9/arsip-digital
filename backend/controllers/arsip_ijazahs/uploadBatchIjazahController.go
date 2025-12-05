@@ -24,6 +24,7 @@ var tahunLulusRegex = regexp.MustCompile(`^\d{4}-\d{4}$`)
 const MaxFilesPerBatch = 50
 
 func UploadIjazahBatch(c *gin.Context) {
+	// 1. Setup ID & User
 	batchID := "batch_" + time.Now().Format("20060102150405") + "_" + helper.GenerateRandomString(5)
 
 	var userID uint
@@ -43,12 +44,14 @@ func UploadIjazahBatch(c *gin.Context) {
 		}
 	}
 
+	// 2. Setup Temp Directory
 	tempDir := filepath.Join("tmp", "batch_ijazah", batchID)
 	if err := os.MkdirAll(tempDir, 0755); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuat direktori sementara"})
 		return
 	}
 
+	// 3. Process Excel
 	excelFile, err := c.FormFile("data_excel")
 	if err != nil {
 		os.RemoveAll(tempDir)
@@ -73,6 +76,7 @@ func UploadIjazahBatch(c *gin.Context) {
 		return
 	}
 
+	// 4. Process Zip
 	zipFile, err := c.FormFile("zip_file")
 	if err != nil {
 		os.RemoveAll(tempDir)
@@ -97,6 +101,7 @@ func UploadIjazahBatch(c *gin.Context) {
 		return
 	}
 
+	// 5. Validate File Count
 	allFiles, _ := os.ReadDir(extractedDir)
 	var pdfFiles []os.DirEntry
 	for _, f := range allFiles {
@@ -127,6 +132,7 @@ func UploadIjazahBatch(c *gin.Context) {
 		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 	}
 
+	// 6. Start Async Processing
 	go processBatchAsync(batchID, userID, tempDir, extractedDir, pdfFiles, siswaList, storageType)
 
 	c.JSON(http.StatusOK, gin.H{
@@ -136,7 +142,7 @@ func UploadIjazahBatch(c *gin.Context) {
 	})
 }
 
-// --- WORKER FUNCTION (FIXED) ---
+// --- WORKER FUNCTION (UPDATED FOR NEW OCR ENGINE) ---
 func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string, files []os.DirEntry, siswaList []common.DataSiswaExel, storageType string) {
 	defer os.RemoveAll(tempDir)
 
@@ -149,11 +155,10 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 	updateRedisProgress(batchID, "processing", 0, totalFiles, 0, 0)
 
 	for i, f := range files {
-		// PERBAIKAN: Semua variabel dideklarasikan di awal loop agar aman dari goto
 		var (
 			filePath       = filepath.Join(extractedDir, f.Name())
 			errorReason    string
-			ocrData        map[string]string
+			ocrResult      models.OCRResult // UPDATED: Pakai struct
 			matchedSiswa   *common.DataSiswaExel
 			namaFileBaru   string
 			newPath        string
@@ -164,7 +169,7 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			skl            models.SKL
 			save           models.ArsipIjazah
 
-			// Variabel untuk No Ijazah (Pindahkan ke sini)
+			// Variabel untuk No Ijazah Pointer
 			finalNoIjazah *string
 			rawNoIjazah   string
 		)
@@ -179,29 +184,25 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			goto HandleError
 		}
 
-		// 1. OCR & Parsing
+		// 1. OCR & Parsing (NEW IMPLEMENTATION)
 		{
-			outputOCR, err := helper.ScanOCR(filePath)
+			// Panggil helper yang mengembalikan Struct
+			ocrResult, err = helper.ScanOCR(filePath)
 			if err != nil {
-				errorReason = "Gagal memproses OCR"
+				errorReason = "Gagal memproses OCR: " + err.Error()
 				goto HandleError
 			}
 
-			if err := json.Unmarshal([]byte(outputOCR), &ocrData); err != nil {
-				errorReason = "Format hasil OCR tidak valid"
-				goto HandleError
-			}
-
-			jenisDokumen := ocrData["jenis_dokumen"]
-			if jenisDokumen == "SKL" {
+			// Validasi Jenis Dokumen via Struct
+			if ocrResult.JenjangPendidikan == "SKL" {
 				errorReason = "File terdeteksi sebagai SKL (Surat Keterangan Lulus). Harap upload di menu SKL."
 				goto HandleError
 			}
 		}
 
-		// 2. Matching Data
+		// 2. Matching Data (Pakai Field Struct)
 		{
-			namaOCR := strings.ToUpper(ocrData["nama"])
+			namaOCR := strings.ToUpper(ocrResult.NamaSiswa)
 			if namaOCR != "" && helper.IsValidNama(namaOCR) {
 				matchedSiswa = helper.MatchNamaWithExcel(namaOCR, siswaList)
 			}
@@ -239,8 +240,7 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 		}
 
 		// --- LOGIKA NO IJAZAH (POINTER & UNIQUE) ---
-		// Gunakan variabel yang sudah dideklarasikan di atas
-		rawNoIjazah = helper.SanitizeUTF8(ocrData["no_ijazah"])
+		rawNoIjazah = helper.SanitizeUTF8(ocrResult.NomorIjazah) // Ambil dari struct
 
 		if rawNoIjazah != "" && rawNoIjazah != "-" {
 			// Cek duplikat di DB hanya jika string valid
@@ -271,13 +271,14 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 
 		// Prepare DB Data
 		{
-			tempatLahir := ocrData["tempat_lahir"]
+			tempatLahir := ocrResult.TempatLahir // dari struct
 			if tempatLahir == "" {
 				tempatLahir = matchedSiswa.TempatLahir
 			}
 
 			var tanggalLahir time.Time
-			if tglStr := ocrData["tanggal_lahir"]; tglStr != "" {
+			if tglStr := ocrResult.TanggalLahir; tglStr != "" { // dari struct
+				// Parse fuzzy
 				parsed, _ := helper.ParseTanggalLahir(tglStr)
 				tanggalLahir = parsed
 			} else {
@@ -285,8 +286,11 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			}
 
 			finalTahunLulus := matchedSiswa.Tahun
-			if tl := ocrData["tahun_lulus"]; tl != "" && tahunLulusRegex.MatchString(tl) {
-				finalTahunLulus = tl
+			if tl := ocrResult.TahunLulus; tl != "" { // dari struct
+				tlClean := strings.ReplaceAll(tl, "/", "-")
+				if tahunLulusRegex.MatchString(tlClean) {
+					finalTahunLulus = tlClean
+				}
 			}
 
 			save = models.ArsipIjazah{
@@ -301,9 +305,12 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 				DriveFileID:  uploadResult.FileID,
 				StorageType:  storageType,
 				Keterangan:   helper.SanitizeUTF8(helper.NormalizeKeterangan(matchedSiswa.Keterangan)),
-				NoIjazah:     finalNoIjazah, // Pointer
-				NoKeputusan:  helper.SanitizeUTF8(ocrData["no_keputusan"]),
-				UploadedBy:   userID,
+				NoIjazah:     finalNoIjazah,                                 // Pointer
+				NoKeputusan:  helper.SanitizeUTF8(ocrResult.NomorKeputusan), // dari struct
+				// Jenjang:      ocrResult.JenjangPendidikan,                   // dari struct (MA/MTS/SMA)
+				// NamaSekolah:  ocrResult.NamaSekolah,                         // Metadata
+				// Npsn:         ocrResult.NPSN,                                // Metadata
+				UploadedBy: userID,
 			}
 		}
 

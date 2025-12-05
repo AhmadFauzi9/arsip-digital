@@ -1,4 +1,3 @@
-// frontend/src/components/Sidebar.jsx
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -6,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { useSidebar } from "@/context/SidebarContext";
-import Modal, { safeOpenModal } from "@/components/Modal";
+import Modal from "@/components/Modal";
 
 import "@/styles/layout/sidebar.css";
 
@@ -21,8 +20,11 @@ export default function Sidebar() {
   const [openMenu, setOpenMenu] = useState(null);
   const [role, setRole] = useState(null);
   const [isMobile, setIsMobile] = useState(false);
+
+  // State agar tidak flicker saat refresh
   const [initialized, setInitialized] = useState(false);
 
+  // State untuk Modal Konfirmasi
   const [modal, setModal] = useState({
     isOpen: false,
     type: "info",
@@ -31,40 +33,50 @@ export default function Sidebar() {
     onConfirm: null,
   });
 
+  // Effect Inisialisasi & Anti-Flicker
   useEffect(() => {
+    // Ambil role hanya di client
     setRole(localStorage.getItem("role") || null);
+
     const checkMobile = () => setIsMobile(window.innerWidth <= 768);
     checkMobile();
     window.addEventListener("resize", checkMobile);
-    const timer = setTimeout(() => setInitialized(true), 120);
+
+    // Delay sedikit untuk menandakan inisialisasi selesai
+    const timer = setTimeout(() => {
+      setInitialized(true);
+    }, 120);
+
     return () => {
       window.removeEventListener("resize", checkMobile);
       clearTimeout(timer);
     };
   }, []);
 
+  // Effect Popout Menu (Saat sidebar collapsed)
   useEffect(() => {
     if (isCollapsed) {
-      // Pastikan popout dibersihkan saat navigasi, jika ada
       if (openMenu && sidebarRef.current) {
         const prevParent = sidebarRef.current.querySelector(
           `.parent-dropdown[data-menu="${openMenu}"]`
         );
         const submenu = prevParent?.querySelector(".submenu");
         if (submenu) {
-          submenu.classList.remove("show"); // Tambahkan kelas untuk transisi penutupan popout cepat
-          submenu.classList.add("fade-out"); // Bersihkan style setelah animasi fade-out selesai
+          submenu.classList.remove("show");
+          submenu.classList.add("fade-out");
           setTimeout(() => {
-            submenu.classList.remove("fixed-popout", "fade-out");
-            submenu.style.cssText = ""; // cara cepat reset style inline
-          }, 250); // sesuaikan dengan durasi fade-out (.fade-out: 0.25s)
+            if (submenu) {
+              submenu.classList.remove("fixed-popout", "fade-out");
+              submenu.style.cssText = "";
+            }
+          }, 250);
         }
       }
       setOpenMenu(null);
-    } // Jika !isCollapsed (expanded), biarkan openMenu tetap agar submenu tetap terbuka
+    }
   }, [pathname, isCollapsed]);
 
-  // Tooltip logic (tetap sama)
+  // Effect Tooltip
   useEffect(() => {
     if (!hydrated || !isCollapsed) return;
 
@@ -106,72 +118,43 @@ export default function Sidebar() {
       el.addEventListener("mouseleave", handleMouseLeave);
     });
 
-    const reinitHandler = () => {
-      tooltipEl.classList.remove("show");
-    };
-    window.addEventListener("reinit-tooltip", reinitHandler);
-
     return () => {
       tooltipLinks.forEach((el) => {
         el.removeEventListener("mouseenter", handleMouseEnter);
         el.removeEventListener("mouseleave", handleMouseLeave);
       });
-      window.removeEventListener("reinit-tooltip", reinitHandler);
-      tooltipEl.remove();
+      if (tooltipEl) tooltipEl.remove();
     };
   }, [hydrated, isCollapsed]);
 
-  useEffect(() => {
-    if (!hydrated) return;
-    if (isCollapsed) {
-      const event = new Event("reinit-tooltip");
-      window.dispatchEvent(event);
-    }
-  }, [hydrated, isCollapsed]);
-
-  // Reset submenu inline style & kelas popout
+  // Helper Reset Submenu
   const resetSubmenuStyle = useCallback((parentEl) => {
     if (!parentEl) return;
     const submenu = parentEl.querySelector(".submenu");
     if (!submenu) return;
-    // hapus style inline (position/top/left/width/zIndex) tapi biarkan transisi kelas untuk animasi out
     submenu.classList.remove("fixed-popout", "show");
-    submenu.style.position = "";
-    submenu.style.top = "";
-    submenu.style.left = "";
-    submenu.style.width = "";
-    submenu.style.zIndex = "";
-    // jika ada event listener transitionend, dihapus (tidak wajib tapi aman)
+    submenu.style.cssText = "";
     submenu.ontransitionend = null;
   }, []);
 
-  // Helper: bersihkan setelah transitionend (dipakai saat closing popout)
   const cleanupAfterPopoutClose = useCallback((submenu, delay = 320) => {
     if (!submenu) return;
-    // pastikan kita bersihkan setelah animasi selesai
     const tidy = () => {
       submenu.classList.remove("fixed-popout");
-      submenu.style.position = "";
-      submenu.style.top = "";
-      submenu.style.left = "";
-      submenu.style.width = "";
-      submenu.style.zIndex = "";
+      submenu.style.cssText = "";
       submenu.ontransitionend = null;
     };
-    // pakai transitionend bila tersedia, fallback timer
     submenu.ontransitionend = () => tidy();
     setTimeout(() => {
-      // jika transitionend tidak dipanggil, tetap bersihkan
       if (submenu && submenu.classList.contains("fixed-popout")) tidy();
     }, delay + 50);
   }, []);
 
-  // Toggle dropdown/menu logic
+  // Toggle Dropdown Logic
   const toggleDropdown = useCallback(
     (menu, e) => {
       e?.preventDefault();
 
-      // reset previous open menu if berbeda
       if (openMenu && openMenu !== menu) {
         const prev = sidebarRef.current.querySelector(
           `.parent-dropdown[data-menu="${openMenu}"]`
@@ -182,18 +165,14 @@ export default function Sidebar() {
       const isCurrentlyOpen = openMenu === menu;
       const newOpenMenu = isCurrentlyOpen ? null : menu;
 
-      // If closing current, reset styles (but for popout, animate out first)
       if (isCurrentlyOpen) {
         const prev = sidebarRef.current.querySelector(
           `.parent-dropdown[data-menu="${menu}"]`
         );
-        // Jika sedang dalam collapsed (popout), play hide animation then cleanup
         if (isCollapsed && prev) {
           const submenu = prev.querySelector(".submenu");
           if (submenu) {
-            // hilangkan kelas show -> CSS akan animasikan out
             submenu.classList.remove("show");
-            // bersihkan setelah animasi selesai
             cleanupAfterPopoutClose(submenu);
           }
         } else {
@@ -201,7 +180,6 @@ export default function Sidebar() {
         }
       }
 
-      // Jika akan membuka dan sidebar collapsed -> buat popout fixed
       if (!isCurrentlyOpen && isCollapsed && e && sidebarRef.current) {
         const anchor = e.currentTarget;
         const parentDropdown = anchor.closest(".parent-dropdown");
@@ -210,23 +188,18 @@ export default function Sidebar() {
           const rect = anchor.getBoundingClientRect();
           const sidebarRect = sidebarRef.current.getBoundingClientRect();
 
-          submenu.style.position = "fixed"; // buat popout terlepas dari sidebar
-          // sesuaikan top agar sejajar menu item
+          submenu.style.position = "fixed";
           submenu.style.top = `${rect.top}px`;
-          // tampil di kanan sidebar (dengan jarak kecil)
           submenu.style.left = `${sidebarRect.right + 8}px`;
           submenu.style.width = "max-content";
           submenu.style.zIndex = "3000";
           submenu.classList.add("fixed-popout");
 
-          // pakai requestAnimationFrame agar kelas .show ditambahkan setelah posisi diterapkan,
-          // sehingga CSS transition berjalan mulus
           requestAnimationFrame(() => {
             submenu.classList.add("show");
           });
         }
       }
-
       setOpenMenu(newOpenMenu);
     },
     [openMenu, isCollapsed, resetSubmenuStyle, cleanupAfterPopoutClose]
@@ -238,79 +211,14 @@ export default function Sidebar() {
       isOpen: true,
       type: "confirm",
       title: "Konfirmasi Logout",
-      message: "Apakah Anda yakin logout?",
+      message: "Apakah Anda yakin ingin keluar dari aplikasi?",
       onConfirm: () => {
-        // Logika logout dijalankan HANYA jika user menekan tombol konfirmasi di modal
         localStorage.clear();
         router.push("/login");
         setModal((prev) => ({ ...prev, isOpen: false }));
       },
     });
   };
-
-  // Tutup submenu jika klik di luar (hanya untuk collapsed mode)
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      // kalau sidebar expanded → abaikan, biar submenu tetap terbuka
-      if (!isCollapsed) return;
-
-      if (
-        openMenu &&
-        sidebarRef.current &&
-        !sidebarRef.current.contains(e.target)
-      ) {
-        const prevParent = sidebarRef.current.querySelector(
-          `.parent-dropdown[data-menu="${openMenu}"]`
-        );
-        const submenu = prevParent?.querySelector(".submenu");
-        if (submenu) {
-          submenu.classList.remove("show");
-          cleanupAfterPopoutClose(submenu);
-        }
-        setOpenMenu(null);
-      }
-    };
-
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
-  }, [openMenu, isCollapsed, cleanupAfterPopoutClose]);
-
-  // Saat sidebar berubah dari collapsed → expanded, bersihkan hanya popout, tapi jangan tutup submenu yang sedang terbuka
-  useEffect(() => {
-    if (!sidebarRef.current) return;
-
-    if (!isCollapsed) {
-      // Hapus hanya submenu yang posisi fixed-popout (dari mode collapsed)
-      const popouts = sidebarRef.current.querySelectorAll(
-        ".submenu.fixed-popout"
-      );
-      popouts.forEach((submenu) => {
-        submenu.classList.remove("fixed-popout", "fade-out");
-        submenu.style.position = "";
-        submenu.style.top = "";
-        submenu.style.left = "";
-        submenu.style.width = "";
-        submenu.style.zIndex = "";
-      });
-    }
-  }, [isCollapsed]);
-
-  // Bersihkan popout submenu yang tersisa setelah expand (collapsed → expanded)
-  useEffect(() => {
-    if (!isCollapsed && sidebarRef.current) {
-      const popouts = sidebarRef.current.querySelectorAll(
-        ".submenu.fixed-popout"
-      );
-      popouts.forEach((submenu) => {
-        submenu.classList.remove("fixed-popout", "show");
-        submenu.style.position = "";
-        submenu.style.top = "";
-        submenu.style.left = "";
-        submenu.style.width = "";
-        submenu.style.zIndex = "";
-      });
-    }
-  }, [isCollapsed]);
 
   // Handle toggle sidebar: sinkronkan animasi dan pastikan popout tertutup rapi
   const handleToggleSidebar = () => {
@@ -467,23 +375,33 @@ export default function Sidebar() {
     }, TRANSITION_MS + 100);
   };
 
-  if (!hydrated) {
-    return (
-      <div
-        id="sidebar"
-        className="sidebar no-transition"
-        style={{ visibility: "hidden" }}
-      />
-    );
-  }
+  // Tutup submenu klik luar
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!isCollapsed) return;
+      if (
+        openMenu &&
+        sidebarRef.current &&
+        !sidebarRef.current.contains(e.target)
+      ) {
+        setOpenMenu(null);
+      }
+    };
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, [openMenu, isCollapsed]);
+
+  const isReady = initialized && hydrated;
 
   return (
     <div
       ref={sidebarRef}
       id="sidebar"
       className={`sidebar ${isCollapsed ? "collapsed" : ""} ${
-        !initialized ? "no-transition" : ""
+        !isReady ? "no-transition" : ""
       }`}
+      // Mengabaikan warning perbedaan atribut class saat hydration
+      suppressHydrationWarning={true}
     >
       {/* Header */}
       <div className="header">
@@ -499,21 +417,20 @@ export default function Sidebar() {
               width={34}
               height={34}
             />
-            {!isCollapsed && (
-              <span className="description-header">Arsip Digital</span>
-            )}
+            {/* PERBAIKAN: Hapus logic JS {!isCollapsed && ...}, biarkan CSS yang handle hide/show */}
+            <span className="description-header">Arsip Digital</span>
           </Link>
         </div>
-        {!isCollapsed && (
-          <Image
-            src="/illustration2.png"
-            alt="Ilustrasi"
-            width={150}
-            height={150}
-            className="illustration"
-            priority
-          />
-        )}
+
+        {/* PERBAIKAN: Gambar selalu dirender, CSS .collapsed akan menyembunyikannya */}
+        <Image
+          src="/illustration2.png"
+          alt="Ilustrasi"
+          width={150}
+          height={150}
+          className="illustration"
+          priority
+        />
       </div>
 
       <div className="line" />
@@ -530,7 +447,7 @@ export default function Sidebar() {
               height={24}
               className="icon"
             />
-            {!isCollapsed && <span className="description">Dashboard</span>}
+            <span className="description">Dashboard</span>
           </Link>
         </div>
 
@@ -544,9 +461,7 @@ export default function Sidebar() {
               height={24}
               className="icon"
             />
-            {!isCollapsed && (
-              <span className="description">Surat Menyurat</span>
-            )}
+            <span className="description">Surat Menyurat</span>
           </Link>
         </div>
 
@@ -562,7 +477,6 @@ export default function Sidebar() {
             className="dropdown-toggle"
             onClick={(e) => toggleDropdown("berkas", e)}
             data-tooltip="Berkas Siswa"
-            aria-expanded={openMenu === "berkas"}
           >
             <Image
               src="/icons/list-check-2-white.svg"
@@ -571,27 +485,22 @@ export default function Sidebar() {
               height={24}
               className="icon"
             />
-            {!isCollapsed && (
-              <>
-                <span className="description">Berkas Siswa</span>
-                <span className="dropdown-arrow" aria-hidden>
-                  »
-                </span>
-              </>
-            )}
+            {/* PERBAIKAN: Elemen selalu ada di DOM */}
+            <>
+              <span className="description">Berkas Siswa</span>
+              <span className="dropdown-arrow">»</span>
+            </>
           </a>
-
           <ul
             className={`submenu ${openMenu === "berkas" ? "show" : ""} ${
               initialized ? "" : "no-transition"
             }`}
-            aria-label="Submenu Berkas Siswa"
           >
             <li>
-              <Link href="/berkas_siswa/kelas_7/" data-tooltip="Kelas 7">
+              <Link href="/berkas_siswa/kelas_7" data-tooltip="Kelas 7">
                 <Image
                   src="/icons/number-seven-white.svg"
-                  alt="Berkas Siswa 7"
+                  alt="7"
                   width={20}
                   height={20}
                   className="icon"
@@ -603,7 +512,7 @@ export default function Sidebar() {
               <Link href="/berkas_siswa/kelas_8" data-tooltip="Kelas 8">
                 <Image
                   src="/icons/number-eight-white.svg"
-                  alt="Berkas Siswa 8"
+                  alt="8"
                   width={20}
                   height={20}
                   className="icon"
@@ -615,7 +524,7 @@ export default function Sidebar() {
               <Link href="/berkas_siswa/kelas_9" data-tooltip="Kelas 9">
                 <Image
                   src="/icons/number-nine-white.svg"
-                  alt="Berkas Siswa 9"
+                  alt="9"
                   width={20}
                   height={20}
                   className="icon"
@@ -638,7 +547,6 @@ export default function Sidebar() {
             className="dropdown-toggle"
             onClick={(e) => toggleDropdown("raport", e)}
             data-tooltip="Raport Siswa"
-            aria-expanded={openMenu === "raport"}
           >
             <Image
               src="/icons/certificates-white.svg"
@@ -647,27 +555,21 @@ export default function Sidebar() {
               height={24}
               className="icon"
             />
-            {!isCollapsed && (
-              <>
-                <span className="description">Raport STS</span>
-                <span className="dropdown-arrow" aria-hidden>
-                  »
-                </span>
-              </>
-            )}
+            <>
+              <span className="description">Raport STS</span>
+              <span className="dropdown-arrow">»</span>
+            </>
           </a>
-
           <ul
             className={`submenu ${openMenu === "raport" ? "show" : ""} ${
               initialized ? "" : "no-transition"
             }`}
-            aria-label="Submenu Raport Siswa"
           >
             <li>
               <Link href="#" data-tooltip="Raport Kelas 7">
                 <Image
                   src="/icons/number-seven-white.svg"
-                  alt="Raport Siswa 7"
+                  alt="7"
                   width={20}
                   height={20}
                   className="icon"
@@ -679,7 +581,7 @@ export default function Sidebar() {
               <Link href="#" data-tooltip="Raport Kelas 8">
                 <Image
                   src="/icons/number-eight-white.svg"
-                  alt="Raport Siswa 8"
+                  alt="8"
                   width={20}
                   height={20}
                   className="icon"
@@ -691,7 +593,7 @@ export default function Sidebar() {
               <Link href="#" data-tooltip="Raport Kelas 9">
                 <Image
                   src="/icons/number-nine-white.svg"
-                  alt="Raport Siswa 9"
+                  alt="9"
                   width={20}
                   height={20}
                   className="icon"
@@ -714,7 +616,6 @@ export default function Sidebar() {
             className="dropdown-toggle"
             onClick={(e) => toggleDropdown("ijazah", e)}
             data-tooltip="Ijazah"
-            aria-expanded={openMenu === "ijazah"}
           >
             <Image
               src="/icons/certificate-3-white.svg"
@@ -723,23 +624,16 @@ export default function Sidebar() {
               height={24}
               className="icon"
             />
-            {!isCollapsed && (
-              <>
-                <span className="description">Ijazah</span>
-                <span className="dropdown-arrow" aria-hidden>
-                  »
-                </span>
-              </>
-            )}
+            <>
+              <span className="description">Ijazah</span>
+              <span className="dropdown-arrow">»</span>
+            </>
           </a>
-
           <ul
             className={`submenu ${openMenu === "ijazah" ? "show" : ""} ${
               initialized ? "" : "no-transition"
             }`}
-            aria-label="Submenu Ijazah"
           >
-            {/* Upload Ijazah */}
             <li>
               <Link href="/upload_ijazah" data-tooltip="Upload Ijazah">
                 <Image
@@ -752,13 +646,11 @@ export default function Sidebar() {
                 <span className="description">Upload Ijazah</span>
               </Link>
             </li>
-
-            {/* List Arsip Ijazah */}
             <li>
               <Link href="/arsip_ijazah" data-tooltip="Arsip Ijazah">
                 <Image
                   src="/icons/file-certificate-white.svg"
-                  alt="Dashboard"
+                  alt="Arsip"
                   width={20}
                   height={20}
                   className="icon"
@@ -766,13 +658,11 @@ export default function Sidebar() {
                 <span className="description">Arsip Ijazah</span>
               </Link>
             </li>
-
-            {/* Trash */}
             <li>
               <Link href="/trash_ijazah" data-tooltip="Sampah">
                 <Image
                   src="/icons/trash-white.svg"
-                  alt="Trash"
+                  alt="Sampah"
                   width={20}
                   height={20}
                   className="icon"
@@ -780,13 +670,11 @@ export default function Sidebar() {
                 <span className="description">Sampah</span>
               </Link>
             </li>
-
-            {/* Riwayat Ijazah */}
             <li>
               <Link href="/riwayat_ijazah" data-tooltip="Riwayat Ijazah">
                 <Image
                   src="/icons/layout-4-white.svg"
-                  alt="Dashboard"
+                  alt="Riwayat"
                   width={20}
                   height={20}
                   className="icon"
@@ -794,13 +682,11 @@ export default function Sidebar() {
                 <span className="description">Riwayat Ijazah</span>
               </Link>
             </li>
-
-            {/* Log Upload Ijazah */}
             <li>
               <Link href="/log_upload_ijazah" data-tooltip="Log Upload Ijazah">
                 <Image
                   src="/icons/double-document-white.svg"
-                  alt="Log Upload Ijazah"
+                  alt="Log"
                   width={20}
                   height={20}
                   className="icon"
@@ -808,13 +694,11 @@ export default function Sidebar() {
                 <span className="description">Log Upload Ijazah</span>
               </Link>
             </li>
-
-            {/* Log Batch Ijazah */}
             <li>
               <Link href="/log_batch_ijazah" data-tooltip="Log Batch Ijazah">
                 <Image
                   src="/icons/upload-batch-white.svg"
-                  alt="Log Batch Ijazah"
+                  alt="Batch"
                   width={20}
                   height={20}
                   className="icon"
@@ -837,7 +721,6 @@ export default function Sidebar() {
             className="dropdown-toggle"
             onClick={(e) => toggleDropdown("skl", e)}
             data-tooltip="SKL"
-            aria-expanded={openMenu === "skl"}
           >
             <Image
               src="/icons/file-certificate-white.svg"
@@ -846,23 +729,16 @@ export default function Sidebar() {
               height={24}
               className="icon"
             />
-            {!isCollapsed && (
-              <>
-                <span className="description">SKL</span>
-                <span className="dropdown-arrow" aria-hidden>
-                  »
-                </span>
-              </>
-            )}
+            <>
+              <span className="description">SKL</span>
+              <span className="dropdown-arrow">»</span>
+            </>
           </a>
-
           <ul
             className={`submenu ${openMenu === "skl" ? "show" : ""} ${
               initialized ? "" : "no-transition"
             }`}
-            aria-label="Submenu SKL"
           >
-            {/* Upload SKL */}
             <li>
               <Link href="/upload_skl" data-tooltip="Upload SKL">
                 <Image
@@ -875,12 +751,11 @@ export default function Sidebar() {
                 <span className="description">Upload SKL</span>
               </Link>
             </li>
-            {/* List SKL */}
             <li>
               <Link href="/arsip_skl" data-tooltip="List SKL">
                 <Image
                   src="/icons/certificate-2-white.svg"
-                  alt="SKL"
+                  alt="List"
                   width={20}
                   height={20}
                   className="icon"
@@ -888,12 +763,11 @@ export default function Sidebar() {
                 <span className="description">List SKL</span>
               </Link>
             </li>
-            {/* Log Upload SKL */}
             <li>
               <Link href="/log_upload_skl" data-tooltip="Log Upload SKL">
                 <Image
                   src="/icons/copy-document-white.svg"
-                  alt="Log Upload SKL"
+                  alt="Log"
                   width={20}
                   height={20}
                   className="icon"
@@ -901,12 +775,11 @@ export default function Sidebar() {
                 <span className="description">Log Upload SKL</span>
               </Link>
             </li>
-            {/* Log Batch SKL */}
             <li>
               <Link href="/log_batch_skl" data-tooltip="Log Batch SKL">
                 <Image
                   src="/icons/upload-white.svg"
-                  alt="Log Batch SKL"
+                  alt="Batch"
                   width={20}
                   height={20}
                   className="icon"
@@ -929,36 +802,29 @@ export default function Sidebar() {
             className="dropdown-toggle"
             onClick={(e) => toggleDropdown("induk siswa", e)}
             data-tooltip="Buku Induk Siswa"
-            aria-expanded={openMenu === "induk siswa"}
           >
             <Image
               src="/icons/book-white.svg"
-              alt="Buku Induk Siswa"
+              alt="Buku Induk"
               width={24}
               height={24}
               className="icon"
             />
-            {!isCollapsed && (
-              <>
-                <span className="description">Buku Induk Siswa</span>
-                <span className="dropdown-arrow" aria-hidden>
-                  »
-                </span>
-              </>
-            )}
+            <>
+              <span className="description">Buku Induk Siswa</span>
+              <span className="dropdown-arrow">»</span>
+            </>
           </a>
-
           <ul
             className={`submenu ${openMenu === "induk siswa" ? "show" : ""} ${
               initialized ? "" : "no-transition"
             }`}
-            aria-label="Submenu Buku Induk Siswa"
           >
             <li>
               <Link href="#" data-tooltip="Buku Induk">
                 <Image
                   src="/icons/number-seven-white.svg"
-                  alt="Buku Induk"
+                  alt="7"
                   width={20}
                   height={20}
                   className="icon"
@@ -970,7 +836,7 @@ export default function Sidebar() {
               <Link href="#" data-tooltip="Kleper">
                 <Image
                   src="/icons/number-eight-white.svg"
-                  alt="Berkas Siswa 8"
+                  alt="8"
                   width={20}
                   height={20}
                   className="icon"
@@ -982,7 +848,7 @@ export default function Sidebar() {
               <Link href="#" data-tooltip="Leger">
                 <Image
                   src="/icons/number-nine-white.svg"
-                  alt="Berkas Siswa 9"
+                  alt="9"
                   width={20}
                   height={20}
                   className="icon"
@@ -993,162 +859,75 @@ export default function Sidebar() {
           </ul>
         </div>
 
-        {/* LOG UPLOAD */}
-        {/* <div
-          className={`list-item parent-dropdown ${
-            openMenu === "log" ? "open" : ""
-          }`}
-          data-menu="log"
-        >
-          <a
-            href="#"
-            className="dropdown-toggle"
-            onClick={(e) => toggleDropdown("log", e)}
-            data-tooltip="Log Uploaded"
-            aria-expanded={openMenu === "log"}
-          >
-            <Image
-              src="/icons/log-white.svg"
-              alt="SKL"
-              width={24}
-              height={24}
-              className="icon"
-            />
-            {!isCollapsed && (
-              <>
-                <span className="description">Log Uploaded</span>
-                <span className="dropdown-arrow" aria-hidden>
-                  »
-                </span>
-              </>
-            )}
-          </a>
+        {/* MENU BAWAH */}
+        <div style={{ marginTop: "auto", paddingTop: "20px" }}>
+          <div className="line" />
 
-          <ul
-            className={`submenu ${openMenu === "log" ? "show" : ""} ${
-              initialized ? "" : "no-transition"
-            }`}
-            aria-label="Submenu Log Uploaded"
-          >
-            // Log Upload Ijazah 
-            <li>
-              <Link href="/log_upload_ijazah" data-tooltip="Log Upload Ijazah">
-                <Image
-                  src="/icons/double-document-white.svg"
-                  alt="Log Upload Ijazah"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Log Upload Ijazah</span>
-              </Link>
-            </li>
-            // Log Upload SKL 
-            <li>
-              <Link href="/log_upload_skl" data-tooltip="Log Upload SKL">
-                <Image
-                  src="/icons/copy-document-white.svg"
-                  alt="Log Upload SKL"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Log Upload SKL</span>
-              </Link>
-            </li>
-            // Log Batch Ijazah 
-            <li>
-              <Link href="/log_batch_ijazah" data-tooltip="Log Batch Ijazah">
-                <Image
-                  src="/icons/upload-batch-white.svg"
-                  alt="Log Batch Ijazah"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Log Batch Ijazah</span>
-              </Link>
-            </li>
-            // Log Batch SKL 
-            <li>
-              <Link href="/log_batch_skl" data-tooltip="Log Batch SKL">
-                <Image
-                  src="/icons/upload-white.svg"
-                  alt="Log Batch SKL"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Log Batch SKL</span>
-              </Link>
-            </li>
-          </ul>
-        </div> */}
-
-        {/* Backup & Restore (admin only) */}
-        <div className="list-item">
-          <Link href="/backup_restore" data-tooltip="Backup & Restore">
-            <Image
-              src="/icons/archive-white.svg"
-              alt="Backup"
-              width={24}
-              height={24}
-              className="icon"
-            />
-            {!isCollapsed && (
+          {/* Backup & Restore */}
+          <div className="list-item">
+            <Link href="/backup_restore" data-tooltip="Backup & Restore">
+              <Image
+                src="/icons/archive-white.svg"
+                alt="Backup"
+                width={24}
+                height={24}
+                className="icon"
+              />
+              {/* PERBAIKAN: Selalu render, CSS yang sembunyikan */}
               <span className="description">Backup & Restore</span>
-            )}
-          </Link>
+            </Link>
+          </div>
+
+          {/* Settings */}
+          <div className="list-item">
+            <Link href="/settings" data-tooltip="Pengaturan">
+              <Image
+                src="/icons/settings-white.svg"
+                alt="Settings"
+                width={24}
+                height={24}
+                className="icon"
+              />
+              <span className="description">Pengaturan</span>
+            </Link>
+          </div>
+
+          {/* Logout */}
+          <div className="list-item">
+            <a
+              href="#"
+              onClick={handleLogout}
+              data-tooltip="Keluar"
+              className="logout-link"
+            >
+              <Image
+                src="/icons/logout-white.svg"
+                alt="Logout"
+                width={24}
+                height={24}
+                className="icon"
+              />
+              <span className="description">Logout</span>
+            </a>
+          </div>
         </div>
 
-        {/* Settings */}
-        <div className="list-item">
-          <Link href="/settings" data-tooltip="Settings">
-            <Image
-              src="/icons/settings-white.svg"
-              alt="Settings"
-              width={24}
-              height={24}
-              className="icon"
-            />
-            {!isCollapsed && <span className="description">Settings</span>}
-          </Link>
-        </div>
-
-        {/* Logout */}
-        <div className="list-item">
-          <a
-            href="#"
-            onClick={handleLogout}
-            id="logoutBtn"
-            data-tooltip="Logout"
-          >
-            <Image
-              src="/icons/logout-white.svg"
-              alt="Logout"
-              width={24}
-              height={24}
-              className="icon"
-            />
-            {!isCollapsed && <span className="description">Logout</span>}
-          </a>
-        </div>
+        {/* Toggle button */}
+        <button
+          ref={toggleBtnRef}
+          id="toggleSidebar"
+          onClick={handleToggleSidebar}
+          className={`toggle-btn ${
+            !isMobile && isCollapsed ? "collapsed-position" : ""
+          }`}
+          // Menambahkan suppressHydrationWarning untuk mengatasi error mismatch aria-label/text jika berubah
+          suppressHydrationWarning={true}
+          aria-label={isCollapsed ? "Buka Sidebar" : "Tutup Sidebar"}
+        >
+          {isCollapsed ? "☰" : "❮❮"}
+        </button>
       </div>
 
-      {/* Toggle button */}
-      <button
-        ref={toggleBtnRef}
-        id="toggleSidebar"
-        onClick={handleToggleSidebar}
-        className={`toggle-btn ${
-          !isMobile && isCollapsed ? "collapsed-position" : ""
-        }`}
-        aria-label={isCollapsed ? "Buka Sidebar" : "Tutup Sidebar"}
-      >
-        {isCollapsed ? "☰" : "❮❮"}
-      </button>
-
-      {/* --- RENDER MODAL --- */}
       {modal.isOpen && (
         <Modal
           type={modal.type}

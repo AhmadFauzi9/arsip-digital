@@ -1,4 +1,5 @@
 // backend/worker/batchFileHandler.go
+
 package worker
 
 import (
@@ -17,24 +18,30 @@ import (
 func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []common.DataSiswaExel) error {
 	namaFileAsli := filepath.Base(filePath)
 
-	// Step 1: OCR
-	outputOCR, errOCR := helper.ScanOCR(filePath)
+	// Step 1: OCR (Menggunakan Struct Baru)
+	// helper.ScanOCR sekarang mengembalikan (models.OCRResult, error)
+	ocrResult, errOCR := helper.ScanOCR(filePath)
+
 	if errOCR != nil {
 		log.Printf("[WARNING] OCR gagal untuk file %s: %v", filePath, errOCR)
-		outputOCR = `{"nama": ""}` // lanjut pakai nama dari filename
+		// Fix: Jangan isi string manual, gunakan struct kosong
+		ocrResult = models.OCRResult{}
 	}
 
-	ocrData := helper.ParseOCRData(outputOCR)
-	namaOCR := strings.ToUpper(ocrData["nama"])
+	// Fix: Akses langsung field struct, tidak perlu helper.ParseOCRData
+	namaOCR := strings.ToUpper(ocrResult.NamaSiswa)
 
 	// Step 2: Pencocokan nama dari OCR atau nama file
 	var matchedSiswa *common.DataSiswaExel
 	if namaOCR != "" {
 		matchedSiswa = helper.MatchNamaWithExcel(namaOCR, siswaList)
 	}
+
+	// Fallback ke nama file jika OCR gagal atau tidak match
 	if matchedSiswa == nil {
 		matchedSiswa = helper.MatchNamaWithExcel(helper.NormalizeNama(namaFileAsli), siswaList)
 	}
+
 	if matchedSiswa == nil {
 		_ = config.DB.Create(&models.LogGagalUploadFileIjazah{
 			BatchID:       batchID,
@@ -48,7 +55,8 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 	}
 
 	// Step 3: Rename
-	namaFileBaru := fmt.Sprintf("%s.pdf", helper.SanitizeFileName(matchedSiswa.Nama))
+	// Format nama file baru: NAMA_NISN.pdf agar unik
+	namaFileBaru := fmt.Sprintf("IJAZAH-%s-%s.pdf", helper.SanitizeFileName(matchedSiswa.Nama), matchedSiswa.NISN)
 	newPath := filepath.Join(filepath.Dir(filePath), namaFileBaru)
 
 	if err := os.Rename(filePath, newPath); err != nil {
@@ -62,7 +70,7 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 		return fmt.Errorf("gagal rename file: %w", err)
 	}
 
-	// Step 4: Upload ke Google Drive
+	// Step 4: Upload ke Cloud (Modular Helper)
 	filePDF, err := os.Open(newPath)
 	if err != nil {
 		_ = config.DB.Create(&models.LogGagalUploadFileIjazah{
@@ -76,45 +84,65 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 	}
 	defer filePDF.Close()
 
-	linkDrive, driveFileID, err := helper.UploadToDrive(filePDF, namaFileBaru)
+	// Ambil storage type default
+	storageType := config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
+
+	uploadResult, err := helper.UploadFile(storageType, filePDF, namaFileBaru, "")
 	if err != nil {
 		_ = config.DB.Create(&models.LogGagalUploadFileIjazah{
 			BatchID:       batchID,
 			NamaFileGagal: namaFileBaru,
-			AlasanGagal:   fmt.Sprintf("Gagal upload ke Google Drive: %v", err),
+			AlasanGagal:   fmt.Sprintf("Gagal upload ke Cloud: %v", err),
 			UploadedBy:    userID,
 			StartTime:     helper.GetStartTimeFromBatchID(batchID),
 		})
-		return fmt.Errorf("gagal upload ke Google Drive: %w", err)
+		return fmt.Errorf("gagal upload ke Cloud: %w", err)
 	}
 
-	// --- PERBAIKAN DI SINI: Logika Pointer untuk No Ijazah ---
+	// --- Logika Pointer untuk No Ijazah (Dari Excel) ---
 	var noIjazahPtr *string
-	// Pastikan string tidak kosong dan bukan strip
+	// Prioritas 1: Dari Excel
 	if matchedSiswa.NoIjazah != "" && matchedSiswa.NoIjazah != "-" {
-		tmp := matchedSiswa.NoIjazah // Copy value
-		noIjazahPtr = &tmp           // Ambil alamat memori
+		tmp := matchedSiswa.NoIjazah
+		noIjazahPtr = &tmp
+	} else if ocrResult.NomorIjazah != "" && ocrResult.NomorIjazah != "-" {
+		// Prioritas 2: Dari OCR (Jika Excel kosong)
+		tmp := ocrResult.NomorIjazah
+		noIjazahPtr = &tmp
 	}
 	// ---------------------------------------------------------
+
+	// Gunakan data OCR untuk melengkapi jika Excel kosong
+	tempatLahir := matchedSiswa.TempatLahir
+	if tempatLahir == "" {
+		tempatLahir = ocrResult.TempatLahir
+	}
+
+	noKeputusan := matchedSiswa.NoKeputusan
+	if noKeputusan == "" {
+		noKeputusan = ocrResult.NomorKeputusan
+	}
 
 	// Step 5: Simpan ke database utama
 	save := models.ArsipIjazah{
 		NamaSiswa:    matchedSiswa.Nama,
 		NISN:         matchedSiswa.NISN,
-		TempatLahir:  matchedSiswa.TempatLahir,
+		TempatLahir:  tempatLahir,
 		TanggalLahir: matchedSiswa.TanggalLahir,
 		Kelas:        matchedSiswa.Kelas,
 		TahunLulus:   matchedSiswa.Tahun,
 		NamaFile:     namaFileBaru,
-		LinkDrive:    linkDrive,
-		DriveFileID:  driveFileID,
-		NoKeputusan:  matchedSiswa.NoKeputusan,
-		NoIjazah:     noIjazahPtr, // Gunakan variabel pointer yang sudah dibuat
+		LinkDrive:    uploadResult.Link,
+		DriveFileID:  uploadResult.FileID,
+		StorageType:  storageType, // Simpan tipe storage
+		NoKeputusan:  noKeputusan,
+		NoIjazah:     noIjazahPtr,
 		Keterangan:   matchedSiswa.Keterangan,
 		UploadedBy:   userID,
 	}
 
 	var existing models.ArsipIjazah
+	// Cek Update or Create
 	tx := config.DB.Where("nisn = ?", save.NISN).First(&existing)
 	if tx.RowsAffected > 0 {
 		config.DB.Model(&existing).Updates(save)
@@ -131,6 +159,6 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 		}
 	}
 
-	_ = os.Remove(newPath) // Bersihkan file lokal
+	_ = os.Remove(newPath) // Bersihkan file lokal sukses
 	return nil
 }

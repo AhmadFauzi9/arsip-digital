@@ -104,13 +104,26 @@
   display: flex;
   align-items: center;
   padding: 0.8rem;
+  margin: 2px 0;
   color: #fff;
   border-radius: 6px;
   transition: background-color 0.3s ease;
 }
 
 .sidebar .list-item a:hover {
+  padding: 0.8rem 0.8rem 0.8rem 0.6rem;
+}
+.sidebar.collapsed .list-item a:hover {
+  padding: 0.6rem 0.5rem 0.6rem 0.3rem;
+}
+
+.sidebar.collapsed .list-item a {
+  padding: 0.6rem 0.5rem;
+}
+
+.sidebar .list-item a:hover {
   background-color: #004a9e;
+  border-left: 3px solid #ffb700;
 }
 
 .sidebar .icon {
@@ -306,7 +319,7 @@
   justify-content: flex-start;
   padding: 0.7rem 1rem !important;
 
-  -webkit-font-smoothing: antialiased; /* Umumnya sudah ada, tapi konfirmasi */
+  -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
@@ -613,4 +626,73 @@
   }
 }
 
+/* =========== TAMBAHAN: STYLING MENU AKTIF =========== */
+
+/* 1. Active State untuk Menu Utama */
+.sidebar .list-item a.active {
+  background-color: #004a9e;
+  border-left: 3px solid #ffb700;
+  color: #ffb700;
+  font-weight: 500;
+  /* Kompensasi border agar teks tidak geser */
+  padding-left: calc(0.8rem - 4px);
+}
+
+/* Penyesuaian ikon saat active agar tetap rapi */
+.sidebar .list-item a.active .icon {
+  filter: drop-shadow(0 0 2px rgba(255, 183, 0, 0.6));
+}
+
+/* 2. Active State saat Sidebar Collapsed (Hanya Icon) */
+.sidebar.collapsed .list-item a.active {
+  border-left: none;
+  background-color: #004a9e;
+  border-radius: 8px;
+  position: relative;
+}
+.sidebar.collapsed .list-item a.active:hover {
+  padding: 0.6rem 0.8rem !important;
+}
+.submenu a:hover {
+  padding: 0.6rem 0.8rem 0.6rem 0.6rem !important;
+}
+
+/* 3. Active State untuk Submenu Item */
+.submenu a.active {
+  color: #ffb700 !important;
+  background-color: #004a9e;
+  font-weight: 500;
+  border-left: 3px solid #ffb700;
+  padding-left: calc(0.8rem - 3px) !important;
+}
+
+/* Active submenu saat di dalam Popout (Collapsed) */
+.sidebar.collapsed .parent-dropdown.open .submenu a.active {
+  background-color: #004a9e;
+  padding: 0.7rem 1rem 0.7rem 1rem !important;
+  border-left: 3px solid #ffb700;
+  color: #ffb700 !important;
+}
+.sidebar.collapsed .parent-dropdown.open .submenu a.active:hover {
+  padding: 0.7rem 1rem !important;
+}
+.sidebar.collapsed .parent-dropdown.open .submenu a:hover {
+  padding: 0.7rem 1rem 0.7rem 0.8rem !important;
+}
+
+/* 4. Parent Menu Active State (Jika anak menu aktif) */
+/* Biasanya parent menu tidak perlu background penuh, cukup teks/icon beda */
+.sidebar .list-item a.dropdown-toggle.active {
+  color: #fff;
+  background-color: #004a9e;
+  border-left: 3px solid #ffb700;
+  padding-left: calc(0.8rem - 4px);
+}
+
+/* Saat collapsed, parent active harus jelas terlihat di icon utamanya */
+.sidebar.collapsed .list-item a.dropdown-toggle.active {
+  background-color: #004a9e;
+  border-left: none;
+  border-radius: 8px;
+}
 /* ================== END OF FILE =================== */

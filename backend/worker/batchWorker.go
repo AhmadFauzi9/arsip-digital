@@ -27,7 +27,7 @@ func ProcessSingleIjazahBatch(job models.BatchJobPayload) {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Printf("[FATAL] Worker panic recovered: %v", r)
-			config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]interface{}{
+			config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]any{
 				"status":      "Failed - Panic Crash",
 				"finish_time": time.Now(),
 			})
@@ -40,7 +40,7 @@ func ProcessSingleIjazahBatch(job models.BatchJobPayload) {
 	extractedDir := filepath.Join(tempDir, "unzipped")
 	if err := helper.ExtractZip(zipPath, extractedDir); err != nil {
 		log.Printf("[ERROR] Gagal ekstrak ZIP batch %s: %v", batchID, err)
-		config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]interface{}{
+		config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]any{
 			"status":      "Failed - Extraction Error",
 			"finish_time": time.Now(),
 		})
@@ -50,7 +50,7 @@ func ProcessSingleIjazahBatch(job models.BatchJobPayload) {
 	files, err := os.ReadDir(extractedDir)
 	if err != nil {
 		log.Printf("[ERROR] Gagal baca direktori %s: %v", extractedDir, err)
-		config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]interface{}{
+		config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]any{
 			"status":      "Failed - Read Dir Error",
 			"finish_time": time.Now(),
 		})
@@ -64,7 +64,7 @@ func ProcessSingleIjazahBatch(job models.BatchJobPayload) {
 		}
 	}
 
-	config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]interface{}{
+	config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]any{
 		"total_files": totalFiles,
 		"status":      "Processing",
 	})
@@ -95,13 +95,13 @@ func ProcessSingleIjazahBatch(job models.BatchJobPayload) {
 		totalProcessed := suksesCount + gagalCount
 
 		// Update progres ke DB (ringkasan)
-		config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]interface{}{
+		config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]any{
 			"files_processed": totalProcessed,
 		})
 
 		// Publish progres tiap 10 file atau akhir batch
 		if totalProcessed%10 == 0 || totalProcessed == totalFiles {
-			progress := map[string]interface{}{
+			progress := map[string]any{
 				"batch_id":        batchID,
 				"status":          "Processing",
 				"total_files":     totalFiles,
@@ -122,7 +122,7 @@ func ProcessSingleIjazahBatch(job models.BatchJobPayload) {
 		}
 	}
 
-	config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]interface{}{
+	config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]any{
 		"status":          status,
 		"files_sukses":    suksesCount,
 		"files_gagal":     gagalCount,
@@ -130,7 +130,7 @@ func ProcessSingleIjazahBatch(job models.BatchJobPayload) {
 		"finish_time":     time.Now(),
 	})
 
-	publishBatchStatus(map[string]interface{}{
+	publishBatchStatus(map[string]any{
 		"batch_id":     batchID,
 		"status":       status,
 		"completed":    true,
@@ -142,7 +142,7 @@ func ProcessSingleIjazahBatch(job models.BatchJobPayload) {
 }
 
 // Redis pub/sub untuk notifikasi real-time
-func publishBatchStatus(statusMessage interface{}) {
+func publishBatchStatus(statusMessage any) {
 	jsonData, err := json.Marshal(statusMessage)
 	if err != nil {
 		return

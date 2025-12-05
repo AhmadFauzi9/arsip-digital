@@ -128,7 +128,7 @@ export default function BerkasSiswaClientPage({
     try {
       await new Promise((resolve) => setTimeout(resolve, 300));
 
-      const res = await makeAuthenticatedRequest("/api/berkas_siswa/list", {
+      const res = await makeAuthenticatedRequest(api(`/berkas_siswa/list`), {
         method: "GET",
       });
       const arr = Array.isArray(res) ? res : res?.data ?? [];
@@ -206,10 +206,10 @@ export default function BerkasSiswaClientPage({
     };
   };
 
-  const handleSoftDeleteFile = async (item, fileType) => {
-    const endpoint = `/api/berkas_siswa/delete/${item.id}/${fileType}`;
-    await makeAuthenticatedRequest(endpoint, { method: "DELETE" });
-  };
+  // const handleSoftDeleteFile = async (item, fileType) => {
+  //   const endpoint = `/api/berkas_siswa/delete/${item.id}/${fileType}`;
+  //   await makeAuthenticatedRequest(endpoint, { method: "DELETE" });
+  // };
 
   const renderRows = () => {
     if (loading)
@@ -230,18 +230,20 @@ export default function BerkasSiswaClientPage({
 
     return data.map((item, idx) => {
       const no = idx + 1;
+      const rowClass = no % 2 !== 0 ? "row-even" : "row-odd";
       const berkasIjazah = getBerkasIcon(item.berkas_ijazah);
       const berkasKK = getBerkasIcon(item.berkas_kk);
       const ketClassName = getKeteranganStyle(item.keterangan);
 
       return (
-        <tr key={item.ID || idx}>
+        <tr key={item.ID || idx} className={rowClass}>
           <td style={{ textAlign: "center" }}>{no}</td>
           <td style={{ textAlign: "center" }}>{item.induk || "-"}</td>
           <td style={{ textAlign: "center" }}>{item.nisn || "-"}</td>
           <td className="keterangan">
             {item.nama_siswa || item.NamaSiswa || "-"}
           </td>
+          {/* IJAZAH PAGE 1 (DEPAN IJAZAH / BIODATA IJAZAH) */}
           <td className="berkas-cell">
             <div style={{ textAlign: "center" }}>
               <img
@@ -251,6 +253,20 @@ export default function BerkasSiswaClientPage({
               />
             </div>
           </td>
+          {/* IJAZAH PAGE 2 (BELAKANG IJAZAH / TRANSKIP NILAI) */}
+          {/* Saya ingin jika file ijazah ada 2 lembar, 1. halaman depan ijazah dan 2. halaman 
+          belakang ijazah / trasnkip maka status bagian Belakang ijazah centang hijau.
+           jika file ijazah hanya 1 lembar, berarti status belakang ijazah / trasnkip kosong */}
+          <td className="berkas-cell">
+            <div style={{ textAlign: "center" }}>
+              <img
+                className={berkasIjazah.className}
+                src={berkasIjazah.icon}
+                alt={berkasIjazah.alt}
+              />
+            </div>
+          </td>
+          {/* TOMBOL AKSI IJAZAH */}
           <td className="btn-action" style={{ whiteSpace: "nowrap" }}>
             <div style={{ textAlign: "center" }}>
               <button
@@ -273,6 +289,7 @@ export default function BerkasSiswaClientPage({
               </button>
             </div>
           </td>
+
           <td className="berkas-cell">
             <div style={{ textAlign: "center" }}>
               <img
@@ -412,13 +429,14 @@ export default function BerkasSiswaClientPage({
                     <th rowSpan={2}>Induk</th>
                     <th rowSpan={2}>NISN</th>
                     <th rowSpan={2}>Nama</th>
-                    <th colSpan={2}>Berkas Ijazah</th>
+                    <th colSpan={3}>Berkas Ijazah</th>
                     <th colSpan={2}>Berkas KK</th>
                     <th rowSpan={2}>Keterangan</th>
                     <th rowSpan={2}>Aksi</th>
                   </tr>
                   <tr>
-                    <th>Status</th>
+                    <th>Depan</th>
+                    <th>Belakang</th>
                     <th>Aksi</th>
                     <th>Status</th>
                     <th>Aksi</th>

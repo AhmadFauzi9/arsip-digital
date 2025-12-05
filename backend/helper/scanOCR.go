@@ -1,17 +1,18 @@
 // FILE: helper/scanOCR.go
+
 package helper
 
 import (
 	"arsip-digital/backend/config"
-	"bytes" // Import bytes untuk menangani output dari command
+	"arsip-digital/backend/models"
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"log"
 	"os"
-	"os/exec" // Import exec untuk menjalankan perintah sistem
+	"os/exec"
 	"path/filepath"
-	"regexp"
-	"strings" // Import strings untuk memanipulasi string hasil OCR
+	"strings"
 )
 
 func GetRootDir() string {
@@ -22,63 +23,67 @@ func GetRootDir() string {
 	return filepath.Dir(exePath)
 }
 
-// ScanOCR melakukan OCR pada file PDF menggunakan skrip Python eksternal
-func ScanOCR(filePath string) (string, error) {
-	// Pastikan file ada
+func ScanOCR(filePath string) (models.OCRResult, error) {
+	var result models.OCRResult
+
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {
-		return "", fmt.Errorf("file tidak ditemukan: %s", filePath)
+		return result, fmt.Errorf("file tidak ditemukan")
 	}
 
-	// Ambil path Python dan skrip OCR dari variabel lingkungan
-	pythonPath := config.GetEnv("OCR_PYTHON_PATH", "python") // Default ke 'python'
-	ocrScriptPath := config.GetEnv("OCR_SCRIPT_PATH", filepath.Join(GetRootDir(), "ocrScan.py"))
+	// Setup Path
+	pythonPath := config.GetEnv("OCR_PYTHON_PATH", "python3")
+	ocrScriptPath := config.GetEnv("OCR_SCRIPT_PATH", filepath.Join(GetRootDir(), "ocr_engine", "main_controller.py"))
 
-	log.Println("OCR Script Path:", ocrScriptPath)
-	log.Println("OCR Python Path:", pythonPath)
+	// Debug: Print path yang dipakai biar yakin
+	log.Printf("🚀 [DEBUG] Menjalankan Script Python di: %s", ocrScriptPath)
 
-	// Pastikan skrip OCR ada
-	if _, err := os.Stat(ocrScriptPath); os.IsNotExist(err) {
-		return "", fmt.Errorf("skrip OCR tidak ditemukan: %s", ocrScriptPath)
-	}
-
-	// Eksekusi skrip Python
 	cmd := exec.Command(pythonPath, ocrScriptPath, filePath)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
 
-	log.Println("Menjalankan perintah:", cmd.String())
+	// Buffer terpisah
+	var outBuffer bytes.Buffer
+	var errBuffer bytes.Buffer
+	cmd.Stdout = &outBuffer
+	cmd.Stderr = &errBuffer
 
 	err := cmd.Run()
-	if err != nil {
-		log.Printf("Error executing OCR script: %v\nStderr: %s\n", err, stderr.String())
-		return "", fmt.Errorf("gagal menjalankan skrip OCR: %w, stderr: %s", err, stderr.String())
+
+	rawOutput := outBuffer.String()
+	stderrOutput := errBuffer.String()
+
+	// [DEBUG] Tampilkan Log Python di Terminal Go
+	if stderrOutput != "" {
+		log.Printf("\n========== PYTHON DEBUG LOG ==========\n%s\n======================================", stderrOutput)
 	}
 
-	result := strings.TrimSpace(stdout.String())
+	if err != nil {
+		log.Printf("Python Error/Crash. Output: %s", rawOutput)
+		return result, fmt.Errorf("gagal eksekusi OCR engine")
+	}
+
+	// Filter JSON Valid (Hapus sampah MuPDF di awal/akhir)
+	idxStart := strings.Index(rawOutput, "{")
+	idxEnd := strings.LastIndex(rawOutput, "}")
+
+	if idxStart == -1 || idxEnd == -1 || idxStart > idxEnd {
+		return result, fmt.Errorf("JSON tidak ditemukan di output Python")
+	}
+
+	// Ambil string JSON bersih
+	jsonStr := rawOutput[idxStart : idxEnd+1]
+
+	// [DEBUG PENTING] Lihat apa yang sebenarnya dikirim Python!
+	log.Printf("📥 [GO RECEIVED JSON]: %s", jsonStr)
+
+	// Parsing ke Struct
+	err = json.Unmarshal([]byte(jsonStr), &result)
+	if err != nil {
+		log.Printf("❌ Gagal Unmarshal: %v", err)
+		return result, fmt.Errorf("gagal parsing JSON")
+	}
+
+	// Helper Fallback (Jika struct Go anda belum terupdate di binary)
+	// Kita bisa map manual jika unmarshal gagal mengisi field tertentu
+	// tapi raw map hasil unmarshal ke interface{} menunjukkan ada data.
+
 	return result, nil
-}
-
-// ParseOCRData mengubah hasil OCR string JSON menjadi map[string]string.
-func ParseOCRData(ocrJSON string) map[string]string {
-	var data map[string]string
-
-	err := json.Unmarshal([]byte(ocrJSON), &data)
-	if err != nil {
-		log.Printf("[WARNING] Gagal parse JSON hasil OCR: %v", err)
-		return map[string]string{} // Kembalikan map kosong jika gagal
-	}
-
-	return data
-}
-
-// Ekstrak NISN manual dari teks OCR jika field "nisn" kosong
-func ExtractNISNFromText(text string) string {
-	re := regexp.MustCompile(`\b\d{10}\b`)
-	matches := re.FindAllString(text, -1)
-	if len(matches) > 0 {
-		nisn := matches[0]
-		return NormalizeNISN(nisn)
-	}
-	return ""
 }

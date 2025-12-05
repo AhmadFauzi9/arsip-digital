@@ -1,11 +1,9 @@
-// backend/controllers/arsip_skls/uploadSKLSatuanController.go
 package arsip_skls
 
 import (
 	"arsip-digital/backend/config"
 	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -96,23 +94,18 @@ func UploadSKL(c *gin.Context) {
 		return
 	}
 
-	// --- 4. PROSES OCR (SEBELUM VALIDASI DATA) ---
-	ocrJSONString, err := helper.ScanOCR(tempFilePath)
+	// --- 4. PROSES OCR (NEW ENGINE) ---
+	// Menggunakan helper.ScanOCR yang mengembalikan struct models.OCRResult
+	ocrResult, err := helper.ScanOCR(tempFilePath)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memproses OCR: " + err.Error()})
 		return
 	}
 
-	var ocrData map[string]string
-	if err := json.Unmarshal([]byte(ocrJSONString), &ocrData); err != nil {
-		log.Println("Error parsing OCR JSON:", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Format hasil OCR tidak valid"})
-		return
-	}
-
 	// --- 5. Filter Jenis Dokumen (Anti-Ijazah) ---
-	jenisDokumen := ocrData["jenis_dokumen"]
-	if jenisDokumen == "IJAZAH" {
+	// Jika engine mendeteksi IJAZAH, tolak file ini.
+	// Jika engine mendeteksi SKL atau SKL_MTS, proses lanjut.
+	if ocrResult.JenjangPendidikan == "IJAZAH" {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": "File terdeteksi sebagai IJAZAH. Silakan upload di menu Arsip Ijazah.",
 		})
@@ -129,62 +122,64 @@ func UploadSKL(c *gin.Context) {
 
 	// Nama
 	if finalNama == "" || len(finalNama) < 3 {
-		if val, ok := ocrData["nama"]; ok && val != "" {
-			finalNama = val
+		if ocrResult.NamaSiswa != "" {
+			finalNama = ocrResult.NamaSiswa
 		}
 	}
 
 	// NISN (Fallback ke OCR)
 	if finalNISN == "" {
-		if val, ok := ocrData["nisn"]; ok && val != "" {
-			finalNISN = val
-		}
-	}
-	// Fallback Extra (Raw Text Search via helper jika ada)
-	if finalNISN == "" {
-		extractedNISN := helper.ExtractNISNFromText(ocrJSONString)
-		if extractedNISN != "" {
-			finalNISN = extractedNISN
+		if ocrResult.NISN != "" {
+			finalNISN = ocrResult.NISN
 		}
 	}
 
 	// Tempat Lahir
 	if finalTempatLahir == "" {
-		if val, ok := ocrData["tempat_lahir"]; ok && val != "" {
-			finalTempatLahir = val
+		if ocrResult.TempatLahir != "" {
+			finalTempatLahir = ocrResult.TempatLahir
 		}
 	}
 
 	// Tanggal Lahir
 	if finalTanggalLahir.IsZero() {
-		if val, ok := ocrData["tanggal_lahir"]; ok && val != "" {
-			parsedOCRDate, err := helper.ParseTanggalLahir(val)
+		if ocrResult.TanggalLahir != "" {
+			// Helper ParseTanggalLahir menangani format standar
+			parsedOCRDate, err := helper.ParseTanggalLahir(ocrResult.TanggalLahir)
 			if err == nil {
 				finalTanggalLahir = parsedOCRDate
 			}
 		}
 	}
 
-	// Kelas
-	if finalKelas == "" {
-		if val, ok := ocrData["kelas"]; ok && val != "" {
-			finalKelas = val
-		}
+	// Kelas (Mapping dari OCR jika ada)
+	// (Pastikan field 'Kelas' ditambahkan ke models.OCRResult, atau parsing manual jika perlu)
+	// Asumsi struct OCRResult sudah diupdate
+	if finalKelas == "" && ocrResult.Kelas != "" {
+		finalKelas = ocrResult.Kelas
 	}
 
 	// Tahun Lulus
 	masterTahunRegex := regexp.MustCompile(`^\d{4}-\d{4}$`)
 	if finalTahunLulus == "" {
-		if val, ok := ocrData["tahun_lulus"]; ok && val != "" {
-			ocrTahunLulus := strings.ReplaceAll(val, "/", "-")
+		if ocrResult.TahunLulus != "" {
+			// Format OCR biasanya YYYY/YYYY atau YYYY
+			ocrTahunLulus := strings.ReplaceAll(ocrResult.TahunLulus, "/", "-")
 			if masterTahunRegex.MatchString(ocrTahunLulus) {
-				// Cek selisih tahun (Opsional tapi bagus)
 				var a, b int
 				if n, err := fmt.Sscanf(ocrTahunLulus, "%4d-%4d", &a, &b); err == nil && n == 2 && b == a+1 {
 					finalTahunLulus = ocrTahunLulus
 				}
 			}
 		}
+	}
+
+	// Keterangan Lulus (Fitur baru dari SKL OCR Engine)
+	if keterangan == "" && ocrResult.Keterangan != "" {
+		keterangan = helper.NormalizeKeterangan(ocrResult.Keterangan)
+	}
+	if keterangan == "" {
+		keterangan = "-"
 	}
 
 	// --- 7. VALIDASI AKHIR (STRICT CHECK) ---
@@ -246,10 +241,6 @@ func UploadSKL(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal upload file: " + err.Error()})
 		return
-	}
-
-	if keterangan == "" {
-		keterangan = "-"
 	}
 
 	// 9. Simpan Database

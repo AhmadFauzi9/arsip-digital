@@ -1,12 +1,9 @@
-// backend/controllers/updateBatchIjazahController.go
-// backend/controllers/updateBatchIjazahController.go
 package arsip_ijazahs
 
 import (
 	"arsip-digital/backend/config"
 	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
@@ -17,7 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// BatchUpdateIjazahItem dan Request
+// === Structs Definition ===
 type BatchUpdateIjazahItem struct {
 	ID           uint   `json:"id"`
 	NamaSiswa    string `json:"nama_siswa"`
@@ -30,7 +27,7 @@ type BatchUpdateIjazahItem struct {
 	NoKeputusan  string `json:"no_keputusan"`
 	Keterangan   string `json:"keterangan"`
 	StorageType  string `json:"storage_type"`
-	FilePath     string `json:"file_path"` // optional: server path to file to upload
+	FilePath     string `json:"file_path"` // Path file di server (hasil upload temp)
 }
 
 type BatchUpdateIjazahRequest struct {
@@ -50,32 +47,50 @@ type BatchFailedItem struct {
 	Reason string `json:"reason"`
 }
 
-// Helper untuk mengambil nilai string dari pointer dengan aman
-func getStringFromPtr(ptr *string) string {
+// Helper lokal untuk mengambil string dari pointer
+// (Pastikan tidak bentrok jika sudah ada di file lain dalam package yg sama,
+// atau biarkan karena Go mengizinkan private function yg sama di file berbeda asal tidak exported,
+// tapi amannya kita namakan unik atau gunakan yang sudah ada)
+func getStringFromPtrBatch(ptr *string) string {
 	if ptr == nil {
 		return "-"
 	}
 	return *ptr
 }
 
-// EditBatchIjazahByAdmin - batch update berdasarkan pola EditIjazahByAdmin
+// === Controller Batch Update ===
 func UpdateBatchIjazah(c *gin.Context) {
+	// 1. Validasi Role
 	role := c.GetString("role")
 	if role != "admin" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Hanya admin yang dapat mengedit data ijazah"})
 		return
 	}
 
+	// 2. Binding JSON Request
 	var req BatchUpdateIjazahRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Request batch tidak valid", "details": err.Error()})
 		return
 	}
 
-	userID := c.GetInt("user_id")
+	// Get User ID
+	userID := 0
+	if id, exists := c.Get("user_id"); exists {
+		switch v := id.(type) {
+		case float64:
+			userID = int(v)
+		case int:
+			userID = int(v)
+		case uint:
+			userID = int(v)
+		}
+	}
+
 	successCount := 0
 	failedItems := []BatchFailedItem{}
 
+	// 3. Iterasi Item Batch
 	for _, it := range req.Items {
 		var existing models.ArsipIjazah
 		if err := config.DB.Where("id = ?", it.ID).First(&existing).Error; err != nil {
@@ -83,7 +98,7 @@ func UpdateBatchIjazah(c *gin.Context) {
 			continue
 		}
 
-		// Ambil dan bersihkan input
+		// Sanitasi Input
 		newNisn := strings.TrimSpace(it.NISN)
 		nama := strings.TrimSpace(it.NamaSiswa)
 		tempat := strings.TrimSpace(it.TempatLahir)
@@ -95,109 +110,93 @@ func UpdateBatchIjazah(c *gin.Context) {
 		noKeputusan := strings.TrimSpace(it.NoKeputusan)
 		storageType := strings.ToUpper(strings.TrimSpace(it.StorageType))
 
-		// Map untuk melacak field yang berubah
+		// Map Updates & Log
 		updates := make(map[string]any)
+		log := models.LogPerubahanIjazah{UpdatedBy: uint(userID)}
 
-		// Map untuk menampung data log (Sebelum/Sesudah)
-		log := models.LogPerubahanIjazah{
-			UpdatedBy: uint(userID),
-		}
-
+		// --- 1. Validasi Tanggal Lahir ---
 		var parsedTanggal time.Time
-		tanggalUpdated := false // Flag untuk TanggalLahir
-
-		// 1. Pengecekan Tanggal Lahir
+		tanggalUpdated := false
 		if tanggal != "" {
 			if pt, err := time.Parse("02-01-2006", tanggal); err == nil {
-				// Cek apakah tanggal berubah (hanya bandingkan tanggal, abaikan waktu)
 				if pt.Format("2006-01-02") != existing.TanggalLahir.Format("2006-01-02") {
 					parsedTanggal = pt
 					updates["tanggal_lahir"] = parsedTanggal
 					tanggalUpdated = true
 				}
 			} else {
-				parsedTanggal = existing.TanggalLahir // Jika format input salah, gunakan yang existing
+				// Gunakan existing jika format salah (opsional: atau throw error)
+				parsedTanggal = existing.TanggalLahir
 			}
 		} else {
-			parsedTanggal = existing.TanggalLahir // Jika input kosong, gunakan yang existing
+			parsedTanggal = existing.TanggalLahir
 		}
 
-		// Inisialisasi log 'Sebelum'
 		log.TanggalSebelum = existing.TanggalLahir
 		log.TanggalSesudah = parsedTanggal
+		if !tanggalUpdated {
+			log.TanggalSesudah = existing.TanggalLahir
+		}
 
-		// 2. Pengecekan Field String (Metadata)
+		// --- 2. Validasi Field String Metadata ---
 		upperNama := strings.ToUpper(nama)
 		upperKelas := strings.ToUpper(kelas)
 
 		if newNisn != existing.NISN {
 			updates["nisn"] = newNisn
-			log.NISNSebelum = existing.NISN
-			log.NISNSesudah = newNisn
+			log.NISNSebelum, log.NISNSesudah = existing.NISN, newNisn
 		}
 		if upperNama != existing.NamaSiswa {
 			updates["nama_siswa"] = upperNama
-			log.NamaSebelum = existing.NamaSiswa
-			log.NamaSesudah = upperNama
+			log.NamaSebelum, log.NamaSesudah = existing.NamaSiswa, upperNama
 		}
 		if tempat != existing.TempatLahir {
 			updates["tempat_lahir"] = tempat
-			log.TempatSebelum = existing.TempatLahir
-			log.TempatSesudah = tempat
+			log.TempatSebelum, log.TempatSesudah = existing.TempatLahir, tempat
 		}
 		if upperKelas != existing.Kelas {
 			updates["kelas"] = upperKelas
-			log.KelasSebelum = existing.Kelas
-			log.KelasSesudah = upperKelas
+			log.KelasSebelum, log.KelasSesudah = existing.Kelas, upperKelas
 		}
 		if tahun != existing.TahunLulus {
 			updates["tahun_lulus"] = tahun
-			log.TahunSebelum = existing.TahunLulus
-			log.TahunSesudah = tahun
+			log.TahunSebelum, log.TahunSesudah = existing.TahunLulus, tahun
 		}
 		if keterangan != existing.Keterangan {
 			updates["keterangan"] = keterangan
-			log.KeteranganSebelum = existing.Keterangan
-			log.KeteranganSesudah = keterangan
+			log.KeteranganSebelum, log.KeteranganSesudah = existing.Keterangan, keterangan
 		}
 
-		// --- PERBAIKAN LOGIKA NO IJAZAH (Input String vs DB Pointer) ---
+		// --- 3. Logika No Ijazah (Pointer) ---
 		var noIjazahPtr *string
 		if noIjazahInput != "" && noIjazahInput != "-" {
 			sanitized := helper.SanitizeUTF8(noIjazahInput)
 			noIjazahPtr = &sanitized
 		}
 
-		// Bandingkan pointer
 		isNoIjazahChanged := false
 		if existing.NoIjazah == nil && noIjazahPtr != nil {
 			isNoIjazahChanged = true
-		} else if existing.NoIjazah != nil && noIjazahPtr == nil {
+		}
+		if existing.NoIjazah != nil && noIjazahPtr == nil {
 			isNoIjazahChanged = true
-		} else if existing.NoIjazah != nil && noIjazahPtr != nil && *existing.NoIjazah != *noIjazahPtr {
+		}
+		if existing.NoIjazah != nil && noIjazahPtr != nil && *existing.NoIjazah != *noIjazahPtr {
 			isNoIjazahChanged = true
 		}
 
 		if isNoIjazahChanged {
 			updates["no_ijazah"] = noIjazahPtr
-			// Logging (dereference pointer ke string agar bisa disimpan di log)
-			log.NoIjazahSebelum = getStringFromPtr(existing.NoIjazah)
-			log.NoIjazahSesudah = getStringFromPtr(noIjazahPtr)
+			log.NoIjazahSebelum = getStringFromPtrBatch(existing.NoIjazah)
+			log.NoIjazahSesudah = getStringFromPtrBatch(noIjazahPtr)
 		}
-		// -------------------------------------------------------------
 
 		if noKeputusan != existing.NoKeputusan {
 			updates["no_keputusan"] = noKeputusan
-			log.NoKeputusanSebelum = existing.NoKeputusan
-			log.NoKeputusanSesudah = noKeputusan
+			log.NoKeputusanSebelum, log.NoKeputusanSesudah = existing.NoKeputusan, noKeputusan
 		}
 
-		// Inisialisasi log 'Sebelum' untuk field yang tidak perlu di-log jika tidak berubah
-		if !tanggalUpdated {
-			log.TanggalSesudah = existing.TanggalLahir
-		}
-
-		// Tentukan storage type (hanya jika ada perubahan file)
+		// Set Storage Type (hanya jika ada file update, default ke existing)
 		if storageType == "" {
 			storageType = strings.ToUpper(strings.TrimSpace(existing.StorageType))
 		}
@@ -214,54 +213,51 @@ func UpdateBatchIjazah(c *gin.Context) {
 		if it.FilePath != "" {
 			isFileUpdated = true
 
-			// 1. Lakukan OCR untuk Validasi
-			ocrOutput, err := helper.ScanOCR(it.FilePath)
+			// 1. Lakukan OCR (Menggunakan Struct Baru)
+			ocrResult, err := helper.ScanOCR(it.FilePath)
 			if err != nil {
 				fmt.Printf("[WARNING] OCR untuk ID %d Gagal: %v\n", it.ID, err)
+				// Jika OCR error teknis (misal script not found), bisa pilih lanjut atau fail.
+				// Di sini kita lanjut tapi tanpa validasi konten mendalam.
 			} else {
-				var ocrData map[string]string
-				if jsonErr := json.Unmarshal([]byte(ocrOutput), &ocrData); jsonErr == nil {
-					ocrNisn := strings.TrimSpace(ocrData["nisn"])
-					ocrNoIjazah := strings.TrimSpace(ocrData["no_ijazah"])
+				// Akses Field Struct
+				ocrNisn := strings.TrimSpace(ocrResult.NISN)
+				ocrNoIjazah := strings.TrimSpace(ocrResult.NomorIjazah)
 
-					// ❌ Pengecekan Kritis 1: NISN File vs NISN Input
-					if ocrNisn != "" && ocrNisn != newNisn {
-						pesanError := fmt.Sprintf(`NISN (%s) dari file ijazah tidak cocok dengan NISN "%s".`,
-							ocrNisn,
-							existing.NamaSiswa)
+				// ❌ Pengecekan Kritis 1: NISN File vs NISN Input/Data
+				if ocrNisn != "" && ocrNisn != newNisn {
+					pesanError := fmt.Sprintf(`NISN (%s) dari file ijazah tidak cocok dengan NISN "%s".`, ocrNisn, existing.NamaSiswa)
+					failedItems = append(failedItems, BatchFailedItem{ID: it.ID, NISN: newNisn, Reason: pesanError})
+					continue
+				}
 
-						failedItems = append(failedItems, BatchFailedItem{
-							ID:     it.ID,
-							NISN:   newNisn,
-							Reason: pesanError,
-						})
-						continue
-					}
+				// ❌ Pengecekan Kritis 2: No. Ijazah File vs No. Ijazah Input
+				// Cek hanya jika input ada
+				if noIjazahInput != "" && noIjazahInput != "-" && ocrNoIjazah != "" && ocrNoIjazah != noIjazahInput {
+					failedItems = append(failedItems, BatchFailedItem{
+						ID: it.ID, NISN: newNisn,
+						Reason: fmt.Sprintf("No Ijazah file (%s) != input (%s)", ocrNoIjazah, noIjazahInput),
+					})
+					continue
+				}
 
-					// ❌ Pengecekan Kritis 2: No. Ijazah File vs No. Ijazah Input
-					// Hanya cek jika input tidak kosong
-					if noIjazahInput != "" && noIjazahInput != "-" && ocrNoIjazah != "" && ocrNoIjazah != noIjazahInput {
-						failedItems = append(failedItems, BatchFailedItem{
-							ID:     it.ID,
-							NISN:   newNisn,
-							Reason: fmt.Sprintf("Nomor Ijazah dari file (%s) tidak cocok dengan Nomor Ijazah yang di-input (%s).", ocrNoIjazah, noIjazahInput),
-						})
-						continue
-					}
+				// ❌ Pengecekan Kritis 3: Jenis Dokumen
+				if ocrResult.JenjangPendidikan == "SKL" {
+					failedItems = append(failedItems, BatchFailedItem{ID: it.ID, NISN: newNisn, Reason: "File terdeteksi sebagai SKL, bukan Ijazah."})
+					continue
 				}
 			}
 
-			// 2. Jika Validasi OCR Lolos (atau diabaikan/OCR gagal), Lanjutkan Proses Upload
+			// 2. Jika Validasi Lolos, Lanjutkan Upload
 			f, err := os.Open(it.FilePath)
 			if err == nil {
 				func() {
 					defer f.Close()
-					// Arsipkan file lama sebelum diupload
+					// Arsipkan file lama
 					if existing.DriveFileID != "" {
-						archiveName := fmt.Sprintf("%s+archive+%s.pdf",
-							strings.TrimSuffix(existing.NamaFile, filepath.Ext(existing.NamaFile)),
-							time.Now().Format("20060102-150405"))
+						archiveName := fmt.Sprintf("%s+archive+%s.pdf", strings.TrimSuffix(existing.NamaFile, filepath.Ext(existing.NamaFile)), time.Now().Format("20060102-150405"))
 						_ = helper.RenameFile(storageType, existing.DriveFileID, archiveName)
+						// Optional move
 						if arsipFolder := config.GetEnv("FOLDER_ARSIP_ID", ""); arsipFolder != "" {
 							_ = helper.MoveFile(storageType, existing.DriveFileID, arsipFolder)
 						}
@@ -273,38 +269,38 @@ func UpdateBatchIjazah(c *gin.Context) {
 					up, err := helper.UploadFile(storageType, f, newFilename, "")
 
 					if err == nil {
-						// Tandai field file yang berubah
 						updates["link_drive"] = up.Link
 						updates["drive_file_id"] = up.FileID
 						updates["storage_type"] = storageType
 						updates["nama_file"] = newFilename
 					} else {
 						fmt.Printf("[ERROR] Gagal upload file untuk ID %d: %v\n", it.ID, err)
-						failedItems = append(failedItems, BatchFailedItem{ID: it.ID, NISN: newNisn, Reason: fmt.Sprintf("Gagal upload ke %s", storageType)})
-						return // Keluar dari func anonim, melanjutkan ke item batch berikutnya
+						failedItems = append(failedItems, BatchFailedItem{ID: it.ID, NISN: newNisn, Reason: "Gagal upload cloud"})
+						return // return from inner func
 					}
 				}()
+				// Cek jika error terjadi di dalam func anonim (failedItems bertambah)
+				if len(failedItems) > 0 && failedItems[len(failedItems)-1].ID == it.ID {
+					continue
+				}
 			} else {
-				failedItems = append(failedItems, BatchFailedItem{ID: it.ID, NISN: newNisn, Reason: fmt.Sprintf("Gagal membuka file path: %v", err)})
+				failedItems = append(failedItems, BatchFailedItem{ID: it.ID, NISN: newNisn, Reason: "Gagal buka file fisik"})
 				continue
 			}
 		}
-		// === [AKHIR LOGIKA UPLOAD] ===
 
-		// Pengecekan Akhir: Apakah ada perubahan metadata atau file yang diupload?
+		// Pengecekan Akhir: Apakah ada perubahan?
 		if len(updates) == 0 && !isFileUpdated {
-			// Tidak ada perubahan yang terdeteksi, lewati update DB.
 			successCount++
 			continue
 		}
 
-		// 1. Simpan Log Perubahan
-		// Log dibuat terlepas dari keberhasilan update metadata/file, asalkan ada perubahan
+		// 1. Simpan Log
 		_ = config.DB.Create(&log)
 
-		// 2. Simpan Perubahan (Hanya field yang ada di map 'updates')
+		// 2. Simpan Perubahan ke DB
 		if err := config.DB.Model(&existing).Updates(updates).Error; err != nil {
-			failedItems = append(failedItems, BatchFailedItem{ID: it.ID, NISN: newNisn, Reason: fmt.Sprintf("Gagal menyimpan ke DB: %v", err)})
+			failedItems = append(failedItems, BatchFailedItem{ID: it.ID, NISN: newNisn, Reason: "Gagal update DB"})
 			continue
 		}
 
@@ -312,7 +308,7 @@ func UpdateBatchIjazah(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, BatchUpdateIjazahResponse{
-		Message:      "Update selesai. Cek detail kegagalan jika ada.",
+		Message:      "Update batch selesai.",
 		TotalItems:   len(req.Items),
 		SuccessCount: successCount,
 		FailedItems:  failedItems,

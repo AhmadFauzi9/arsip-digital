@@ -1,11 +1,9 @@
-// backend/controllers/updateSKLController.go
 package arsip_skls
 
 import (
 	"arsip-digital/backend/config"
 	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
@@ -40,6 +38,7 @@ type UpdateSKLResponse struct {
 }
 
 func UpdateSKL(c *gin.Context) {
+	// 1. Validasi Role
 	role := c.GetString("role")
 	if role != "admin" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Hanya admin yang dapat mengedit data SKL"})
@@ -55,6 +54,7 @@ func UpdateSKL(c *gin.Context) {
 
 	userID := c.GetFloat64("user_id")
 
+	// 2. Binding Input
 	var input UpdateSKLRequest
 	fileHeader, fileErr := c.FormFile("file")
 	if fileErr != nil {
@@ -64,7 +64,6 @@ func UpdateSKL(c *gin.Context) {
 		}
 	}
 
-	// ✅ Support multipart / JSON
 	if fileHeader != nil || strings.Contains(c.Request.Header.Get("Content-Type"), "multipart/form-data") {
 		input.NISN = c.PostForm("nisn")
 		input.NamaSiswa = c.PostForm("nama_siswa")
@@ -82,7 +81,7 @@ func UpdateSKL(c *gin.Context) {
 		}
 	}
 
-	// === Sanitasi & normalisasi data ===
+	// 3. Sanitasi
 	newNisn := strings.TrimSpace(input.NISN)
 	nama := helper.SanitizeUTF8(strings.TrimSpace(input.NamaSiswa))
 	tempat := helper.SanitizeUTF8(strings.TrimSpace(input.TempatLahir))
@@ -90,9 +89,7 @@ func UpdateSKL(c *gin.Context) {
 	kelas := helper.SanitizeUTF8(strings.TrimSpace(input.Kelas))
 	tahun := helper.NormalizeTahunLulus(strings.TrimSpace(input.TahunLulus))
 	keterangan := helper.NormalizeKeterangan(helper.SanitizeUTF8(input.Keterangan))
-	confirmNisnChange := input.ConfirmNisnChange
 
-	// === Resolve storage type ===
 	storageType := strings.ToUpper(strings.TrimSpace(input.StorageType))
 	if storageType == "" {
 		storageType = strings.ToUpper(strings.TrimSpace(existing.StorageType))
@@ -104,25 +101,13 @@ func UpdateSKL(c *gin.Context) {
 		storageType = strings.ToUpper(config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX"))
 	}
 
-	// === Validasi (Tetap) ===
+	// 4. Validasi Dasar
 	if newNisn == "" || len(newNisn) > 10 || !regexp.MustCompile(`^\d{10}$`).MatchString(newNisn) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "NISN harus 10 digit angka dan tidak boleh kosong"})
 		return
 	}
 	if nama == "" || len(nama) > 50 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Nama siswa tidak valid"})
-		return
-	}
-	if tempat == "" || len(tempat) > 50 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Tempat lahir tidak valid"})
-		return
-	}
-	if kelas == "" || len(kelas) > 20 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Kelas tidak boleh kosong"})
-		return
-	}
-	if keterangan != "" && len(keterangan) > 255 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Keterangan terlalu panjang"})
 		return
 	}
 
@@ -138,16 +123,10 @@ func UpdateSKL(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Format tahun angkatan tidak valid (harus YYYY-YYYY)"})
 		return
 	}
-	tMulai, e1 := strconv.Atoi(tahunParts[0])
-	tSelesai, e2 := strconv.Atoi(tahunParts[1])
-	if e1 != nil || e2 != nil || tMulai < 1900 || tSelesai > time.Now().Year()+5 || tMulai >= tSelesai {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Rentang tahun angkatan tidak valid"})
-		return
-	}
 
-	// === Konfirmasi perubahan NISN (Tetap) ===
+	// 5. Cek Perubahan NISN
 	nisnChanged := newNisn != existing.NISN
-	if nisnChanged && !confirmNisnChange {
+	if nisnChanged && !input.ConfirmNisnChange {
 		c.JSON(http.StatusOK, UpdateSKLResponse{
 			Message:            fmt.Sprintf("NISN akan diubah dari %s menjadi %s. Lanjutkan?", existing.NISN, newNisn),
 			RequireNisnConfirm: true,
@@ -165,16 +144,13 @@ func UpdateSKL(c *gin.Context) {
 		}
 	}
 
-	// ⭐️ Inisialisasi map untuk update
+	// 6. Siapkan Updates Map
 	updates := make(map[string]any)
-
-	// === Deteksi dan Siapkan Perubahan Metadata ===
 	upperNama := strings.ToUpper(nama)
 	upperKelas := strings.ToUpper(kelas)
 	capitalizedTempat := helper.CapitalizeWords(tempat)
 	capitalizedKeterangan := helper.CapitalizeWords(keterangan)
 
-	// Perbandingan field
 	if upperNama != existing.NamaSiswa {
 		updates["nama_siswa"] = upperNama
 	}
@@ -184,12 +160,13 @@ func UpdateSKL(c *gin.Context) {
 	if capitalizedTempat != existing.TempatLahir {
 		updates["tempat_lahir"] = capitalizedTempat
 	}
-	// Bandingkan tanggal (hanya bagian tanggal)
+	// Bandingkan tanggal
 	tanggalLahirExistingFormat := existing.TanggalLahir.Format("2006-01-02")
 	parsedTanggalFormat := parsedTanggal.Format("2006-01-02")
 	if parsedTanggalFormat != tanggalLahirExistingFormat {
 		updates["tanggal_lahir"] = parsedTanggal
 	}
+
 	if upperKelas != existing.Kelas {
 		updates["kelas"] = upperKelas
 	}
@@ -199,21 +176,20 @@ func UpdateSKL(c *gin.Context) {
 	if capitalizedKeterangan != existing.Keterangan {
 		updates["keterangan"] = capitalizedKeterangan
 	}
-	// Tambahkan UpdatedBy jika ada perubahan metadata
+
 	if len(updates) > 0 {
 		updates["uploaded_by"] = uint(userID)
 	}
 
 	isChanged := len(updates) > 0
 
-	// === Upload file baru (modular & sinkronisasi data file) ===
+	// 7. Upload File Baru (MODIFIED - OCR INTEGRATION)
 	if fileHeader != nil {
-
-		// ... (Validasi & Max Size) ...
 		if !strings.HasSuffix(strings.ToLower(fileHeader.Filename), ".pdf") {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Hanya file PDF yang diizinkan"})
 			return
 		}
+
 		maxSizeMB, _ := strconv.Atoi(config.GetEnv("MAX_UPLOAD_SIZE_MB_FILE_SKL", "2"))
 		if fileHeader.Size > int64(maxSizeMB)*1024*1024 {
 			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Ukuran file melebihi %dMB", maxSizeMB)})
@@ -237,67 +213,65 @@ func UpdateSKL(c *gin.Context) {
 			return
 		}
 
-		// --- BAGIAN PERBAIKAN: VALIDASI DENGAN OCR & PENGGUNAAN DATA ---
-		ocrOutput, err := helper.ScanOCR(localPath)
+		// --- VALIDASI OCR (NEW STRUCT) ---
+		ocrResult, err := helper.ScanOCR(localPath)
 		if err != nil {
 			fmt.Printf("[WARNING] OCR Gagal: %v\n", err)
 		} else {
-			var ocrData map[string]string
-			if jsonErr := json.Unmarshal([]byte(ocrOutput), &ocrData); jsonErr == nil {
-				ocrNisn := strings.TrimSpace(ocrData["nisn"])
+			// Menggunakan field dari Struct models.OCRResult
+			ocrNisn := strings.TrimSpace(ocrResult.NISN)
 
-				// ❌ Pengecekan Kritis: NISN File vs NISN Input
-				if ocrNisn != "" && ocrNisn != newNisn {
-					// PENTING: Batalkan seluruh proses update
-					c.JSON(http.StatusConflict, UpdateSKLResponse{
-						Error:   fmt.Sprintf("NISN (%s) dari file SKL tidak cocok dengan NISN (%s).", ocrNisn, nama),
-						Message: "Validasi file gagal.",
-					})
-					return
+			// ❌ Pengecekan Kritis: NISN File vs NISN Input
+			if ocrNisn != "" && ocrNisn != newNisn {
+				c.JSON(http.StatusConflict, UpdateSKLResponse{
+					Error:   fmt.Sprintf("NISN (%s) dari file SKL tidak cocok dengan NISN (%s).", ocrNisn, newNisn),
+					Message: "Validasi file gagal.",
+				})
+				return
+			}
+
+			// ❌ Pengecekan Kritis: Jenis Dokumen
+			if ocrResult.JenjangPendidikan == "IJAZAH" {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "File yang diupload terdeteksi sebagai IJAZAH. Harap upload di menu Ijazah."})
+				return
+			}
+
+			// --- Sinkronisasi Data Metadata dari OCR (Opsional) ---
+			// Jika user mengosongkan input text, coba isi pakai data OCR yang valid
+
+			// Tempat Lahir
+			if ocrResult.TempatLahir != "" {
+				ocrTempat := helper.CapitalizeWords(ocrResult.TempatLahir)
+				// Jika input form kosong atau sama dengan existing, tapi ocr beda, update
+				if (tempat == "" || capitalizedTempat == existing.TempatLahir) && ocrTempat != existing.TempatLahir {
+					updates["tempat_lahir"] = ocrTempat
+					isMetadataChanged := true // Flag helper logic
+					_ = isMetadataChanged
 				}
+			}
 
-				// --- Perbaikan Logika OCR: Hanya Timpa jika input user kosong atau berbeda ---
-				// Tempat Lahir
-				if ocrData["tempat_lahir"] != "" {
-					ocrTempat := helper.CapitalizeWords(ocrData["tempat_lahir"])
-					if capitalizedTempat == "" || capitalizedTempat != ocrTempat {
-						updates["tempat_lahir"] = ocrTempat
-					}
-				}
-
-				// Tanggal Lahir
-				if ocrData["tanggal_lahir"] != "" {
-					if parsed, perr := helper.ParseTanggalLahir(ocrData["tanggal_lahir"]); perr == nil {
-						ocrTanggalFormat := parsed.Format("2006-01-02")
-						// Hanya timpa jika input tanggal kosong ATAU hasil OCR berbeda dari input yang sudah dinormalisasi
-						if tanggal == "" || parsedTanggalFormat != ocrTanggalFormat {
-							updates["tanggal_lahir"] = parsed
-						}
-					}
-				}
-
-				// Kelas
-				if ocrData["kelas"] != "" {
-					ocrKelas := strings.ToUpper(ocrData["kelas"])
-					if upperKelas == "" || upperKelas != ocrKelas {
-						updates["kelas"] = ocrKelas
-					}
-				}
-
-				// ❌ PENTING: Perbaikan Tahun Lulus. Prioritaskan Tahun dari Input/Existing.
-				// Hanya gunakan OCR jika tahun dari input kosong DAN hasil OCR valid.
-				// Jika 'tahun' sudah terisi ('2024-2025'), JANGAN timpa dengan hasil OCR
-				if ocrData["tahun_lulus"] != "" && tahun == "" {
-					ocrTahun := helper.NormalizeTahunLulus(ocrData["tahun_lulus"])
-					if ocrTahun != "" && ocrTahun != existing.TahunLulus {
-						updates["tahun_lulus"] = ocrTahun
+			// Tanggal Lahir (Jika OCR return tanggal valid)
+			if ocrResult.TanggalLahir != "" {
+				if parsedOCR, perr := helper.ParseTanggalLahir(ocrResult.TanggalLahir); perr == nil {
+					ocrFormat := parsedOCR.Format("2006-01-02")
+					// Update jika input tanggal user kosong dan hasil OCR beda dari existing
+					if tanggal == "" && ocrFormat != tanggalLahirExistingFormat {
+						updates["tanggal_lahir"] = parsedOCR
 					}
 				}
 			}
-		}
-		// --- AKHIR VALIDASI DENGAN OCR ---
 
-		// Arsipkan file lama (Pindah ke sini, setelah dipastikan file baru valid)
+			// Tahun Lulus
+			if ocrResult.TahunLulus != "" && (tahun == "" || tahun == existing.TahunLulus) {
+				ocrTahun := helper.NormalizeTahunLulus(ocrResult.TahunLulus)
+				if ocrTahun != "" && ocrTahun != existing.TahunLulus {
+					updates["tahun_lulus"] = ocrTahun
+				}
+			}
+		}
+		// --- AKHIR VALIDASI OCR ---
+
+		// Arsipkan file lama
 		if existing.DriveFileID != "" {
 			archiveName := fmt.Sprintf("%s+archive+%s.pdf",
 				strings.TrimSuffix(existing.NamaFile, filepath.Ext(existing.NamaFile)),
@@ -308,7 +282,7 @@ func UpdateSKL(c *gin.Context) {
 			}
 		}
 
-		// Lanjutkan upload setelah validasi OCR berhasil
+		// Lanjutkan upload
 		f, err := os.Open(localPath)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuka file untuk upload"})
@@ -322,29 +296,26 @@ func UpdateSKL(c *gin.Context) {
 			return
 		}
 
-		// Tambahkan metadata file ke map updates (sinkronisasi)
 		updates["nama_file"] = newFilename
 		updates["link_drive"] = up.Link
 		updates["drive_file_id"] = up.FileID
 		updates["storage_type"] = storageType
 
-		// Set isChanged karena file diupload
 		isChanged = true
 	}
 
-	// === Cek Akhir dan Simpan Perubahan ke DB (Dioptimalkan) ===
+	// 8. Final Save
 	if !isChanged {
 		c.JSON(http.StatusOK, UpdateSKLResponse{Message: "Tidak ada perubahan data"})
 		return
 	}
 
-	// Gunakan Updates() untuk hanya mengubah field yang ada di map
 	if err := config.DB.Model(&existing).Updates(updates).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan data SKL"})
 		return
 	}
 
-	// Ambil data terbaru setelah Updates() agar response sinkron
+	// Reload data
 	config.DB.Where("id = ?", id).First(&existing)
 
 	c.JSON(http.StatusOK, UpdateSKLResponse{

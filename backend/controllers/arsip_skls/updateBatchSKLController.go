@@ -1,11 +1,9 @@
-// backend/controllers/updateBatchSKLController.go
 package arsip_skls
 
 import (
 	"arsip-digital/backend/config"
 	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
@@ -17,7 +15,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// BatchUpdateSKLItem mendefinisikan struktur data untuk setiap item dalam batch update.
+// === Struct Definition (Sama Persis) ===
 type BatchUpdateSKLItem struct {
 	ID           uint   `json:"id"`
 	NamaSiswa    string `json:"nama_siswa"`
@@ -31,12 +29,10 @@ type BatchUpdateSKLItem struct {
 	FilePath     string `json:"file_path"` // path server opsional ke file PDF untuk diupload
 }
 
-// BatchUpdateSKLRequest adalah payload untuk permintaan batch update.
 type BatchUpdateSKLRequest struct {
 	Items []BatchUpdateSKLItem `json:"items"`
 }
 
-// BatchUpdateSKLResponse adalah respons setelah pemrosesan batch update.
 type BatchUpdateSKLResponse struct {
 	Message      string               `json:"message"`
 	TotalItems   int                  `json:"total_items"`
@@ -44,14 +40,13 @@ type BatchUpdateSKLResponse struct {
 	FailedItems  []BatchFailedSKLItem `json:"failed_items"`
 }
 
-// BatchFailedSKLItem mendefinisikan detail item yang gagal divalidasi.
 type BatchFailedSKLItem struct {
 	ID     uint   `json:"id"`
 	NISN   string `json:"nisn"`
 	Reason string `json:"reason"`
 }
 
-// UpdateBatchSKL menangani pembaruan data SKL secara batch (update DB dan upload file).
+// === Controller ===
 func UpdateBatchSKL(c *gin.Context) {
 	// 1. Validasi Role
 	role := c.GetString("role")
@@ -68,7 +63,6 @@ func UpdateBatchSKL(c *gin.Context) {
 	}
 
 	nisnRegex := regexp.MustCompile(`^\d{10}$`)
-
 	userID := c.GetFloat64("user_id")
 	successCount := 0
 	failedItems := []BatchFailedSKLItem{}
@@ -92,16 +86,14 @@ func UpdateBatchSKL(c *gin.Context) {
 		keterangan := helper.NormalizeKeterangan(helper.SanitizeUTF8(it.Keterangan))
 		storageType := strings.ToUpper(strings.TrimSpace(it.StorageType))
 
-		// Map untuk melacak field yang berubah
 		updates := make(map[string]any)
 		isMetadataChanged := false
 
-		// 3.3. Validasi & Penyiapan Data
-		// Menggunakan data input jika ada, jika tidak, gunakan data existing
+		// 3.3. Validasi & Penyiapan Data (Logic Mapping)
 		finalNisn := existing.NISN
 		if newNisn != "" {
 			if len(newNisn) > 10 || !nisnRegex.MatchString(newNisn) {
-				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: it.NISN, Reason: "NISN tidak valid (harus 10 digit angka)"})
+				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: it.NISN, Reason: "NISN tidak valid (harus 10 digit)"})
 				continue
 			}
 			finalNisn = newNisn
@@ -110,8 +102,6 @@ func UpdateBatchSKL(c *gin.Context) {
 		finalNama := existing.NamaSiswa
 		if nama != "" {
 			finalNama = strings.ToUpper(nama)
-		} else {
-			finalNama = existing.NamaSiswa
 		}
 
 		finalTempat := existing.TempatLahir
@@ -134,22 +124,21 @@ func UpdateBatchSKL(c *gin.Context) {
 			finalKeterangan = helper.CapitalizeWords(keterangan)
 		}
 
-		// Validasi Tahun
 		if finalTahun == "" {
-			failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "Tahun Lulus tidak boleh kosong"})
+			failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "Tahun Lulus kosong"})
 			continue
 		}
 
-		// Pengecekan Duplikasi NISN (jika NISN berubah)
+		// Cek Duplikasi NISN
 		if finalNisn != existing.NISN {
 			var temp models.SKL
 			if err := config.DB.Where("nisn = ? AND id != ?", finalNisn, existing.ID).First(&temp).Error; err == nil {
-				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "NISN baru sudah digunakan oleh SKL lain"})
+				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "NISN baru sudah digunakan"})
 				continue
 			}
 		}
 
-		// Tanggal Lahir
+		// Tanggal Lahir Logic
 		parsedTanggal := existing.TanggalLahir
 		tanggalLahirExistingFormat := existing.TanggalLahir.Format("2006-01-02")
 		tanggalUpdated := false
@@ -163,42 +152,36 @@ func UpdateBatchSKL(c *gin.Context) {
 					tanggalUpdated = true
 				}
 			} else {
-				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: fmt.Sprintf("Format tanggal lahir tidak valid: %v", err)})
+				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "Format tanggal salah"})
 				continue
 			}
 		}
 
-		// 3.4. Deteksi dan Siapkan Perubahan Metadata
+		// 3.4. Deteksi Perubahan Metadata
 		if finalNisn != existing.NISN {
-			updates["nisn"] = finalNisn
-			isMetadataChanged = true
+			updates["nisn"], isMetadataChanged = finalNisn, true
 		}
 		if finalNama != existing.NamaSiswa {
-			updates["nama_siswa"] = finalNama
-			isMetadataChanged = true
+			updates["nama_siswa"], isMetadataChanged = finalNama, true
 		}
 		if finalTempat != existing.TempatLahir {
-			updates["tempat_lahir"] = finalTempat
-			isMetadataChanged = true
+			updates["tempat_lahir"], isMetadataChanged = finalTempat, true
 		}
 		if finalKelas != existing.Kelas {
-			updates["kelas"] = finalKelas
-			isMetadataChanged = true
+			updates["kelas"], isMetadataChanged = finalKelas, true
 		}
 		if finalTahun != existing.TahunLulus {
-			updates["tahun_lulus"] = finalTahun
-			isMetadataChanged = true
+			updates["tahun_lulus"], isMetadataChanged = finalTahun, true
 		}
 		if finalKeterangan != existing.Keterangan {
-			updates["keterangan"] = finalKeterangan
-			isMetadataChanged = true
+			updates["keterangan"], isMetadataChanged = finalKeterangan, true
 		}
 
 		if isMetadataChanged {
 			updates["uploaded_by"] = uint(userID)
 		}
 
-		// Tentukan final storage type
+		// Resolve Storage Type
 		if storageType == "" {
 			storageType = strings.ToUpper(strings.TrimSpace(existing.StorageType))
 		}
@@ -211,91 +194,74 @@ func UpdateBatchSKL(c *gin.Context) {
 
 		isFileUpdated := false
 
-		// 3.5. Logika Upload dan Validasi OCR
+		// 3.5. Logika Upload dan Validasi OCR (MODIFIED)
 		if it.FilePath != "" {
 			isFileUpdated = true
 
-			// Validasi File
+			// Validasi Ekstensi
 			if !strings.HasSuffix(strings.ToLower(it.FilePath), ".pdf") {
-				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "Hanya file PDF yang diizinkan"})
+				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "Hanya file PDF"})
 				continue
 			}
+			// Validasi Header PDF
 			if !helper.IsValidPDF(it.FilePath) {
-				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "File PDF tidak valid atau rusak"})
+				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "File PDF rusak"})
 				continue
 			}
 
-			// 1. Lakukan OCR untuk Validasi & Sinkronisasi
-			ocrOutput, err := helper.ScanOCR(it.FilePath)
+			// --- 1. PROSES OCR ---
+			ocrResult, err := helper.ScanOCR(it.FilePath)
 			if err != nil {
 				fmt.Printf("[WARNING] OCR untuk ID %d Gagal: %v\n", it.ID, err)
 			} else {
-				var ocrData map[string]string
-				if jsonErr := json.Unmarshal([]byte(ocrOutput), &ocrData); jsonErr == nil {
-					ocrNisn := strings.TrimSpace(ocrData["nisn"])
+				ocrNisn := strings.TrimSpace(ocrResult.NISN)
 
-					// ❌ Pengecekan Kritis: NISN File vs NISN Input/Existing
-					if ocrNisn != "" && ocrNisn != finalNisn {
-						pesanError := fmt.Sprintf(`NISN (%s) dari file SKL tidak cocok dengan NISN "%s".`,
-							ocrNisn,
-							finalNama)
+				// ❌ Pengecekan Kritis: NISN
+				if ocrNisn != "" && ocrNisn != finalNisn {
+					pesanError := fmt.Sprintf("NISN File (%s) != Input (%s)", ocrNisn, finalNisn)
+					failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: pesanError})
+					continue
+				}
 
-						failedItems = append(failedItems, BatchFailedSKLItem{
-							ID:     it.ID,
-							NISN:   finalNisn,
-							Reason: "Validasi file gagal: " + pesanError,
-						})
-						continue
-					}
+				// ❌ Pengecekan Kritis: Jenis Dokumen
+				if ocrResult.JenjangPendidikan == "IJAZAH" {
+					failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "File terdeteksi sebagai IJAZAH"})
+					continue
+				}
 
-					// Sinkronisasi data dari OCR (sama seperti di UpdateSKLController)
-					// Tempat Lahir
-					if ocrData["tempat_lahir"] != "" {
-						ocrTempat := helper.CapitalizeWords(ocrData["tempat_lahir"])
-						if finalTempat == existing.TempatLahir || finalTempat != ocrTempat {
-							updates["tempat_lahir"] = ocrTempat
-							isMetadataChanged = true
-						}
+				// --- Sinkronisasi Data Metadata (Opsional) ---
+				// Isi data yang masih kosong/default dari hasil OCR
+				if ocrResult.TempatLahir != "" {
+					ocrTempat := helper.CapitalizeWords(ocrResult.TempatLahir)
+					if finalTempat == existing.TempatLahir || finalTempat != ocrTempat {
+						updates["tempat_lahir"] = ocrTempat
+						isMetadataChanged = true
 					}
-					// Tanggal Lahir
-					if ocrData["tanggal_lahir"] != "" {
-						if parsed, perr := helper.ParseTanggalLahir(ocrData["tanggal_lahir"]); perr == nil {
-							ocrTanggalFormat := parsed.Format("2006-01-02")
-							if !tanggalUpdated || parsedTanggal.Format("2006-01-02") != ocrTanggalFormat {
-								updates["tanggal_lahir"] = parsed
-								isMetadataChanged = true
-							}
-						}
-					}
-					// Kelas
-					if ocrData["kelas"] != "" {
-						ocrKelas := strings.ToUpper(ocrData["kelas"])
-						if finalKelas == existing.Kelas || finalKelas != ocrKelas {
-							updates["kelas"] = ocrKelas
-							isMetadataChanged = true
-						}
-					}
-					// Tahun Lulus
-					if ocrData["tahun_lulus"] != "" && finalTahun == existing.TahunLulus { // Hanya timpa jika input kosong
-						ocrTahun := helper.NormalizeTahunLulus(ocrData["tahun_lulus"])
-						if ocrTahun != "" && ocrTahun != existing.TahunLulus {
-							updates["tahun_lulus"] = ocrTahun
+				}
+				if ocrResult.TanggalLahir != "" {
+					if parsed, perr := helper.ParseTanggalLahir(ocrResult.TanggalLahir); perr == nil {
+						ocrFormat := parsed.Format("2006-01-02")
+						if !tanggalUpdated || parsedTanggal.Format("2006-01-02") != ocrFormat {
+							updates["tanggal_lahir"] = parsed
 							isMetadataChanged = true
 						}
 					}
 				}
+				if ocrResult.TahunLulus != "" && finalTahun == existing.TahunLulus {
+					tlClean := strings.ReplaceAll(ocrResult.TahunLulus, "/", "-")
+					updates["tahun_lulus"] = tlClean
+					isMetadataChanged = true
+				}
 			}
 
-			// 2. Lanjutkan Proses Upload
+			// --- 2. Lanjutkan Proses Upload ---
 			f, err := os.Open(it.FilePath)
 			if err == nil {
 				func() {
 					defer f.Close()
-					// Arsipkan file lama sebelum diupload
+					// Archive Old File
 					if existing.DriveFileID != "" {
-						archiveName := fmt.Sprintf("%s+archive+%s.pdf",
-							strings.TrimSuffix(existing.NamaFile, filepath.Ext(existing.NamaFile)),
-							time.Now().Format("20060102-150405"))
+						archiveName := fmt.Sprintf("%s+archive+%s.pdf", strings.TrimSuffix(existing.NamaFile, filepath.Ext(existing.NamaFile)), time.Now().Format("20060102-150405"))
 						_ = helper.RenameFile(storageType, existing.DriveFileID, archiveName)
 						if arsipFolder := config.GetEnv("FOLDER_ARSIP_ID", ""); arsipFolder != "" {
 							_ = helper.DeleteFile(existing.StorageType, existing.DriveFileID)
@@ -308,46 +274,42 @@ func UpdateBatchSKL(c *gin.Context) {
 					up, err := helper.UploadFile(storageType, f, newFilename, "")
 
 					if err == nil {
-						// Tandai field file yang berubah
+						updates["nama_file"] = newFilename
 						updates["link_drive"] = up.Link
 						updates["drive_file_id"] = up.FileID
 						updates["storage_type"] = storageType
-						updates["nama_file"] = newFilename
 					} else {
-						fmt.Printf("[ERROR] Gagal upload file untuk ID %d: %v\n", it.ID, err)
-						failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: fmt.Sprintf("Gagal upload ke %s", storageType)})
-						return // Keluar dari func anonim, melanjutkan ke item batch berikutnya
+						failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "Gagal upload cloud"})
+						return
 					}
 				}()
+				// Cek error dalam anonymous func (via failedItems check)
+				if len(failedItems) > 0 && failedItems[len(failedItems)-1].ID == it.ID {
+					continue
+				}
 			} else {
-				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: fmt.Sprintf("Gagal membuka file path: %v", err)})
+				failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "Gagal buka file path"})
 				continue
 			}
 		}
-		// === [AKHIR LOGIKA UPLOAD] ===
 
-		// 3.6. Pengecekan Akhir & Simpan ke DB
+		// 3.6. Simpan Perubahan
 		if len(updates) == 0 && !isFileUpdated {
-			// Tidak ada perubahan yang terdeteksi.
 			successCount++
 			continue
 		}
 
-		// ❌ LOGIKA LOGGING PERUBAHAN DIBUANG DI SINI
-		// Tidak ada config.DB.Create(&log) karena SKL tidak memiliki tabel log perubahan
-
-		// Simpan Perubahan (Hanya field yang ada di map 'updates')
 		if err := config.DB.Model(&existing).Updates(updates).Error; err != nil {
-			failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: fmt.Sprintf("Gagal menyimpan ke DB: %v", err)})
+			failedItems = append(failedItems, BatchFailedSKLItem{ID: it.ID, NISN: finalNisn, Reason: "Gagal update DB"})
 			continue
 		}
 
 		successCount++
 	}
 
-	// 4. Kirim Respon
+	// 4. Response
 	c.JSON(http.StatusOK, BatchUpdateSKLResponse{
-		Message:      "Update batch SKL selesai. Cek detail kegagalan jika ada.",
+		Message:      "Update batch SKL selesai.",
 		TotalItems:   len(req.Items),
 		SuccessCount: successCount,
 		FailedItems:  failedItems,

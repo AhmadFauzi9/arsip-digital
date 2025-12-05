@@ -4,7 +4,6 @@ import (
 	"arsip-digital/backend/config"
 	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -26,6 +25,7 @@ func init() {
 }
 
 // convertBulanIndoFuzzy menangani typo OCR (Jull -> Juli, Agst -> Agustus)
+// Fitur ini dipertahankan untuk membersihkan tanggal yang mungkin typo dari Python
 func convertBulanIndoFuzzy(dateStr string) string {
 	lower := strings.ToLower(dateStr)
 
@@ -148,26 +148,23 @@ func UploadSatuanIjazah(c *gin.Context) {
 		return
 	}
 
-	// --- 4. PROSES OCR ---
-	log.Println("⏳ [DEBUG] Memulai OCR Python...")
-	ocrJSONString, err := helper.ScanOCR(tempFilePath)
+	// --- 4. PROSES OCR (MODULAR PYTHON ENGINE) ---
+	log.Println("⏳ [DEBUG] Memulai OCR Python Modular...")
+
+	// PERUBAHAN: ScanOCR kini mengembalikan Struct models.OCRResult, bukan string JSON
+	ocrResult, err := helper.ScanOCR(tempFilePath)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memproses OCR: " + err.Error()})
 		return
 	}
 
-	var ocrData map[string]string
-	if err := json.Unmarshal([]byte(ocrJSONString), &ocrData); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Format hasil OCR tidak valid"})
-		return
-	}
-
-	log.Printf("🔍 [DEBUG OCR] NISN:'%s' TTL:'%s, %s' Nama:'%s'",
-		ocrData["nisn"], ocrData["tempat_lahir"], ocrData["tanggal_lahir"], ocrData["nama"])
+	log.Printf("🔍 [DEBUG OCR] NISN:'%s' Nama:'%s' Jenjang:'%s'",
+		ocrResult.NISN, ocrResult.NamaSiswa, ocrResult.JenjangPendidikan)
 
 	// 5. Validasi Jenis Dokumen
-	if ocrData["jenis_dokumen"] == "SKL" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "File terdeteksi sebagai SKL. Silakan upload di menu SKL."})
+	// Cek field JenjangPendidikan dari hasil OCR Python
+	if ocrResult.JenjangPendidikan == "SKL" || ocrResult.JenjangPendidikan == "SKL_MTS" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "File terdeteksi sebagai SKL (Surat Keterangan Lulus). Silakan upload di menu SKL."})
 		return
 	}
 
@@ -176,8 +173,8 @@ func UploadSatuanIjazah(c *gin.Context) {
 	// NAMA
 	finalNama := namaForm
 	// Fix Safety: Cek Blacklist agar kata "LULUS" tidak masuk jadi nama
-	ocrNama := strings.ToUpper(strings.TrimSpace(ocrData["nama"]))
-	blacklistNama := []string{"LULUS", "SEKOLAH", "IJAZAH", "AGAMA", "NEGERI"}
+	ocrNama := strings.ToUpper(strings.TrimSpace(ocrResult.NamaSiswa))
+	blacklistNama := []string{"LULUS", "SEKOLAH", "IJAZAH", "AGAMA", "NEGERI", "MADRASAH"}
 	isBlacklisted := false
 	for _, b := range blacklistNama {
 		if strings.Contains(ocrNama, b) {
@@ -187,31 +184,31 @@ func UploadSatuanIjazah(c *gin.Context) {
 	}
 
 	if !isBlacklisted && len(ocrNama) > 3 {
-		finalNama = ocrData["nama"] // Gunakan original casing (Title Case)
+		finalNama = ocrResult.NamaSiswa // Gunakan data dari Struct
 	}
 
 	// NISN
 	finalNISN := nisnForm
 	regDigit := regexp.MustCompile(`[^0-9]`)
-	ocrNISN := regDigit.ReplaceAllString(ocrData["nisn"], "")
-	if len(ocrNISN) >= 9 {
-		finalNISN = ocrNISN
+	ocrNISNClean := regDigit.ReplaceAllString(ocrResult.NISN, "")
+	if len(ocrNISNClean) >= 9 {
+		finalNISN = ocrNISNClean
 	}
 
 	// TEMPAT LAHIR
 	finalTempatLahir := tempatLahirForm
-	if val, ok := ocrData["tempat_lahir"]; ok && val != "" {
-		finalTempatLahir = strings.TrimSpace(val)
+	if ocrResult.TempatLahir != "" {
+		finalTempatLahir = strings.TrimSpace(ocrResult.TempatLahir)
 	}
 
 	// TANGGAL LAHIR
 	var finalTanggalLahir time.Time
 	tglSource := c.PostForm("tanggal_lahir")
-	if ocrData["tanggal_lahir"] != "" {
-		tglSource = ocrData["tanggal_lahir"]
+	if ocrResult.TanggalLahir != "" {
+		tglSource = ocrResult.TanggalLahir
 	}
 
-	// Parsing fuzzy logic
+	// Parsing fuzzy logic (memperbaiki typo bulan OCR)
 	cleanDate := convertBulanIndoFuzzy(tglSource)
 	parsedDate, errDate := helper.ParseTanggalLahir(cleanDate)
 
@@ -228,14 +225,13 @@ func UploadSatuanIjazah(c *gin.Context) {
 
 	// KELAS
 	finalKelas := kelasForm
-	if val, ok := ocrData["kelas"]; ok && val != "" {
-		finalKelas = val
-	}
+	// Jika nanti Python Engine support deteksi kelas di Ijazah, mapping disini:
+	// if ocrResult.Kelas != "" { finalKelas = ocrResult.Kelas }
 
 	// TAHUN LULUS
 	finalTahunLulus := tahunLulusForm
-	if val, ok := ocrData["tahun_lulus"]; ok && val != "" {
-		ocrTahunLulus := strings.ReplaceAll(val, "/", "-")
+	if ocrResult.TahunLulus != "" {
+		ocrTahunLulus := strings.ReplaceAll(ocrResult.TahunLulus, "/", "-")
 		if regexp.MustCompile(`^\d{4}-\d{4}$`).MatchString(ocrTahunLulus) {
 			finalTahunLulus = ocrTahunLulus
 		}
@@ -243,7 +239,7 @@ func UploadSatuanIjazah(c *gin.Context) {
 
 	// --- 7. VALIDASI AKHIR & PERSIAPAN DATA ---
 
-	// Fix: Hapus angka 1 di depan jika terdeteksi 11 digit (artefak barcode)
+	// Fix: Hapus angka 1 di depan jika terdeteksi 11 digit (artefak barcode umum)
 	if len(finalNISN) == 11 && strings.HasPrefix(finalNISN, "1") {
 		finalNISN = finalNISN[1:]
 	}
@@ -257,7 +253,6 @@ func UploadSatuanIjazah(c *gin.Context) {
 	// Cek Duplikat NISN
 	var existingIjazah models.ArsipIjazah
 	if config.DB.Where("nisn = ?", finalNISN).First(&existingIjazah).RowsAffected > 0 {
-		// Menggunakan startTotal dan batchID di sini
 		helper.LogGagalUpload(batchID, fileHeader.Filename, fmt.Sprintf("NISN %s sudah ada", finalNISN), userID, startTotal)
 		c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("Data Ijazah dengan NISN %s sudah ada.", finalNISN)})
 		return
@@ -269,8 +264,8 @@ func UploadSatuanIjazah(c *gin.Context) {
 	}
 
 	// --- LOGIKA NO IJAZAH (NULLABLE) ---
-	var finalNoIjazah *string // Default nil
-	rawNoIjazah := strings.TrimSpace(ocrData["no_ijazah"])
+	var finalNoIjazah *string                               // Default nil
+	rawNoIjazah := strings.TrimSpace(ocrResult.NomorIjazah) // Ambil dari struct
 
 	// Hanya proses jika ada isinya dan bukan strip
 	if rawNoIjazah != "" && rawNoIjazah != "-" {
@@ -280,15 +275,14 @@ func UploadSatuanIjazah(c *gin.Context) {
 		// Cek Unik HANYA jika No Ijazah valid (bukan null)
 		var existingNo models.ArsipIjazah
 		if config.DB.Where("no_ijazah = ?", sanitized).First(&existingNo).RowsAffected > 0 {
-			// Log gagal karena duplikat nomor ijazah
 			helper.LogGagalUpload(batchID, fileHeader.Filename, fmt.Sprintf("No Ijazah %s duplikat", sanitized), userID, startTotal)
 			c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("Nomor ijazah %s sudah digunakan.", sanitized)})
 			return
 		}
 	}
-	// Jika rawNoIjazah kosong atau "-", finalNoIjazah tetap nil (disimpan NULL di DB)
 
-	noKeputusan := helper.SanitizeUTF8(ocrData["no_keputusan"])
+	// Nomor Keputusan (Fitur Baru)
+	noKeputusan := helper.SanitizeUTF8(ocrResult.NomorKeputusan)
 
 	namaFile := fmt.Sprintf("IJAZAH-%s-%s.pdf",
 		strings.ReplaceAll(helper.SanitizeFileName(finalNama), " ", "_"),

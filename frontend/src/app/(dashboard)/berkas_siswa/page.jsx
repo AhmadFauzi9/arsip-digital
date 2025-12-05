@@ -2,14 +2,14 @@
 
 import { cookies } from "next/headers";
 import BerkasSiswaClientPage from "./BerkasSiswaClientPage";
+import api from "@/utils/config";
 
 async function getAllBerkasSiswa() {
   try {
-    const cookieStore = cookies(); // FIX
+    const cookieStore = cookies();
     const token = cookieStore.get("token")?.value;
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const url = `${baseUrl}/api/berkas_siswa/list`;
+    const url = api(`/berkas_siswa/list`);
 
     const res = await fetch(url, {
       method: "GET",

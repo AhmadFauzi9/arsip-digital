@@ -1,6 +1,6 @@
-"use client"; // <--- PENTING: Menandakan ini modul khusus browser
+"use client";
 
-import { api } from "./config"; // Import helper URL dari config
+import { api } from "./config";
 import { safeOpenModal, safeCloseModal } from "@/components/Modal";
 
 /**

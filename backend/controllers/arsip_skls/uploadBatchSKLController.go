@@ -1,4 +1,3 @@
-// backend/controllers/arsip_skls/uploadBatchSKLController.go
 package arsip_skls
 
 import (
@@ -25,10 +24,9 @@ var tahunLulusRegexSKL = regexp.MustCompile(`^\d{4}-\d{4}$`)
 const MaxFilesPerBatch = 50
 
 func UploadBatchSKL(c *gin.Context) {
-	// 1. Setup Batch ID & Time
+	// 1. Setup Batch ID & User ID
 	batchID := "batch_skl_" + time.Now().Format("20060102150405") + "_" + helper.GenerateRandomString(5)
 
-	// 2. Ambil User ID
 	var userID uint
 	if id, exists := c.Get("user_id"); exists {
 		switch v := id.(type) {
@@ -39,21 +37,20 @@ func UploadBatchSKL(c *gin.Context) {
 		case uint:
 			userID = v
 		case string:
-			parsed, err := strconv.Atoi(v)
-			if err == nil {
+			if parsed, err := strconv.Atoi(v); err == nil {
 				userID = uint(parsed)
 			}
 		}
 	}
 
-	// 3. Persiapan Temp Dir
+	// 2. Persiapan Temp Dir
 	tempDir := filepath.Join("tmp", "batch_skl", batchID)
 	if err := os.MkdirAll(tempDir, 0755); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuat direktori sementara"})
 		return
 	}
 
-	// 4. Proses Excel
+	// 3. Proses Excel
 	excelFile, err := c.FormFile("data_excel")
 	if err != nil {
 		os.RemoveAll(tempDir)
@@ -78,7 +75,7 @@ func UploadBatchSKL(c *gin.Context) {
 		return
 	}
 
-	// 5. Proses ZIP
+	// 4. Proses ZIP
 	zipFile, err := c.FormFile("zip_file")
 	if err != nil {
 		os.RemoveAll(tempDir)
@@ -103,7 +100,7 @@ func UploadBatchSKL(c *gin.Context) {
 		return
 	}
 
-	// 6. Validasi Jumlah File
+	// 5. Validasi Jumlah File
 	allFiles, _ := os.ReadDir(extractedDir)
 	var pdfFiles []os.DirEntry
 	for _, f := range allFiles {
@@ -134,10 +131,10 @@ func UploadBatchSKL(c *gin.Context) {
 		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 	}
 
-	// 7. Jalankan Proses Async (Goroutine)
+	// 6. Jalankan Proses Async (Goroutine)
 	go processBatchSKLAsync(batchID, userID, tempDir, extractedDir, pdfFiles, siswaList, storageType)
 
-	// 8. Return Response Cepat
+	// 7. Return Response Cepat
 	c.JSON(http.StatusOK, gin.H{
 		"message":  "Batch upload SKL diterima dan sedang diproses di latar belakang.",
 		"batch_id": batchID,
@@ -145,7 +142,7 @@ func UploadBatchSKL(c *gin.Context) {
 	})
 }
 
-// --- WORKER FUNCTION ---
+// --- WORKER FUNCTION (OCR INTEGRATED) ---
 func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir string, files []os.DirEntry, siswaList []common.DataSiswaExel, storageType string) {
 	defer os.RemoveAll(tempDir)
 
@@ -162,7 +159,7 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 		var (
 			filePath     = filepath.Join(extractedDir, f.Name())
 			errorReason  string
-			ocrData      map[string]string
+			ocrResult    models.OCRResult // UPDATED: Use Struct
 			matchedSiswa *common.DataSiswaExel
 			namaFileBaru string
 			newPath      string
@@ -183,33 +180,28 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 			goto HandleError
 		}
 
-		// 2. OCR & Parsing (UPDATED LOGIC)
+		// 2. OCR & Parsing (NEW ENGINE)
 		{
-			outputOCR, err := helper.ScanOCR(filePath)
+			// Panggil helper yang mengembalikan Struct
+			ocrResult, err = helper.ScanOCR(filePath)
 			if err != nil {
-				errorReason = "Gagal memproses OCR"
+				errorReason = "Gagal memproses OCR: " + err.Error()
 				goto HandleError
 			}
 
-			// Parse JSON langsung
-			if err := json.Unmarshal([]byte(outputOCR), &ocrData); err != nil {
-				errorReason = "Format hasil OCR tidak valid (Bukan JSON)"
-				goto HandleError
-			}
-
-			// === VALIDASI JENIS DOKUMEN (STRICT VIA PYTHON RESULT) ===
-			jenisDokumen := ocrData["jenis_dokumen"] // "IJAZAH", "SKL", "UNKNOWN"
-
-			if jenisDokumen == "IJAZAH" {
+			// Validasi Jenis Dokumen
+			// Jika OCR mendeteksi IJAZAH, tolak (karena ini controller upload SKL)
+			if ocrResult.JenjangPendidikan == "IJAZAH" {
 				errorReason = "File terdeteksi sebagai IJAZAH (memiliki nomor ijazah). Harap upload di menu Ijazah."
 				goto HandleError
 			}
-			// ========================================================
 		}
 
 		// 3. Matching Data (Prioritas Excel)
 		{
-			namaOCR := strings.ToUpper(ocrData["nama"])
+			// Gunakan Nama dari OCR Struct
+			namaOCR := strings.ToUpper(ocrResult.NamaSiswa)
+
 			if namaOCR != "" && helper.IsValidNama(namaOCR) {
 				matchedSiswa = helper.MatchNamaWithExcel(namaOCR, siswaList)
 			}
@@ -262,24 +254,36 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 			goto HandleError
 		}
 
-		// 7. Simpan DB
+		// 7. Simpan DB (Gabungkan data Excel dengan OCR jika Excel kosong)
 		{
-			tempatLahir := ocrData["tempat_lahir"]
-			if tempatLahir == "" {
-				tempatLahir = matchedSiswa.TempatLahir
+			// Tempat Lahir (Fallback ke OCR jika Excel kosong, tapi biasanya Excel lengkap)
+			tempatLahir := matchedSiswa.TempatLahir
+			if tempatLahir == "" && ocrResult.TempatLahir != "" {
+				tempatLahir = ocrResult.TempatLahir
 			}
 
-			var tanggalLahir time.Time
-			if tglStr := ocrData["tanggal_lahir"]; tglStr != "" {
-				parsed, _ := helper.ParseTanggalLahir(tglStr)
-				tanggalLahir = parsed
-			} else {
-				tanggalLahir = matchedSiswa.TanggalLahir
+			// Tanggal Lahir
+			tanggalLahir := matchedSiswa.TanggalLahir
+			// Jika Excel kosong, coba parse dari OCR
+			if tanggalLahir.IsZero() && ocrResult.TanggalLahir != "" {
+				if parsed, err := helper.ParseTanggalLahir(ocrResult.TanggalLahir); err == nil {
+					tanggalLahir = parsed
+				}
 			}
 
+			// Tahun Lulus
 			finalTahunLulus := matchedSiswa.Tahun
-			if tl := ocrData["tahun_lulus"]; tl != "" && tahunLulusRegexSKL.MatchString(tl) {
-				finalTahunLulus = tl
+			if finalTahunLulus == "" && ocrResult.TahunLulus != "" {
+				tlClean := strings.ReplaceAll(ocrResult.TahunLulus, "/", "-")
+				if tahunLulusRegexSKL.MatchString(tlClean) {
+					finalTahunLulus = tlClean
+				}
+			}
+
+			// Keterangan
+			keterangan := matchedSiswa.Keterangan
+			if keterangan == "" && ocrResult.Keterangan != "" {
+				keterangan = ocrResult.Keterangan // "LULUS"
 			}
 
 			save = models.SKL{
@@ -293,7 +297,7 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 				LinkDrive:    uploadResult.Link,
 				DriveFileID:  uploadResult.FileID,
 				StorageType:  storageType,
-				Keterangan:   helper.SanitizeUTF8(helper.NormalizeKeterangan(matchedSiswa.Keterangan)),
+				Keterangan:   helper.SanitizeUTF8(helper.NormalizeKeterangan(keterangan)),
 				UploadedBy:   userID,
 			}
 		}
