@@ -9,7 +9,7 @@ def debug_log(msg):
     sys.stderr.flush()
 
 def extract(text):
-    debug_log("=== MODUL MA: VERSI FINAL REVISI 8 (Clean Leading Noise) ===")
+    debug_log("=== MODUL MA: VERSI FINAL REVISI 9 (Fix Double SK) ===")
     data = {}
     
     # 1. NISN (JANGKAR UTAMA)
@@ -61,7 +61,7 @@ def extract(text):
                 # 1. Hapus semua karakter NON-HURUF (Angka, Titik, Koma, Kutip dibuang)
                 clean_only_letters = re.sub(r"[^A-Z\s]", "", raw_line.upper()).strip()
                 
-                # 2. [FIX BARU] Hapus 1 huruf tunggal di depan (S DANAR -> DANAR)
+                # 2. Hapus 1 huruf tunggal di depan (S DANAR -> DANAR)
                 clean_only_letters = re.sub(r"^[A-Z]\s+", "", clean_only_letters)
                 
                 # Filter Blacklist
@@ -84,7 +84,7 @@ def extract(text):
         best_candidate = ""
         for i in range(min(len(lines), 20)):
             clean = re.sub(r"[^A-Z\s]", "", lines[i].upper()).strip()
-            clean = re.sub(r"^[A-Z]\s+", "", clean) # Apply fix here too
+            clean = re.sub(r"^[A-Z]\s+", "", clean) 
             bad = ["MENYATAKAN", "KEMENTERIAN", "AGAMA", "REPUBLIK", "IJAZAH", "MADRASAH", "LULUS", "TAHUN"]
             if len(clean) > 3 and not any(w in clean for w in bad):
                  if len(clean) > len(best_candidate):
@@ -98,7 +98,7 @@ def extract(text):
     data["nama_sekolah"], data["npsn"] = helpers.find_sekolah_npsn(text)
     
     # ==========================================
-    # 5. NOMOR IJAZAH (SUDAH BENAR)
+    # 5. NOMOR IJAZAH
     # ==========================================
     match_strict = re.search(r"(MA-[A-Z0-9]{3,5})\s+(\d{2})\s+(\d{8,15})", text, re.IGNORECASE)
     raw_no = ""
@@ -113,7 +113,7 @@ def extract(text):
     debug_log(f"No Ijazah Fixed: {data['no_ijazah']}")
 
     # ==========================================
-    # 6. NOMOR KEPUTUSAN (SUDAH BENAR)
+    # 6. NOMOR KEPUTUSAN
     # ==========================================
     match_sk = re.search(r"(\d{2,4}[\.:]\d{2,5}.*?\/20\d{2})", text, re.DOTALL)
     
@@ -138,6 +138,13 @@ def extract(text):
         raw_sk = raw_sk.replace("8: To", "SK").replace("8:To", "SK")
         raw_sk = re.sub(r"(\d):(\d)", r"\1.\2", raw_sk)
         
+        # [FIX] Hapus Double SK (seperti "SK. SK.", "SK/SK", "SK SK")
+        # Ini akan mengubah "MAA- SK. SK.KELULUSAN" menjadi "MAA- SK.KELULUSAN"
+        raw_sk = re.sub(r"SK[\s\.\/]+SK", "SK", raw_sk, flags=re.IGNORECASE)
+
+        # [FIX] Hapus spasi setelah tanda strip agar rapi (MAA- SK -> MAA-SK)
+        raw_sk = raw_sk.replace("- SK", "-SK").replace("- ", "-")
+
         data["no_keputusan"] = helpers.clean_str(raw_sk)
     else:
         data["no_keputusan"] = ""

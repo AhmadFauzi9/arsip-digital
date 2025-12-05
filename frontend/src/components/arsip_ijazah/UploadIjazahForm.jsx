@@ -340,7 +340,7 @@ export default function UploadIjazahForm() {
             <textarea
               name="keterangan"
               placeholder="Keterangan (Opsional)"
-              style={{ resize: "vertical", minHeight: "60px" }}
+              style={{ resize: "vertical", minHeight: "50px" }}
               value={form.keterangan}
               onChange={handleChange}
             />
