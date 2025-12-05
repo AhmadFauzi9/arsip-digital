@@ -253,17 +253,8 @@ export default function UploadIjazahForm() {
               onChange={handleChange}
             />
 
-            <label
-              style={{
-                alignSelf: "center",
-                marginTop: "10px",
-                fontSize: "12px",
-                color: "#555",
-              }}
-            >
-              Tanggal Lahir:
-            </label>
-            <div style={{ display: "flex", gap: 6 }}>
+            <label className="label-section">Tanggal Lahir:</label>
+            <div className="input-row">
               <input
                 type="number"
                 name="tanggal_dd"
@@ -273,9 +264,7 @@ export default function UploadIjazahForm() {
                 onChange={handleChange}
                 value={form.tanggal_dd}
               />
-              <span style={{ alignContent: "center", fontWeight: "bold" }}>
-                /
-              </span>
+              <span className="separator">/</span>
               <input
                 type="number"
                 name="tanggal_mm"
@@ -285,9 +274,7 @@ export default function UploadIjazahForm() {
                 onChange={handleChange}
                 value={form.tanggal_mm}
               />
-              <span style={{ alignContent: "center", fontWeight: "bold" }}>
-                /
-              </span>
+              <span className="separator">/</span>
               <input
                 type="number"
                 name="tanggal_yyyy"
@@ -338,16 +325,15 @@ export default function UploadIjazahForm() {
             </div>
 
             <textarea
+              className="textarea-resize"
               name="keterangan"
               placeholder="Keterangan (Opsional)"
-              style={{ resize: "vertical", minHeight: "50px" }}
               value={form.keterangan}
               onChange={handleChange}
             />
 
-            <label
-              style={{ marginTop: "10px", fontSize: "12px", fontWeight: "500" }}
-            >
+            {/* Input File */}
+            <label className="label-section">
               File Ijazah (PDF - Maks {MAX_FILE_SIZE_MB}MB)
             </label>
             <input

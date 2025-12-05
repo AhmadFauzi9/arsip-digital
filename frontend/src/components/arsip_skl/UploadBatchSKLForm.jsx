@@ -94,13 +94,7 @@ export default function UploadBatchSKLForm() {
               accept="application/zip"
               required
             />
-            <small
-              style={{
-                color: "#666",
-                display: "block",
-                marginBottom: "10px",
-              }}
-            >
+            <small className="batch-note">
               Maksimal 50 file PDF dalam satu file ZIP.
             </small>
             <button type="submit" className="btn btn-primary">

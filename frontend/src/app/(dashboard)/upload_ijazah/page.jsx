@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import UploadForm from "@/components/arsip_ijazah/UploadIjazahForm";
 import UploadBatchForm from "@/components/arsip_ijazah/UploadBatchForm";
 
+import "@/styles/form.css";
 import "@/styles/upload-ijazah.css";
 
 export default function UploadIjazahPage() {

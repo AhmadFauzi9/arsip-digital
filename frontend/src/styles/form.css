@@ -53,3 +53,43 @@ form button:disabled {
 .message.error {
   background-color: #f8d7da;
 }
+
+/* Untuk <small> pada Batch Upload */
+.batch-note {
+  color: #666;
+  display: block;
+  margin-bottom: 10px;
+}
+
+/* Untuk <label> Tanggal & Tahun (alignSelf center) */
+.label-center {
+  align-self: center;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #555;
+}
+
+/* Untuk <div> pembungkus input tanggal/tahun */
+.input-row {
+  display: flex;
+  gap: 6px;
+}
+
+/* Untuk <span> pemisah ("/" atau "-") */
+.separator {
+  align-content: center;
+  font-weight: bold;
+}
+
+/* Untuk <textarea> Keterangan */
+.textarea-resize {
+  resize: vertical;
+  min-height: 50px;
+}
+
+/* Untuk <label> File Upload */
+.label-file {
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
