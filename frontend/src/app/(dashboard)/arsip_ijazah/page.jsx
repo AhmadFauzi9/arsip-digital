@@ -123,195 +123,202 @@ export default function ArsipIjazahPage() {
     setEditItems([]);
   };
 
-  const handleSaveEdited = async (rows) => {
-    const errorMessages = [];
-    const isBulkUpdate = rows.length > 1;
+  // const handleSaveEdited = async (rows) => {
+  //   const errorMessages = [];
+  //   const isBulkUpdate = rows.length > 1;
 
-    safeOpenModal("loading", "Menyimpan perubahan...", "Mohon Tunggu");
-    try {
-      // === Validasi Frontend ===
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i];
-        const nama = (r.NamaSiswa ?? r.nama_siswa ?? "").toString().trim();
-        const nisn = (r.NISN ?? r.nisn ?? "").toString().trim();
-        const tempat = (r.TempatLahir ?? r.tempat_lahir ?? "")
-          .toString()
-          .trim();
-        const tanggal = r.TanggalLahir ?? r.tanggal_lahir ?? "";
-        const kelas = (r.Kelas ?? r.kelas ?? "").toString().trim();
-        const tahun = (r.TahunLulus ?? r.tahun_lulus ?? "").toString().trim();
-        const prefix = `Baris ${i + 1} (${nama || "Nama Kosong"})`;
+  //   safeOpenModal("loading", "Menyimpan perubahan...", "Mohon Tunggu");
+  //   try {
+  //     // === Validasi Frontend ===
+  //     for (let i = 0; i < rows.length; i++) {
+  //       const r = rows[i];
+  //       const nama = (r.NamaSiswa ?? r.nama_siswa ?? "").toString().trim();
+  //       const nisn = (r.NISN ?? r.nisn ?? "").toString().trim();
+  //       const tempat = (r.TempatLahir ?? r.tempat_lahir ?? "")
+  //         .toString()
+  //         .trim();
+  //       const tanggal = r.TanggalLahir ?? r.tanggal_lahir ?? "";
+  //       const kelas = (r.Kelas ?? r.kelas ?? "").toString().trim();
+  //       const tahun = (r.TahunLulus ?? r.tahun_lulus ?? "").toString().trim();
+  //       const prefix = `Baris ${i + 1} (${nama || "Nama Kosong"})`;
 
-        if (!nama || nama.length > 50)
-          errorMessages.push(
-            `${prefix}: Nama siswa wajib diisi (maks 50 karakter).`
-          );
-        if (!/^\d{10}$/.test(nisn))
-          errorMessages.push(`${prefix}: NISN harus 10 digit angka.`);
-        if (!tempat || tempat.length > 50)
-          errorMessages.push(
-            `${prefix}: Tempat lahir wajib diisi (maks 50 karakter).`
-          );
-        if (!tanggal || isNaN(new Date(tanggal).getTime()))
-          errorMessages.push(`${prefix}: Tanggal lahir wajib diisi dan valid.`);
-        if (!kelas || kelas.length > 20)
-          errorMessages.push(
-            `${prefix}: Kelas wajib diisi (maks 20 karakter).`
-          );
-        if (!tahun || !/^\d{4}(-\d{4})?$/.test(tahun))
-          errorMessages.push(
-            `${prefix}: Tahun lulus harus format YYYY atau YYYY-YYYY.`
-          );
-      }
+  //       if (!nama || nama.length > 50)
+  //         errorMessages.push(
+  //           `${prefix}: Nama siswa wajib diisi (maks 50 karakter).`
+  //         );
+  //       if (!/^\d{10}$/.test(nisn))
+  //         errorMessages.push(`${prefix}: NISN harus 10 digit angka.`);
+  //       if (!tempat || tempat.length > 50)
+  //         errorMessages.push(
+  //           `${prefix}: Tempat lahir wajib diisi (maks 50 karakter).`
+  //         );
+  //       if (!tanggal || isNaN(new Date(tanggal).getTime()))
+  //         errorMessages.push(`${prefix}: Tanggal lahir wajib diisi dan valid.`);
+  //       if (!kelas || kelas.length > 20)
+  //         errorMessages.push(
+  //           `${prefix}: Kelas wajib diisi (maks 20 karakter).`
+  //         );
+  //       if (!tahun || !/^\d{4}(-\d{4})?$/.test(tahun))
+  //         errorMessages.push(
+  //           `${prefix}: Tahun lulus harus format YYYY atau YYYY-YYYY.`
+  //         );
+  //     }
 
-      if (errorMessages.length > 0) {
-        throw new Error(`Validasi Gagal:\n${errorMessages.join("\n")}`);
-      }
+  //     if (errorMessages.length > 0) {
+  //       throw new Error(`Validasi Gagal:\n${errorMessages.join("\n")}`);
+  //     }
 
-      // === Update ke Backend ===
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i];
-        const id = r.ID ?? r.id;
-        if (!id) continue;
+  //     // === Update ke Backend ===
+  //     for (let i = 0; i < rows.length; i++) {
+  //       const r = rows[i];
+  //       const id = r.ID ?? r.id;
+  //       if (!id) continue;
 
-        const simplePrefix = `No ${i + 1}`;
-        const nama_siswa = (r.NamaSiswa ?? r.nama_siswa ?? "")
-          .toString()
-          .trim();
-        const nisn = (r.NISN ?? r.nisn ?? "").toString().trim();
-        const tempat_lahir = (r.TempatLahir ?? r.tempat_lahir ?? "")
-          .toString()
-          .trim();
-        const tanggal_lahir = convertDateToDDMMYYYY(
-          r.TanggalLahir ?? r.tanggal_lahir ?? ""
-        );
-        const kelas = (r.Kelas ?? r.kelas ?? "").toString().trim();
-        const tahun_lulus = (r.TahunLulus ?? r.tahun_lulus ?? "")
-          .toString()
-          .trim();
-        const no_ijazah = (r.NoIjazah ?? r.no_ijazah ?? "").toString().trim();
-        const no_keputusan = (r.NoKeputusan ?? r.no_keputusan ?? "")
-          .toString()
-          .trim();
-        const keterangan = (r.Keterangan ?? r.keterangan ?? "")
-          .toString()
-          .trim();
+  //       const simplePrefix = `No ${i + 1}`;
+  //       const nama_siswa = (r.NamaSiswa ?? r.nama_siswa ?? "")
+  //         .toString()
+  //         .trim();
+  //       const nisn = (r.NISN ?? r.nisn ?? "").toString().trim();
+  //       const tempat_lahir = (r.TempatLahir ?? r.tempat_lahir ?? "")
+  //         .toString()
+  //         .trim();
+  //       const tanggal_lahir = convertDateToDDMMYYYY(
+  //         r.TanggalLahir ?? r.tanggal_lahir ?? ""
+  //       );
+  //       const kelas = (r.Kelas ?? r.kelas ?? "").toString().trim();
+  //       const tahun_lulus = (r.TahunLulus ?? r.tahun_lulus ?? "")
+  //         .toString()
+  //         .trim();
+  //       const no_ijazah = (r.NoIjazah ?? r.no_ijazah ?? "").toString().trim();
+  //       const no_keputusan = (r.NoKeputusan ?? r.no_keputusan ?? "")
+  //         .toString()
+  //         .trim();
+  //       const keterangan = (r.Keterangan ?? r.keterangan ?? "")
+  //         .toString()
+  //         .trim();
 
-        if (r.File) {
-          const fd = new FormData();
-          fd.append("nama_siswa", nama_siswa);
-          fd.append("nisn", nisn);
-          fd.append("tempat_lahir", tempat_lahir);
-          fd.append("tanggal_lahir", tanggal_lahir);
-          fd.append("kelas", kelas);
-          fd.append("tahun_lulus", tahun_lulus);
-          fd.append("no_ijazah", no_ijazah);
-          fd.append("no_keputusan", no_keputusan);
-          fd.append("keterangan", keterangan);
-          fd.append("file", r.File);
+  //       if (r.File) {
+  //         const fd = new FormData();
+  //         fd.append("nama_siswa", nama_siswa);
+  //         fd.append("nisn", nisn);
+  //         fd.append("tempat_lahir", tempat_lahir);
+  //         fd.append("tanggal_lahir", tanggal_lahir);
+  //         fd.append("kelas", kelas);
+  //         fd.append("tahun_lulus", tahun_lulus);
+  //         fd.append("no_ijazah", no_ijazah);
+  //         fd.append("no_keputusan", no_keputusan);
+  //         fd.append("keterangan", keterangan);
+  //         fd.append("file", r.File);
 
-          const url = api(`/ijazah/update/${id}`);
-          const token = getAuthToken();
-          const res = await fetch(url, {
-            method: "PUT",
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-            body: fd,
-          });
+  //         const url = api(`/ijazah/update/${id}`);
+  //         const token = getAuthToken();
+  //         const res = await fetch(url, {
+  //           method: "PUT",
+  //           headers: token ? { Authorization: `Bearer ${token}` } : {},
+  //           body: fd,
+  //         });
 
-          if (!res.ok) {
-            const text = await res.text().catch(() => "");
-            let serverMsg = text;
-            try {
-              const j = JSON.parse(text);
-              serverMsg = j.error || j.message || JSON.stringify(j);
-            } catch (e) {}
+  //         if (!res.ok) {
+  //           const text = await res.text().catch(() => "");
+  //           let serverMsg = text;
+  //           try {
+  //             const j = JSON.parse(text);
+  //             serverMsg = j.error || j.message || JSON.stringify(j);
+  //           } catch (e) {}
 
-            if (
-              res.status === 409 &&
-              serverMsg.includes("NISN dari file ijazah")
-            ) {
-              const regex = /\((\d{10})\).*?\((\d{10})\)/;
-              const match = serverMsg.match(regex);
-              if (match && match.length === 3) {
-                serverMsg = `NISN di file ijazah tidak cocok dengan NISN ${nama_siswa}.`;
-              } else {
-                serverMsg = `[409] Konflik NISN, file bukan milik siswa ini.`;
-              }
-            }
-            if (isBulkUpdate) {
-              errorMessages.push(`${simplePrefix}: ${serverMsg}`);
-            } else {
-              throw new Error(`Gagal menyimpan:\n[${res.status}] ${serverMsg}`);
-            }
-          }
-        } else {
-          const url = api(`/ijazah/update/${id}`);
-          const payload = {
-            nama_siswa,
-            nisn,
-            tempat_lahir,
-            tanggal_lahir,
-            kelas,
-            tahun_lulus,
-            no_ijazah,
-            no_keputusan,
-            keterangan,
-          };
-          try {
-            await makeAuthenticatedRequest(url, {
-              method: "PUT",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
-            });
-          } catch (err) {
-            if (isBulkUpdate) {
-              errorMessages.push(
-                `${simplePrefix}: ${err?.message || "Error tidak diketahui."}`
-              );
-            } else {
-              throw new Error(`Gagal menyimpan: ${err?.message || err}`);
-            }
-          }
-        }
-      }
+  //           if (
+  //             res.status === 409 &&
+  //             serverMsg.includes("NISN dari file ijazah")
+  //           ) {
+  //             const regex = /\((\d{10})\).*?\((\d{10})\)/;
+  //             const match = serverMsg.match(regex);
+  //             if (match && match.length === 3) {
+  //               serverMsg = `NISN di file ijazah tidak cocok dengan NISN ${nama_siswa}.`;
+  //             } else {
+  //               serverMsg = `[409] Konflik NISN, file bukan milik siswa ini.`;
+  //             }
+  //           }
+  //           if (isBulkUpdate) {
+  //             errorMessages.push(`${simplePrefix}: ${serverMsg}`);
+  //           } else {
+  //             throw new Error(`Gagal menyimpan:\n[${res.status}] ${serverMsg}`);
+  //           }
+  //         }
+  //       } else {
+  //         const url = api(`/ijazah/update/${id}`);
+  //         const payload = {
+  //           nama_siswa,
+  //           nisn,
+  //           tempat_lahir,
+  //           tanggal_lahir,
+  //           kelas,
+  //           tahun_lulus,
+  //           no_ijazah,
+  //           no_keputusan,
+  //           keterangan,
+  //         };
+  //         try {
+  //           await makeAuthenticatedRequest(url, {
+  //             method: "PUT",
+  //             headers: { "Content-Type": "application/json" },
+  //             body: JSON.stringify(payload),
+  //           });
+  //         } catch (err) {
+  //           if (isBulkUpdate) {
+  //             errorMessages.push(
+  //               `${simplePrefix}: ${err?.message || "Error tidak diketahui."}`
+  //             );
+  //           } else {
+  //             throw new Error(`Gagal menyimpan: ${err?.message || err}`);
+  //           }
+  //         }
+  //       }
+  //     }
 
-      if (errorMessages.length > 0) {
-        const totalFailed = errorMessages.length;
-        const totalSuccess = rows.length - totalFailed;
-        const summaryMsg = `Update Selesai: Sukses ${totalSuccess}, Gagal ${totalFailed}.`;
-        let errorBody;
-        if (totalFailed === 1) {
-          errorBody = `Ditemukan eror:\n${errorMessages[0]}`;
-        } else {
-          errorBody = `Detail eror:\n- ${errorMessages.join("\n- ")}`;
-        }
+  //     if (errorMessages.length > 0) {
+  //       const totalFailed = errorMessages.length;
+  //       const totalSuccess = rows.length - totalFailed;
+  //       const summaryMsg = `Update Selesai: Sukses ${totalSuccess}, Gagal ${totalFailed}.`;
+  //       let errorBody;
+  //       if (totalFailed === 1) {
+  //         errorBody = `Ditemukan eror:\n${errorMessages[0]}`;
+  //       } else {
+  //         errorBody = `Detail eror:\n- ${errorMessages.join("\n- ")}`;
+  //       }
 
-        await fetchData();
-        setSelectedItems([]);
-        safeCloseModal();
-        safeOpenModal(
-          "error",
-          `${summaryMsg}\n\n${errorBody}`,
-          "Pembaruan Gagal"
-        );
-        return;
-      }
+  //       await fetchData();
+  //       setSelectedItems([]);
+  //       safeCloseModal();
+  //       safeOpenModal(
+  //         "error",
+  //         `${summaryMsg}\n\n${errorBody}`,
+  //         "Pembaruan Gagal"
+  //       );
+  //       return;
+  //     }
 
-      await fetchData();
-      setSelectedItems([]);
-      safeCloseModal();
-      closeEditModal();
-      safeOpenModal("info", "Perubahan berhasil disimpan.", "Berhasil");
-    } catch (err) {
-      safeCloseModal();
-      console.error("handleSaveEdited error:", err);
-      const displayMessage =
-        err.message.replace(/<br\/>/g, "\n") ||
-        "Gagal menyimpan perubahan. (Kesalahan jaringan/umum)";
-      safeOpenModal("error", displayMessage, "Peringatan");
-    } finally {
-      setLoading(false);
-    }
+  //     await fetchData();
+  //     setSelectedItems([]);
+  //     safeCloseModal();
+  //     closeEditModal();
+  //     safeOpenModal("info", "Perubahan berhasil disimpan.", "Berhasil");
+  //   } catch (err) {
+  //     safeCloseModal();
+  //     console.error("handleSaveEdited error:", err);
+  //     const displayMessage =
+  //       err.message.replace(/<br\/>/g, "\n") ||
+  //       "Gagal menyimpan perubahan. (Kesalahan jaringan/umum)";
+  //     safeOpenModal("error", displayMessage, "Peringatan");
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
+  // Fungsi ini HANYA bertugas merefresh data setelah EditModal selesai bekerja
+  const handleEditSuccess = async () => {
+    closeEditModal();
+    setSelectedItems([]); // Reset seleksi
+    await fetchData(); // Refresh data dari server
   };
 
   const onActionSuccess = async () => {
@@ -536,7 +543,7 @@ export default function ArsipIjazahPage() {
         isOpen={isEditOpen}
         onClose={closeEditModal}
         items={editItems}
-        onSave={handleSaveEdited}
+        onRefresh={handleEditSuccess}
         onError={handleValidationError}
       />
 

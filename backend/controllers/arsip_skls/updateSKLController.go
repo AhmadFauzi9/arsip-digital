@@ -17,24 +17,27 @@ import (
 )
 
 type UpdateSKLRequest struct {
-	NamaSiswa         string `json:"nama_siswa"`
-	NISN              string `json:"nisn"`
-	TempatLahir       string `json:"tempat_lahir"`
-	TanggalLahir      string `json:"tanggal_lahir"`
-	Kelas             string `json:"kelas"`
-	TahunLulus        string `json:"tahun_lulus"`
-	Keterangan        string `json:"keterangan"`
-	ConfirmNisnChange bool   `json:"confirm_nisn_change"`
-	StorageType       string `json:"storage_type"`
+	NamaSiswa            string `json:"nama_siswa"`
+	NISN                 string `json:"nisn"`
+	TempatLahir          string `json:"tempat_lahir"`
+	TanggalLahir         string `json:"tanggal_lahir"`
+	Kelas                string `json:"kelas"`
+	TahunLulus           string `json:"tahun_lulus"`
+	Keterangan           string `json:"keterangan"`
+	ConfirmNisnChange    bool   `json:"confirm_nisn_change"`
+	ConfirmFileOverwrite bool   `json:"confirm_file_overwrite"` // Added: Fitur Ijazah
+	StorageType          string `json:"storage_type"`
 }
 
 type UpdateSKLResponse struct {
 	Message            string `json:"message"`
 	RequireNisnConfirm bool   `json:"require_nisn_confirm,omitempty"`
+	RequireFileConfirm bool   `json:"require_file_confirm,omitempty"` // Added: Fitur Ijazah
 	Error              string `json:"error,omitempty"`
 	OldNisn            string `json:"old_nisn,omitempty"`
 	NewNisn            string `json:"new_nisn,omitempty"`
 	StorageType        string `json:"storage_type,omitempty"`
+	LinkDrive          string `json:"link_drive,omitempty"`
 }
 
 func UpdateSKL(c *gin.Context) {
@@ -64,7 +67,10 @@ func UpdateSKL(c *gin.Context) {
 		}
 	}
 
-	if fileHeader != nil || strings.Contains(c.Request.Header.Get("Content-Type"), "multipart/form-data") {
+	// Support Multipart Form & JSON
+	isMultipart := fileHeader != nil || strings.Contains(c.Request.Header.Get("Content-Type"), "multipart/form-data")
+
+	if isMultipart {
 		input.NISN = c.PostForm("nisn")
 		input.NamaSiswa = c.PostForm("nama_siswa")
 		input.TempatLahir = c.PostForm("tempat_lahir")
@@ -72,11 +78,26 @@ func UpdateSKL(c *gin.Context) {
 		input.Kelas = c.PostForm("kelas")
 		input.TahunLulus = c.PostForm("tahun_lulus")
 		input.Keterangan = c.PostForm("keterangan")
-		input.ConfirmNisnChange = c.PostForm("confirm_nisn_change") == "true"
+		input.ConfirmNisnChange = c.PostForm("confirm_nisn_change") == "true" || c.PostForm("ConfirmNisnChange") == "true"
+		input.ConfirmFileOverwrite = c.PostForm("confirm_file_overwrite") == "true" || c.PostForm("ConfirmFileOverwrite") == "true"
 		input.StorageType = c.PostForm("storage_type")
 	} else {
 		if err := c.ShouldBindJSON(&input); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Payload tidak valid", "details": err.Error()})
+			return
+		}
+	}
+
+	// === VALIDASI UKURAN FILE (Dipindah ke awal agar efisien seperti Ijazah) ===
+	if fileHeader != nil {
+		maxSizeMBStr := config.GetEnv("MAX_UPLOAD_SIZE_MB_FILE_SKL", "2")
+		maxSizeMB, _ := strconv.Atoi(maxSizeMBStr)
+		if maxSizeMB == 0 {
+			maxSizeMB = 2
+		}
+
+		if fileHeader.Size > int64(maxSizeMB)*1024*1024 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Ukuran file melebihi batas %dMB", maxSizeMB)})
 			return
 		}
 	}
@@ -126,25 +147,37 @@ func UpdateSKL(c *gin.Context) {
 
 	// 5. Cek Perubahan NISN
 	nisnChanged := newNisn != existing.NISN
-	if nisnChanged && !input.ConfirmNisnChange {
-		c.JSON(http.StatusOK, UpdateSKLResponse{
-			Message:            fmt.Sprintf("NISN akan diubah dari %s menjadi %s. Lanjutkan?", existing.NISN, newNisn),
-			RequireNisnConfirm: true,
-			OldNisn:            existing.NISN,
-			NewNisn:            newNisn,
-			StorageType:        storageType,
-		})
-		return
-	}
 	if nisnChanged {
 		var temp models.SKL
 		if err := config.DB.Where("nisn = ? AND id != ?", newNisn, existing.ID).First(&temp).Error; err == nil {
-			c.JSON(http.StatusConflict, gin.H{"error": "NISN baru sudah digunakan oleh SKL lain"})
+			c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("NISN %s sudah digunakan oleh SKL lain", newNisn)})
+			return
+		}
+
+		if !input.ConfirmNisnChange {
+			c.JSON(http.StatusOK, UpdateSKLResponse{
+				Message:            fmt.Sprintf("NISN akan diubah dari %s menjadi %s. Lanjutkan?", existing.NISN, newNisn),
+				RequireNisnConfirm: true,
+				OldNisn:            existing.NISN,
+				NewNisn:            newNisn,
+				StorageType:        storageType,
+			})
 			return
 		}
 	}
 
-	// 6. Siapkan Updates Map
+	// 6. Cek Konfirmasi Overwrite File (Flow Ijazah)
+	if fileHeader != nil && existing.DriveFileID != "" && !input.ConfirmFileOverwrite {
+		c.JSON(http.StatusOK, UpdateSKLResponse{
+			Message:            "File SKL sudah ada. Timpa dengan yang baru?",
+			RequireFileConfirm: true,
+			OldNisn:            existing.NISN,
+			NewNisn:            newNisn,
+		})
+		return
+	}
+
+	// 7. Siapkan Updates Map
 	updates := make(map[string]any)
 	upperNama := strings.ToUpper(nama)
 	upperKelas := strings.ToUpper(kelas)
@@ -183,18 +216,14 @@ func UpdateSKL(c *gin.Context) {
 
 	isChanged := len(updates) > 0
 
-	// 7. Upload File Baru (MODIFIED - OCR INTEGRATION)
+	// 8. Upload File Baru
 	if fileHeader != nil {
 		if !strings.HasSuffix(strings.ToLower(fileHeader.Filename), ".pdf") {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Hanya file PDF yang diizinkan"})
 			return
 		}
 
-		maxSizeMB, _ := strconv.Atoi(config.GetEnv("MAX_UPLOAD_SIZE_MB_FILE_SKL", "2"))
-		if fileHeader.Size > int64(maxSizeMB)*1024*1024 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Ukuran file melebihi %dMB", maxSizeMB)})
-			return
-		}
+		// (Validasi ukuran sudah dilakukan di step 2)
 
 		tmpDir := filepath.Join("uploads", "skl")
 		_ = os.MkdirAll(tmpDir, 0755)
@@ -213,48 +242,41 @@ func UpdateSKL(c *gin.Context) {
 			return
 		}
 
-		// --- VALIDASI OCR (NEW STRUCT) ---
+		// --- VALIDASI OCR (Improved - Ijazah Style) ---
 		ocrResult, err := helper.ScanOCR(localPath)
 		if err != nil {
 			fmt.Printf("[WARNING] OCR Gagal: %v\n", err)
 		} else {
-			// Menggunakan field dari Struct models.OCRResult
 			ocrNisn := strings.TrimSpace(ocrResult.NISN)
 
-			// ❌ Pengecekan Kritis: NISN File vs NISN Input
+			// ❌ Cek NISN (Pesan error disamakan dengan Ijazah)
 			if ocrNisn != "" && ocrNisn != newNisn {
 				c.JSON(http.StatusConflict, UpdateSKLResponse{
-					Error:   fmt.Sprintf("NISN (%s) dari file SKL tidak cocok dengan NISN (%s).", ocrNisn, newNisn),
+					Error:   fmt.Sprintf("NISN dari file SKL (%s) tidak cocok dengan input (%s). File ini bukan milik %s.", ocrNisn, newNisn, upperNama),
 					Message: "Validasi file gagal.",
 				})
 				return
 			}
 
-			// ❌ Pengecekan Kritis: Jenis Dokumen
+			// ❌ Cek Jenis Dokumen
 			if ocrResult.JenjangPendidikan == "IJAZAH" {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "File yang diupload terdeteksi sebagai IJAZAH. Harap upload di menu Ijazah."})
 				return
 			}
 
-			// --- Sinkronisasi Data Metadata dari OCR (Opsional) ---
-			// Jika user mengosongkan input text, coba isi pakai data OCR yang valid
-
+			// --- Auto-fill Metadata (Fitur SKL dipertahankan) ---
 			// Tempat Lahir
 			if ocrResult.TempatLahir != "" {
 				ocrTempat := helper.CapitalizeWords(ocrResult.TempatLahir)
-				// Jika input form kosong atau sama dengan existing, tapi ocr beda, update
 				if (tempat == "" || capitalizedTempat == existing.TempatLahir) && ocrTempat != existing.TempatLahir {
 					updates["tempat_lahir"] = ocrTempat
-					isMetadataChanged := true // Flag helper logic
-					_ = isMetadataChanged
 				}
 			}
 
-			// Tanggal Lahir (Jika OCR return tanggal valid)
+			// Tanggal Lahir
 			if ocrResult.TanggalLahir != "" {
 				if parsedOCR, perr := helper.ParseTanggalLahir(ocrResult.TanggalLahir); perr == nil {
 					ocrFormat := parsedOCR.Format("2006-01-02")
-					// Update jika input tanggal user kosong dan hasil OCR beda dari existing
 					if tanggal == "" && ocrFormat != tanggalLahirExistingFormat {
 						updates["tanggal_lahir"] = parsedOCR
 					}
@@ -277,6 +299,8 @@ func UpdateSKL(c *gin.Context) {
 				strings.TrimSuffix(existing.NamaFile, filepath.Ext(existing.NamaFile)),
 				time.Now().Format("20060102-150405"))
 			_ = helper.RenameFile(storageType, existing.DriveFileID, archiveName)
+
+			// REQUEST: Tetap gunakan DeleteFile sesuai instruksi
 			if arsipFolder := config.GetEnv("FOLDER_ARSIP_ID", ""); arsipFolder != "" {
 				_ = helper.DeleteFile(existing.StorageType, existing.DriveFileID)
 			}
@@ -304,7 +328,7 @@ func UpdateSKL(c *gin.Context) {
 		isChanged = true
 	}
 
-	// 8. Final Save
+	// 9. Final Save
 	if !isChanged {
 		c.JSON(http.StatusOK, UpdateSKLResponse{Message: "Tidak ada perubahan data"})
 		return
@@ -321,5 +345,7 @@ func UpdateSKL(c *gin.Context) {
 	c.JSON(http.StatusOK, UpdateSKLResponse{
 		Message:     "Data SKL berhasil diperbarui",
 		StorageType: existing.StorageType,
+		NewNisn:     existing.NISN,
+		LinkDrive:   existing.LinkDrive,
 	})
 }

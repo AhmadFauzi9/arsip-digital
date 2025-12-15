@@ -1,16 +1,37 @@
 // src/components/EditModal.jsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+// Pastikan path import ini sesuai dengan lokasi file Modal.jsx Anda
+import { safeOpenModal, safeCloseModal } from "@/components/Modal";
+// Pastikan path import ini sesuai dengan lokasi file ijazahActionHandler.js
+import { handleUpdateSingleIjazah } from "@/utils/ijazahActionHandler";
 import { makeAuthenticatedRequest } from "@/utils/auth";
 import { convertDateToDDMMYYYY } from "@/utils/formatter";
 import "@/styles/components/modal-edit-ijazah.css";
 
-export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
+export default function EditModal({
+  isOpen,
+  onClose,
+  items,
+  onSave,
+  onRefresh,
+  onError,
+}) {
   const [rows, setRows] = useState([]);
   const [tahunOptions, setTahunOptions] = useState([]);
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Ambil master tahun (opsional, masih dipakai di UI jika perlu)
+  // === VALIDASI UKURAN FILE ===
+  const MAX_FILE_SIZE_MB = parseInt(
+    process.env.NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB_FILE_IJAZAH || "2",
+    10
+  );
+  const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+
+  const fileInputRef = useRef(null);
+
+  // Ambil master tahun
   useEffect(() => {
     async function fetchTahun() {
       try {
@@ -26,12 +47,11 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
     fetchTahun();
   }, []);
 
-  // Sync props items -> rows (pecah tanggal & tahun jadi field terpisah)
+  // Sync props items -> rows
   useEffect(() => {
     if (items && items.length) {
       setRows(
         items.map((it) => {
-          // convertDateToDDMMYYYY mengembalikan dd/mm/yyyy
           let dd = "";
           let mm = "";
           let yyyy = "";
@@ -43,7 +63,6 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
             yyyy = parts[2] || "";
           }
 
-          // pecah tahun lulus (YYYY-YYYY atau YYYY)
           let tahun_awal = "";
           let tahun_akhir = "";
           if (it.TahunLulus && typeof it.TahunLulus === "string") {
@@ -77,14 +96,33 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
     }
   }, [items]);
 
-  // handler perubahan field
   const handleChange = (idx, field, value) => {
     setRows((prev) =>
       prev.map((r, i) => (i === idx ? { ...r, [field]: value } : r))
     );
   };
 
-  // validasi (mirip UploadForm)
+  const handleFileChange = (idx, e) => {
+    const file = e.target.files[0];
+    if (!file) {
+      handleChange(idx, "File", null);
+      return;
+    }
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      e.target.value = "";
+      // GANTI ALERT BIASA DENGAN MODAL ERROR
+      safeOpenModal(
+        "error",
+        `Ukuran file terlalu besar. Maksimal ${MAX_FILE_SIZE_MB}MB.`,
+        "File Ditolak"
+      );
+      return;
+    }
+
+    handleChange(idx, "File", file);
+  };
+
   const validateRow = (r) => {
     if (!r.NamaSiswa.trim() || r.NamaSiswa.length > 50)
       return "Nama siswa wajib diisi (maks 50 karakter)";
@@ -92,74 +130,163 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
     if (!r.TempatLahir.trim() || r.TempatLahir.length > 50)
       return "Tempat lahir wajib diisi (maks 50 karakter)";
     if (!r.tanggal_dd || !r.tanggal_mm || !r.tanggal_yyyy)
-      return "Tanggal lahir wajib diisi lengkap (dd - mm - yyyy)";
+      return "Tanggal lahir wajib diisi lengkap";
+
+    // Validasi Tanggal Sederhana
+    const d = Number(r.tanggal_dd);
+    const m = Number(r.tanggal_mm);
+    const y = r.tanggal_yyyy;
     if (
-      isNaN(Number(r.tanggal_dd)) ||
-      isNaN(Number(r.tanggal_mm)) ||
-      isNaN(Number(r.tanggal_yyyy)) ||
-      Number(r.tanggal_dd) < 1 ||
-      Number(r.tanggal_dd) > 31 ||
-      Number(r.tanggal_mm) < 1 ||
-      Number(r.tanggal_mm) > 12 ||
-      r.tanggal_yyyy.length !== 4
+      isNaN(d) ||
+      d < 1 ||
+      d > 31 ||
+      isNaN(m) ||
+      m < 1 ||
+      m > 12 ||
+      y.length !== 4
     )
       return "Tanggal lahir tidak valid";
+
     if (!r.Kelas.trim() || r.Kelas.length > 20)
       return "Kelas wajib diisi (maks 20 karakter)";
-    if (!r.tahun_awal || !r.tahun_akhir)
-      return "Tahun lulus wajib diisi (contoh: 2024 - 2025)";
-    if (
-      isNaN(Number(r.tahun_awal)) ||
-      isNaN(Number(r.tahun_akhir)) ||
-      r.tahun_awal.length !== 4 ||
-      r.tahun_akhir.length !== 4
-    )
-      return "Format tahun lulus tidak valid";
+    if (!r.tahun_awal || !r.tahun_akhir) return "Tahun lulus wajib diisi";
     if (Number(r.tahun_akhir) !== Number(r.tahun_awal) + 1)
-      return "Format tahun lulus tidak valid. Contoh: 2024-2025";
+      return "Format tahun lulus harus selisih 1 tahun (cth: 2024-2025)";
+
     return null;
   };
 
-  // Saat tekan Simpan: validasi semua row lalu gabung tanggal menjadi ISO (YYYY-MM-DD)
-  // dan tahun menjadi 'YYYY-YYYY' lalu panggil onSave(readyRows)
+  // === REFACTOR: LOGIC SIMPAN DENGAN MODAL ===
+  // Kita menggunakan rekursi (fungsi memanggil dirinya sendiri) untuk menangani konfirmasi modal
+  // karena modal bersifat Async (User harus klik dulu baru lanjut).
+
+  const processRowUpdate = async (index, confirmations = {}) => {
+    // 1. Base Case: Jika semua baris sudah diproses
+    if (index >= rows.length) {
+      setIsSaving(false);
+
+      safeCloseModal();
+
+      // PERBAIKAN UTAMA: Support onRefresh atau onSave
+      const handleSuccess = onRefresh || onSave;
+      if (typeof handleSuccess === "function") {
+        handleSuccess();
+      }
+
+      onClose(); // Tutup modal edit
+      safeOpenModal("success", "Semua data berhasil diperbarui.", "Berhasil");
+      return;
+    }
+
+    // 2. Persiapan Data
+    const r = rows[index];
+    const dd = String(r.tanggal_dd).padStart(2, "0");
+    const mm = String(r.tanggal_mm).padStart(2, "0");
+    const yyyy = String(r.tanggal_yyyy);
+
+    const payloadData = {
+      ...r,
+      TanggalLahir: `${yyyy}-${mm}-${dd}`,
+      TahunLulus: `${r.tahun_awal}-${r.tahun_akhir}`,
+    };
+
+    try {
+      // 3. Kirim Request ke Backend
+      // confirmations berisi flag seperti { confirm_nisn_change: true }
+      const result = await handleUpdateSingleIjazah(
+        r.ID,
+        payloadData,
+        r.File,
+        confirmations
+      );
+
+      // 4. Handle Konfirmasi NISN (Conflict 1)
+      if (result.require_nisn_confirm) {
+        setIsSaving(false); // Stop loading spinner sementara agar user bisa baca modal
+        safeOpenModal(
+          "confirm",
+          result.message || "NISN berubah. Lanjutkan?",
+          "Konfirmasi Perubahan NISN",
+          () => {
+            // Callback jika user klik "OK"
+            safeCloseModal();
+            setIsSaving(true);
+
+            safeOpenModal(
+              "loading",
+              "Menyimpan perubahan NISN...",
+              "Mohon Tunggu"
+            );
+
+            // Panggil ulang fungsi ini dengan flag konfirmasi
+            processRowUpdate(index, {
+              ...confirmations,
+              confirm_nisn_change: true,
+            });
+          }
+        );
+        return; // Stop eksekusi di sini, tunggu callback
+      }
+
+      // 5. Handle Konfirmasi File Overwrite (Conflict 2)
+      if (result.require_file_confirm) {
+        setIsSaving(false);
+        safeOpenModal(
+          "confirm",
+          result.message || "File sudah ada. Timpa?",
+          "Konfirmasi Timpa File",
+          () => {
+            safeCloseModal();
+            setIsSaving(true);
+
+            safeOpenModal("loading", "Mengupload file...", "Mohon Tunggu");
+            // Panggil ulang fungsi ini dengan flag konfirmasi file
+            // Pastikan confirm_nisn_change juga terbawa jika sebelumnya sudah di-set
+            processRowUpdate(index, {
+              ...confirmations,
+              confirm_file_overwrite: true,
+            });
+          }
+        );
+        return;
+      }
+
+      // 6. Handle Error dari Backend (Misal: OCR Gagal)
+      if (result.error || result.Error) {
+        setIsSaving(false);
+        safeOpenModal("error", result.error || result.Error, "Gagal Menyimpan");
+        // Kita stop proses di sini agar user bisa memperbaiki data
+        return;
+      }
+
+      // 7. Sukses untuk baris ini, lanjut ke baris berikutnya (index + 1)
+      await processRowUpdate(index + 1);
+    } catch (err) {
+      setIsSaving(false);
+      console.error(err);
+      safeOpenModal(
+        "error",
+        `Terjadi kesalahan pada baris ke-${index + 1}: ${err.message}`,
+        "Error Sistem"
+      );
+    }
+  };
+
   const handleSubmit = () => {
+    // 1. Validasi Client Side Dulu
     for (let i = 0; i < rows.length; i++) {
       const err = validateRow(rows[i]);
       if (err) {
-        let errorMessage;
-        // Jika bulk -> lampirkan nomor baris
-        if (rows.length > 1) {
-          errorMessage = `Baris ${i + 1}: ${err}`;
-        } else {
-          errorMessage = err;
-        }
-
-        if (onError) {
-          onError(`${errorMessage}`);
-        }
+        const msg = rows.length > 1 ? `Baris ${i + 1}: ${err}` : err;
+        safeOpenModal("error", msg, "Validasi Gagal"); // Ganti onError/Alert
         return;
       }
     }
 
-    // Bentuk ulang fields:
-    const readyRows = rows.map((r) => {
-      const dd = String(r.tanggal_dd).padStart(2, "0");
-      const mm = String(r.tanggal_mm).padStart(2, "0");
-      const yyyy = String(r.tanggal_yyyy);
-      // Gunakan ISO 'YYYY-MM-DD' supaya parent dapat mem-parse new Date(...)
-      const tanggalISO = `${yyyy}-${mm}-${dd}`;
-
-      const tahunLulus = `${r.tahun_awal}-${r.tahun_akhir}`;
-
-      // Kembalikan object sesuai ekspektasi parent (gunakan keys yang parent cek)
-      return {
-        ...r,
-        TanggalLahir: tanggalISO,
-        TahunLulus: tahunLulus,
-      };
-    });
-
-    onSave(readyRows);
+    // 2. Mulai Proses Simpan (Recursive)
+    setIsSaving(true);
+    safeOpenModal("loading", "Menyimpan data...", "Mohon Tunggu");
+    processRowUpdate(0); // Mulai dari index 0
   };
 
   if (!isOpen) return null;
@@ -173,14 +300,18 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
       >
         <div className="modal-header">
           <h2>{rows.length > 1 ? "Bulk Edit Ijazah" : "Edit Ijazah"}</h2>
-          <button onClick={onClose} className="modal-close-btn">
+          <button
+            onClick={onClose}
+            className="modal-close-btn"
+            disabled={isSaving}
+          >
             &times;
           </button>
         </div>
 
         <div className="modal-body">
           {rows.length > 1 ? (
-            // BULK EDIT: tabel
+            // === BULK EDIT VIEW ===
             <div className="modal-body-inner">
               <div className="table-container">
                 <table className="edit-table">
@@ -196,7 +327,7 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                       <th>No Ijazah</th>
                       <th>No Keputusan</th>
                       <th className="textarea">Keterangan</th>
-                      <th>File</th>
+                      <th>File (PDF, Max {MAX_FILE_SIZE_MB}MB)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -232,8 +363,6 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                             <input
                               className="tgl"
                               type="number"
-                              name="tanggal_dd"
-                              placeholder="DD"
                               value={r.tanggal_dd}
                               onChange={(e) =>
                                 handleChange(idx, "tanggal_dd", e.target.value)
@@ -250,8 +379,6 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                             <input
                               className="tgl"
                               type="number"
-                              name="tanggal_mm"
-                              placeholder="MM"
                               value={r.tanggal_mm}
                               onChange={(e) =>
                                 handleChange(idx, "tanggal_mm", e.target.value)
@@ -268,8 +395,6 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                             <input
                               className="tgl"
                               type="number"
-                              name="tanggal_yyyy"
-                              placeholder="YYYY"
                               value={r.tanggal_yyyy}
                               onChange={(e) =>
                                 handleChange(
@@ -295,8 +420,6 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                             <input
                               className="tahun"
                               type="text"
-                              name="tahun_awal"
-                              placeholder="2024"
                               value={r.tahun_awal}
                               onChange={(e) =>
                                 handleChange(idx, "tahun_awal", e.target.value)
@@ -313,8 +436,6 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                             <input
                               className="tahun"
                               type="text"
-                              name="tahun_akhir"
-                              placeholder="2025"
                               value={r.tahun_akhir}
                               onChange={(e) =>
                                 handleChange(idx, "tahun_akhir", e.target.value)
@@ -350,9 +471,7 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                           <input
                             type="file"
                             accept="application/pdf"
-                            onChange={(e) =>
-                              handleChange(idx, "File", e.target.files[0])
-                            }
+                            onChange={(e) => handleFileChange(idx, e)}
                           />
                         </td>
                       </tr>
@@ -362,10 +481,13 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
               </div>
             </div>
           ) : (
-            // SINGLE EDIT
+            // === SINGLE EDIT VIEW ===
             rows.map((r, idx) => (
               <div className="modal-body-inner" key={r.ID ?? idx}>
-                <form className="edit-form">
+                <form
+                  className="edit-form"
+                  onSubmit={(e) => e.preventDefault()}
+                >
                   <label>Nama Siswa</label>
                   <input
                     value={r.NamaSiswa}
@@ -373,11 +495,13 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                       handleChange(idx, "NamaSiswa", e.target.value)
                     }
                   />
+
                   <label>NISN</label>
                   <input
                     value={r.NISN}
                     onChange={(e) => handleChange(idx, "NISN", e.target.value)}
                   />
+
                   <label>Tempat Lahir</label>
                   <input
                     value={r.TempatLahir}
@@ -390,35 +514,24 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                   <div style={{ display: "flex", gap: 6 }}>
                     <input
                       type="number"
-                      name="tanggal_dd"
                       placeholder="DD"
                       value={r.tanggal_dd}
                       onChange={(e) =>
                         handleChange(idx, "tanggal_dd", e.target.value)
                       }
                     />
-                    <span
-                      style={{ alignContent: "center", fontWeight: "bold" }}
-                    >
-                      —
-                    </span>
+                    <span>—</span>
                     <input
                       type="number"
-                      name="tanggal_mm"
                       placeholder="MM"
                       value={r.tanggal_mm}
                       onChange={(e) =>
                         handleChange(idx, "tanggal_mm", e.target.value)
                       }
                     />
-                    <span
-                      style={{ alignContent: "center", fontWeight: "bold" }}
-                    >
-                      —
-                    </span>
+                    <span>—</span>
                     <input
                       type="number"
-                      name="tanggal_yyyy"
                       placeholder="YYYY"
                       value={r.tanggal_yyyy}
                       onChange={(e) =>
@@ -437,21 +550,15 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                   <div style={{ display: "flex", gap: 6 }}>
                     <input
                       type="text"
-                      name="tahun_awal"
                       placeholder="2024"
                       value={r.tahun_awal}
                       onChange={(e) =>
                         handleChange(idx, "tahun_awal", e.target.value)
                       }
                     />
-                    <span
-                      style={{ alignContent: "center", fontWeight: "bold" }}
-                    >
-                      —
-                    </span>
+                    <span>—</span>
                     <input
                       type="text"
-                      name="tahun_akhir"
                       placeholder="2025"
                       value={r.tahun_akhir}
                       onChange={(e) =>
@@ -467,6 +574,7 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                       handleChange(idx, "NoIjazah", e.target.value)
                     }
                   />
+
                   <label>No Keputusan</label>
                   <input
                     value={r.NoKeputusan}
@@ -474,6 +582,7 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                       handleChange(idx, "NoKeputusan", e.target.value)
                     }
                   />
+
                   <label>Keterangan</label>
                   <textarea
                     value={r.Keterangan}
@@ -481,14 +590,26 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
                       handleChange(idx, "Keterangan", e.target.value)
                     }
                   />
-                  <label>File (PDF)</label>
+
+                  <label>File (PDF) - Maks {MAX_FILE_SIZE_MB}MB</label>
                   <input
                     type="file"
                     accept="application/pdf"
-                    onChange={(e) =>
-                      handleChange(idx, "File", e.target.files[0])
-                    }
+                    ref={fileInputRef}
+                    onChange={(e) => handleFileChange(idx, e)}
                   />
+                  {r.File && (
+                    <p
+                      style={{
+                        fontSize: "12px",
+                        color: "green",
+                        marginTop: "2px",
+                      }}
+                    >
+                      File Baru Terpilih: {r.File.name} (
+                      {(r.File.size / 1024 / 1024).toFixed(2)} MB)
+                    </p>
+                  )}
                 </form>
               </div>
             ))
@@ -496,11 +617,15 @@ export default function EditModal({ isOpen, onClose, items, onSave, onError }) {
         </div>
 
         <div className="modal-footer">
-          <button className="btn-cancel" onClick={onClose}>
+          <button className="btn-cancel" onClick={onClose} disabled={isSaving}>
             Batal
           </button>
-          <button className="btn-save" onClick={handleSubmit}>
-            Simpan
+          <button
+            className="btn-save"
+            onClick={handleSubmit}
+            disabled={isSaving}
+          >
+            {isSaving ? "Menyimpan..." : "Simpan"}
           </button>
         </div>
       </div>

@@ -16,7 +16,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// === Struct Input ===
+// ... (Struct EditIjazahInput & Response tetap sama) ...
 type EditIjazahInput struct {
 	Nisn                 string `json:"nisn"`
 	NamaSiswa            string `json:"nama_siswa"`
@@ -32,7 +32,6 @@ type EditIjazahInput struct {
 	StorageType          string `json:"storage_type"`
 }
 
-// === Struct Response ===
 type EditIjazahResponse struct {
 	Message            string `json:"message"`
 	RequireNisnConfirm bool   `json:"require_nisn_confirm,omitempty"`
@@ -43,7 +42,6 @@ type EditIjazahResponse struct {
 	LinkDrive          string `json:"link_drive,omitempty"`
 }
 
-// Helper lokal untuk mengambil nilai string dari pointer (agar aman)
 func getStringFromPtrLocal(ptr *string) string {
 	if ptr == nil {
 		return "-"
@@ -51,7 +49,6 @@ func getStringFromPtrLocal(ptr *string) string {
 	return *ptr
 }
 
-// === Controller Utama ===
 func EditIjazahByAdmin(c *gin.Context) {
 	// 1. Validasi Role
 	role := c.GetString("role")
@@ -71,15 +68,16 @@ func EditIjazahByAdmin(c *gin.Context) {
 	var input EditIjazahInput
 	fileHeader, fileErr := c.FormFile("file")
 	if fileErr != nil {
-		// Support field name 'file' atau 'file_ijazah'
 		if fh2, err2 := c.FormFile("file_ijazah"); err2 == nil {
 			fileHeader = fh2
 			fileErr = nil
 		}
 	}
 
-	// Support Multipart Form (Upload) & JSON Body (Edit Data Saja)
-	if fileHeader != nil || strings.Contains(c.Request.Header.Get("Content-Type"), "multipart/form-data") {
+	// Support Multipart Form & JSON
+	isMultipart := fileHeader != nil || strings.Contains(c.Request.Header.Get("Content-Type"), "multipart/form-data")
+
+	if isMultipart {
 		input.Nisn = c.PostForm("nisn")
 		input.NamaSiswa = c.PostForm("nama_siswa")
 		input.TempatLahir = c.PostForm("tempat_lahir")
@@ -89,12 +87,26 @@ func EditIjazahByAdmin(c *gin.Context) {
 		input.Keterangan = c.PostForm("keterangan")
 		input.NoIjazah = c.PostForm("no_ijazah")
 		input.NoKeputusan = c.PostForm("no_keputusan")
-		input.ConfirmNisnChange = c.PostForm("confirm_nisn_change") == "true"
-		input.ConfirmFileOverwrite = c.PostForm("confirm_file_overwrite") == "true"
+		input.ConfirmNisnChange = c.PostForm("confirm_nisn_change") == "true" || c.PostForm("ConfirmNisnChange") == "true"
+		input.ConfirmFileOverwrite = c.PostForm("confirm_file_overwrite") == "true" || c.PostForm("ConfirmFileOverwrite") == "true"
 		input.StorageType = c.PostForm("storage_type")
 	} else {
 		if err := c.ShouldBindJSON(&input); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Data yang dikirim tidak valid", "details": err.Error()})
+			return
+		}
+	}
+
+	// === VALIDASI UKURAN FILE (Tetap dari File 1) ===
+	if fileHeader != nil {
+		maxSizeMBStr := config.GetEnv("MAX_UPLOAD_SIZE_MB_FILE_IJAZAH", "2")
+		maxSizeMB, _ := strconv.Atoi(maxSizeMBStr)
+		if maxSizeMB == 0 {
+			maxSizeMB = 2
+		}
+
+		if fileHeader.Size > int64(maxSizeMB)*1024*1024 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Ukuran file melebihi batas %dMB", maxSizeMB)})
 			return
 		}
 	}
@@ -121,10 +133,6 @@ func EditIjazahByAdmin(c *gin.Context) {
 			adminID = uint(v)
 		case uint:
 			adminID = v
-		case string:
-			if i, err := strconv.ParseUint(v, 10, 32); err == nil {
-				adminID = uint(i)
-			}
 		}
 	}
 
@@ -156,29 +164,29 @@ func EditIjazahByAdmin(c *gin.Context) {
 		return
 	}
 
-	// 5. Cek Perubahan NISN (Conflict Check)
+	// 5. Cek Perubahan NISN (Conflict Check - Tetap menggunakan Logika File 1 yang lebih efisien)
 	nisnChanged := newNisn != existing.NISN
-	if nisnChanged && !input.ConfirmNisnChange {
-		c.JSON(http.StatusOK, EditIjazahResponse{
-			Message:            fmt.Sprintf("NISN akan diubah dari %s menjadi %s. Lanjutkan?", existing.NISN, newNisn),
-			RequireNisnConfirm: true,
-			OldNisn:            existing.NISN,
-			NewNisn:            newNisn,
-		})
-		return
-	}
 	if nisnChanged {
 		var temp models.ArsipIjazah
 		if config.DB.Where("nisn = ? AND id != ?", newNisn, existing.ID).First(&temp).Error == nil {
-			c.JSON(http.StatusConflict, gin.H{"error": "NISN baru sudah digunakan oleh ijazah lain"})
+			c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("NISN %s sudah digunakan", newNisn)})
+			return
+		}
+		if !input.ConfirmNisnChange {
+			c.JSON(http.StatusOK, EditIjazahResponse{
+				Message:            fmt.Sprintf("NISN akan diubah dari %s menjadi %s. Lanjutkan?", existing.NISN, newNisn),
+				RequireNisnConfirm: true,
+				OldNisn:            existing.NISN,
+				NewNisn:            newNisn,
+			})
 			return
 		}
 	}
 
-	// 6. Cek Konfirmasi Overwrite File (Jika ada upload baru & file lama exist)
+	// 6. Cek Konfirmasi Overwrite File
 	if fileHeader != nil && existing.DriveFileID != "" && !input.ConfirmFileOverwrite {
 		c.JSON(http.StatusOK, EditIjazahResponse{
-			Message:            "File ijazah sudah ada. Apakah Anda yakin ingin menimpa file lama dengan yang baru?",
+			Message:            "File ijazah sudah ada. Timpa dengan yang baru?",
 			RequireFileConfirm: true,
 		})
 		return
@@ -191,7 +199,6 @@ func EditIjazahByAdmin(c *gin.Context) {
 	upperNama := strings.ToUpper(nama)
 	upperKelas := strings.ToUpper(kelas)
 
-	// Deteksi Perubahan Metadata
 	if upperNama != existing.NamaSiswa {
 		updates["nama_siswa"] = upperNama
 		log.NamaSebelum, log.NamaSesudah = existing.NamaSiswa, upperNama
@@ -224,7 +231,7 @@ func EditIjazahByAdmin(c *gin.Context) {
 		log.KeteranganSebelum, log.KeteranganSesudah = existing.Keterangan, capitalizedKeterangan
 	}
 
-	// Logic Pointer No Ijazah (Input String vs DB Pointer)
+	// Logic Pointer No Ijazah
 	var ptrNoIjazah *string
 	if noIjazah != "" && noIjazah != "-" {
 		ptrNoIjazah = &noIjazah
@@ -250,15 +257,7 @@ func EditIjazahByAdmin(c *gin.Context) {
 		log.NoKeputusanSebelum, log.NoKeputusanSesudah = existing.NoKeputusan, noKeputusan
 	}
 
-	// Default log values (agar tidak kosong di DB)
-	if log.NamaSebelum == "" {
-		log.NamaSebelum = existing.NamaSiswa
-	}
-	if log.NISNSebelum == "" {
-		log.NISNSebelum = existing.NISN
-	}
-
-	// 8. Proses Upload File (Jika User Mengunggah File Baru)
+	// 8. Proses Upload File
 	if fileHeader != nil {
 		if !strings.HasSuffix(strings.ToLower(fileHeader.Filename), ".pdf") {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Hanya file PDF yang diizinkan"})
@@ -282,17 +281,15 @@ func EditIjazahByAdmin(c *gin.Context) {
 			return
 		}
 
-		// --- VALIDASI OCR (MENGGUNAKAN NEW ENGINE STRUCT) ---
-		// Disinilah letak integrasi utama dengan Python OCR baru
+		// --- VALIDASI OCR (DIPERBARUI MENGGUNAKAN PESAN DARI FILE 2) ---
 		ocrResult, err := helper.ScanOCR(localPath)
 		if err != nil {
 			fmt.Printf("[WARNING] OCR Gagal: %v\n", err)
 		} else {
-			// Akses field struct models.OCRResult
 			ocrNisn := strings.TrimSpace(ocrResult.NISN)
 			ocrNoIjazah := strings.TrimSpace(ocrResult.NomorIjazah)
 
-			// 1. Cek NISN File vs Input
+			// 1. Cek NISN File vs Input (Pesan Error Informatif)
 			if ocrNisn != "" && ocrNisn != newNisn {
 				c.JSON(http.StatusConflict, EditIjazahResponse{
 					Error:   fmt.Sprintf("NISN dari file ijazah (%s) tidak cocok dengan input (%s). File ini bukan milik %s.", ocrNisn, newNisn, existing.NamaSiswa),
@@ -301,7 +298,7 @@ func EditIjazahByAdmin(c *gin.Context) {
 				return
 			}
 
-			// 2. Cek No Ijazah File vs Input (Hanya jika input tidak kosong)
+			// 2. Cek No Ijazah File vs Input (Pesan Error dengan Emoji)
 			if noIjazah != "" && noIjazah != "-" && ocrNoIjazah != "" && ocrNoIjazah != noIjazah {
 				c.JSON(http.StatusConflict, EditIjazahResponse{
 					Error:   fmt.Sprintf("❌ Nomor Ijazah dari file (%s) tidak cocok dengan input (%s).", ocrNoIjazah, noIjazah),
@@ -310,24 +307,22 @@ func EditIjazahByAdmin(c *gin.Context) {
 				return
 			}
 
-			// 3. Cek Jenjang (Cegah Upload SKL di Menu Ijazah)
+			// 3. Cek Jenjang (Pesan Error SKL)
 			if ocrResult.JenjangPendidikan == "SKL" || ocrResult.JenjangPendidikan == "SKL_MTS" {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "File yang diupload terdeteksi sebagai SKL, bukan Ijazah."})
 				return
 			}
 		}
 
-		// Arsipkan file lama (Jika ada)
+		// Arsip & Upload Cloud (Logic lama tetap dipertahankan)
 		if existing.DriveFileID != "" {
 			archiveName := fmt.Sprintf("%s+archive+%s.pdf", strings.TrimSuffix(existing.NamaFile, filepath.Ext(existing.NamaFile)), time.Now().Format("20060102-150405"))
 			_ = helper.RenameFile(storageType, existing.DriveFileID, archiveName)
-			// Opsional: Pindahkan ke folder arsip khusus jika disetting
 			if arsipFolder := config.GetEnv("FOLDER_ARSIP_ID", ""); arsipFolder != "" {
 				_ = helper.MoveFile(storageType, existing.DriveFileID, arsipFolder)
 			}
 		}
 
-		// Upload file baru ke Cloud
 		f, _ := os.Open(localPath)
 		defer f.Close()
 		up, err := helper.UploadFile(storageType, f, newFilename, "")
@@ -351,7 +346,7 @@ func EditIjazahByAdmin(c *gin.Context) {
 	c.JSON(http.StatusOK, EditIjazahResponse{
 		Message:   "Data ijazah berhasil diperbarui",
 		OldNisn:   existing.NISN,
-		NewNisn:   existing.NISN,
+		NewNisn:   newNisn, // Tetap menggunakan logic File 1 yang benar (return newNisn)
 		LinkDrive: existing.LinkDrive,
 	})
 }

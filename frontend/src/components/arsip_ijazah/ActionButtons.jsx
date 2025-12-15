@@ -30,9 +30,6 @@ export default function ActionButtons({
 }) {
   const storageTypeVal = item.StorageType || item.storage_type || "";
 
-  // Note: handleAsyncAction dihapus karena tidak digunakan di sini,
-  // menggunakan blok try-catch inline untuk kejelasan konteks.
-
   if (context === "trash") {
     // === ACTION BUTTON UNTUK TRASH ===
     return (

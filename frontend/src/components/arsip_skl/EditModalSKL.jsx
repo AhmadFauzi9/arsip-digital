@@ -1,9 +1,11 @@
-// src/components/EditModalSkl.jsx
+// src/components/arsip_skl/EditModalSkl.jsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { makeAuthenticatedRequest } from "@/utils/auth";
 import { convertDateToDDMMYYYY } from "@/utils/formatter";
+import { safeOpenModal, safeCloseModal } from "@/components/Modal";
+import { handleUpdateSingleSKL } from "@/utils/sklActionHandler";
 
 import "@/styles/components/modal-edit-ijazah.css";
 
@@ -11,11 +13,15 @@ export default function EditModalSkl({
   isOpen,
   onClose,
   items = [],
-  onSave,
-  onError,
+  onRefresh, // Ganti onSave jadi onRefresh
 }) {
   const [rows, setRows] = useState([]);
   const [tahunOptions, setTahunOptions] = useState([]);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Validasi Ukuran File
+  const MAX_FILE_SIZE_MB = 2;
+  const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
   useEffect(() => {
     async function fetchTahun() {
@@ -79,93 +85,168 @@ export default function EditModalSkl({
     );
   };
 
+  const handleFileChange = (idx, e) => {
+    const file = e.target.files[0];
+    if (!file) {
+      handleChange(idx, "File", null);
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      e.target.value = "";
+      safeOpenModal(
+        "error",
+        `Ukuran file maksimal ${MAX_FILE_SIZE_MB}MB`,
+        "File Ditolak"
+      );
+      return;
+    }
+    handleChange(idx, "File", file);
+  };
+
   const validateRow = (r) => {
-    if (
-      !r.NamaSiswa ||
-      r.NamaSiswa.trim().length === 0 ||
-      r.NamaSiswa.length > 50
-    )
-      return "Nama siswa wajib diisi (maks 50 karakter).";
-    if (!/^\d{10}$/.test(r.NISN || ""))
-      return "Jumlah NISN harus 10 digit angka.";
-    if (
-      !r.TempatLahir ||
-      r.TempatLahir.trim().length === 0 ||
-      r.TempatLahir.length > 50
-    )
-      return "Tempat lahir wajib diisi (maks 50 karakter).";
-
+    if (!r.NamaSiswa?.trim() || r.NamaSiswa.length > 50)
+      return "Nama siswa wajib diisi (maks 50).";
+    if (!/^\d{10}$/.test(r.NISN || "")) return "NISN harus 10 digit angka.";
+    if (!r.TempatLahir?.trim() || r.TempatLahir.length > 50)
+      return "Tempat lahir wajib diisi.";
     if (!r.tanggal_dd || !r.tanggal_mm || !r.tanggal_yyyy)
-      return "Tanggal lahir wajib diisi lengkap (dd - mm - yyyy).";
+      return "Tanggal lahir wajib diisi lengkap.";
 
+    // Simple Date Validation
     const dd = Number(r.tanggal_dd);
     const mm = Number(r.tanggal_mm);
-    const yyyy = Number(r.tanggal_yyyy);
-    if (
-      isNaN(dd) ||
-      isNaN(mm) ||
-      isNaN(yyyy) ||
-      dd < 1 ||
-      dd > 31 ||
-      mm < 1 ||
-      mm > 12 ||
-      r.tanggal_yyyy.length !== 4
-    ) {
+    if (dd < 1 || dd > 31 || mm < 1 || mm > 12 || r.tanggal_yyyy.length !== 4)
       return "Tanggal lahir tidak valid.";
-    }
 
-    if (!r.Kelas || r.Kelas.trim().length === 0 || r.Kelas.length > 20)
-      return "Kelas wajib diisi (maks 20 karakter).";
-
-    if (!r.tahun_awal || !r.tahun_akhir)
-      return "Tahun lulus wajib diisi (contoh: 2024 - 2025).";
-    if (
-      isNaN(Number(r.tahun_awal)) ||
-      isNaN(Number(r.tahun_akhir)) ||
-      r.tahun_awal.length !== 4 ||
-      r.tahun_akhir.length !== 4
-    ) {
-      return "Format tahun lulus tidak valid (gunakan angka 4 digit).";
-    }
+    if (!r.Kelas?.trim() || r.Kelas.length > 20) return "Kelas wajib diisi.";
+    if (!r.tahun_awal || !r.tahun_akhir) return "Tahun lulus wajib diisi.";
     if (Number(r.tahun_akhir) !== Number(r.tahun_awal) + 1)
-      return "Format tahun lulus tidak valid. Contoh: 2024-2025";
+      return "Format tahun harus selisih 1 (misal 2024-2025).";
 
     return null;
   };
 
+  // === LOGIC PENYIMPANAN REKURSIF (Sama seperti Ijazah) ===
+  const processRowUpdate = async (index, confirmations = {}) => {
+    // 1. Base Case: Selesai semua baris
+    if (index >= rows.length) {
+      setIsSaving(false);
+      safeCloseModal(); // Tutup modal loading
+      onClose(); // Tutup modal edit
+      if (onRefresh) onRefresh(); // Refresh tabel parent
+      safeOpenModal("success", "Data SKL berhasil diperbarui.", "Berhasil");
+      return;
+    }
+
+    // 2. Persiapan Payload
+    const r = rows[index];
+    const dd = String(r.tanggal_dd).padStart(2, "0");
+    const mm = String(r.tanggal_mm).padStart(2, "0");
+    const yyyy = String(r.tanggal_yyyy);
+
+    const payloadData = {
+      ...r,
+      TanggalLahir: `${yyyy}-${mm}-${dd}`,
+      TahunLulus: `${r.tahun_awal}-${r.tahun_akhir}`,
+    };
+
+    try {
+      // 3. Panggil API via Handler
+      const result = await handleUpdateSingleSKL(
+        r.ID,
+        payloadData,
+        r.File,
+        confirmations
+      );
+
+      // 4. Handle Konfirmasi NISN
+      if (result.require_nisn_confirm) {
+        setIsSaving(false);
+        safeOpenModal(
+          "confirm",
+          result.message || "NISN berubah. Lanjutkan?",
+          "Konfirmasi Perubahan NISN",
+          () => {
+            // Jika User klik OK, close modal confirm, set saving true lagi
+            safeCloseModal();
+            setIsSaving(true);
+
+            safeOpenModal(
+              "loading",
+              "Menyimpan perubahan NISN...",
+              "Mohon Tunggu"
+            );
+
+            // Panggil ulang fungsi ini dengan flag true
+            processRowUpdate(index, {
+              ...confirmations,
+              confirm_nisn_change: true,
+            });
+          }
+        );
+        return; // STOP execution here, wait for callback
+      }
+
+      // 5. Handle Konfirmasi File Overwrite
+      if (result.require_file_confirm) {
+        setIsSaving(false);
+        safeOpenModal(
+          "confirm",
+          result.message || "File sudah ada. Timpa?",
+          "Konfirmasi Timpa File",
+          () => {
+            safeCloseModal();
+            setIsSaving(true);
+
+            safeOpenModal("loading", "Mengupload file...", "Mohon Tunggu");
+
+            processRowUpdate(index, {
+              ...confirmations,
+              confirm_file_overwrite: true,
+            });
+          }
+        );
+        return;
+      }
+
+      // 6. Handle Error dari Server
+      if (result.error || (result.status && result.status >= 400)) {
+        setIsSaving(false);
+        safeOpenModal(
+          "error",
+          result.error || "Gagal menyimpan data.",
+          "Gagal"
+        );
+        return;
+      }
+
+      // 7. Lanjut ke baris berikutnya
+      await processRowUpdate(index + 1);
+    } catch (err) {
+      setIsSaving(false);
+      safeOpenModal(
+        "error",
+        err.message || "Terjadi kesalahan sistem.",
+        "Error"
+      );
+    }
+  };
+
   const handleSubmit = () => {
+    // 1. Validasi Client-side
     for (let i = 0; i < rows.length; i++) {
       const err = validateRow(rows[i]);
       if (err) {
-        let errorMessage;
-        if (rows.length > 1) {
-          errorMessage = `Baris ${i + 1}: ${err}`;
-        } else {
-          errorMessage = err;
-        }
-
-        if (onError) {
-          onError(`${errorMessage}`);
-        }
+        const msg = rows.length > 1 ? `Baris ${i + 1}: ${err}` : err;
+        safeOpenModal("error", msg, "Validasi Gagal");
         return;
       }
     }
 
-    const readyRows = rows.map((r) => {
-      const dd = String(r.tanggal_dd).padStart(2, "0");
-      const mm = String(r.tanggal_mm).padStart(2, "0");
-      const yyyy = String(r.tanggal_yyyy);
-      const tanggalISO = `${yyyy}-${mm}-${dd}`;
-      const tahunLulus = `${r.tahun_awal}-${r.tahun_akhir}`;
-
-      return {
-        ...r,
-        TanggalLahir: tanggalISO,
-        TahunLulus: tahunLulus,
-      };
-    });
-
-    onSave(readyRows);
+    // 2. Mulai Proses Simpan
+    setIsSaving(true);
+    safeOpenModal("loading", "Menyimpan data...", "Mohon Tunggu");
+    processRowUpdate(0);
   };
 
   if (!isOpen) return null;
@@ -179,12 +260,17 @@ export default function EditModalSkl({
       >
         <div className="modal-header">
           <h2>{rows.length > 1 ? "Bulk Edit SKL" : "Edit SKL"}</h2>
-          <button onClick={onClose} className="modal-close-btn">
+          <button
+            onClick={onClose}
+            className="modal-close-btn"
+            disabled={isSaving}
+          >
             &times;
           </button>
         </div>
 
         <div className="modal-body">
+          {/* ... (Render Table atau Form Input sama persis seperti sebelumnya) ... */}
           {rows.length > 1 ? (
             <div className="modal-body-inner">
               <div className="table-container">
@@ -235,7 +321,6 @@ export default function EditModalSkl({
                             <input
                               className="tgl"
                               type="number"
-                              name="tanggal_dd"
                               placeholder="DD"
                               value={r.tanggal_dd}
                               onChange={(e) =>
@@ -245,7 +330,6 @@ export default function EditModalSkl({
                             <input
                               className="tgl"
                               type="number"
-                              name="tanggal_mm"
                               placeholder="MM"
                               value={r.tanggal_mm}
                               onChange={(e) =>
@@ -255,7 +339,6 @@ export default function EditModalSkl({
                             <input
                               className="tgl"
                               type="number"
-                              name="tanggal_yyyy"
                               placeholder="YYYY"
                               value={r.tanggal_yyyy}
                               onChange={(e) =>
@@ -288,25 +371,16 @@ export default function EditModalSkl({
                             <input
                               className="tahun"
                               type="text"
-                              name="tahun_awal"
                               placeholder="2024"
                               value={r.tahun_awal}
                               onChange={(e) =>
                                 handleChange(idx, "tahun_awal", e.target.value)
                               }
                             />
-                            <span
-                              style={{
-                                alignContent: "center",
-                                fontWeight: "bold",
-                              }}
-                            >
-                              —
-                            </span>
+                            <span style={{ fontWeight: "bold" }}>—</span>
                             <input
                               className="tahun"
                               type="text"
-                              name="tahun_akhir"
                               placeholder="2025"
                               value={r.tahun_akhir}
                               onChange={(e) =>
@@ -327,9 +401,7 @@ export default function EditModalSkl({
                           <input
                             type="file"
                             accept="application/pdf"
-                            onChange={(e) =>
-                              handleChange(idx, "File", e.target.files[0])
-                            }
+                            onChange={(e) => handleFileChange(idx, e)}
                           />
                         </td>
                       </tr>
@@ -368,35 +440,24 @@ export default function EditModalSkl({
                   <div style={{ display: "flex", gap: 6 }}>
                     <input
                       type="number"
-                      name="tanggal_dd"
                       placeholder="DD"
                       value={r.tanggal_dd}
                       onChange={(e) =>
                         handleChange(idx, "tanggal_dd", e.target.value)
                       }
                     />
-                    <span
-                      style={{ alignContent: "center", fontWeight: "bold" }}
-                    >
-                      —
-                    </span>
+                    <span>—</span>
                     <input
                       type="number"
-                      name="tanggal_mm"
                       placeholder="MM"
                       value={r.tanggal_mm}
                       onChange={(e) =>
                         handleChange(idx, "tanggal_mm", e.target.value)
                       }
                     />
-                    <span
-                      style={{ alignContent: "center", fontWeight: "bold" }}
-                    >
-                      —
-                    </span>
+                    <span>—</span>
                     <input
                       type="number"
-                      name="tanggal_yyyy"
                       placeholder="YYYY"
                       value={r.tanggal_yyyy}
                       onChange={(e) =>
@@ -415,21 +476,15 @@ export default function EditModalSkl({
                   <div style={{ display: "flex", gap: 6 }}>
                     <input
                       type="text"
-                      name="tahun_awal"
                       placeholder="2024"
                       value={r.tahun_awal}
                       onChange={(e) =>
                         handleChange(idx, "tahun_awal", e.target.value)
                       }
                     />
-                    <span
-                      style={{ alignContent: "center", fontWeight: "bold" }}
-                    >
-                      —
-                    </span>
+                    <span>—</span>
                     <input
                       type="text"
-                      name="tahun_akhir"
                       placeholder="2025"
                       value={r.tahun_akhir}
                       onChange={(e) =>
@@ -450,9 +505,7 @@ export default function EditModalSkl({
                   <input
                     type="file"
                     accept="application/pdf"
-                    onChange={(e) =>
-                      handleChange(idx, "File", e.target.files[0])
-                    }
+                    onChange={(e) => handleFileChange(idx, e)}
                   />
                 </form>
               </div>
@@ -461,11 +514,15 @@ export default function EditModalSkl({
         </div>
 
         <div className="modal-footer">
-          <button className="btn-cancel" onClick={onClose}>
+          <button className="btn-cancel" onClick={onClose} disabled={isSaving}>
             Batal
           </button>
-          <button className="btn-save" onClick={handleSubmit}>
-            Simpan
+          <button
+            className="btn-save"
+            onClick={handleSubmit}
+            disabled={isSaving}
+          >
+            {isSaving ? "Menyimpan..." : "Simpan"}
           </button>
         </div>
       </div>

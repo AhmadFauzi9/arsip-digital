@@ -24,8 +24,60 @@ func init() {
 	}
 }
 
+// convertBulanIndoFuzzy menangani typo OCR (Jull -> Juli, Agst -> Agustus)
+func convertBulanIndoFuzzy(dateStr string) string {
+	lower := strings.ToLower(dateStr)
+
+	// Map typo umum hasil OCR
+	replacements := map[string]string{
+		"jull": "juli", "jul": "juli",
+		"agst": "agustus", "agt": "agustus",
+		"feb": "februari", "pebruari": "februari",
+		"okt": "oktober",
+		"nop": "november", "nopember": "november",
+		"des": "desember",
+		"jan": "januari",
+		"mar": "maret",
+		"jun": "juni",
+		"sep": "september",
+	}
+
+	for typo, fix := range replacements {
+		re := regexp.MustCompile(`\b` + typo + `\b`)
+		lower = re.ReplaceAllString(lower, fix)
+	}
+
+	re := regexp.MustCompile(`[\s\-\.,]+`)
+	normalizedStr := re.ReplaceAllString(lower, " ")
+
+	parts := strings.Fields(normalizedStr)
+	if len(parts) < 3 {
+		return dateStr
+	}
+
+	monthMap := map[string]string{
+		"januari": "01", "februari": "02", "maret": "03", "april": "04",
+		"mei": "05", "juni": "06", "juli": "07", "agustus": "08",
+		"september": "09", "oktober": "10", "november": "11", "desember": "12",
+	}
+
+	day := parts[0]
+	monthStr := parts[1]
+	year := parts[2]
+
+	if len(day) == 1 {
+		day = "0" + day
+	}
+
+	if monthNum, ok := monthMap[monthStr]; ok {
+		return fmt.Sprintf("%s/%s/%s", day, monthNum, year)
+	}
+
+	return dateStr
+}
+
 func UploadSKL(c *gin.Context) {
-	now := time.Now()
+	startTotal := time.Now()
 	batchID := "skl_" + time.Now().Format("20060102150405")
 
 	// 1. Ambil User ID
@@ -34,33 +86,26 @@ func UploadSKL(c *gin.Context) {
 		if parsedID, ok := id.(uint); ok {
 			userID = parsedID
 		} else {
-			helper.LogGagalUploadSKL(batchID, "(unknown)", "ID pengguna tidak valid", userID, now)
+			helper.LogGagalUploadSKL(batchID, "(unknown)", "ID pengguna tidak valid", userID, startTotal)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Kesalahan internal server: ID pengguna tidak valid."})
 			return
 		}
 	} else {
-		helper.LogGagalUploadSKL(batchID, "(unknown)", "ID pengguna tidak ditemukan di konteks", userID, now)
+		helper.LogGagalUploadSKL(batchID, "(unknown)", "ID pengguna tidak ditemukan di konteks", userID, startTotal)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Autentikasi gagal."})
 		return
 	}
 
-	// 2. Ambil Input Form (TANPA VALIDASI STRICT DI AWAL)
+	// 2. Ambil Input Form (Raw)
 	namaForm := strings.TrimSpace(c.PostForm("nama"))
 	nisnForm := strings.TrimSpace(c.PostForm("nisn"))
 	tempatLahirForm := strings.TrimSpace(c.PostForm("tempat_lahir"))
-	tanggalLahirStr := strings.TrimSpace(c.PostForm("tanggal_lahir"))
 	kelasForm := strings.TrimSpace(c.PostForm("kelas"))
 	tahunLulusForm := strings.TrimSpace(c.PostForm("tahun_lulus"))
-	keterangan := helper.NormalizeKeterangan(c.PostForm("keterangan"))
+	keteranganForm := helper.NormalizeKeterangan(c.PostForm("keterangan"))
 
-	var tanggalLahirParsedForm time.Time
-	if tanggalLahirStr != "" {
-		t, err := helper.ParseTanggalLahir(tanggalLahirStr)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Format tanggal lahir tidak valid. Gunakan dd/mm/yyyy"})
-			return
-		}
-		tanggalLahirParsedForm = t
+	if keteranganForm == "" {
+		keteranganForm = "-"
 	}
 
 	// 3. Validasi File Fisik
@@ -81,30 +126,31 @@ func UploadSKL(c *gin.Context) {
 		return
 	}
 
-	// Simpan File Sementara
-	tempFilePath := filepath.Join(os.TempDir(), fileHeader.Filename)
+	tempFilePath := filepath.Join(os.TempDir(), fmt.Sprintf("upload_skl_%d_%s", time.Now().UnixNano(), fileHeader.Filename))
 	if err := c.SaveUploadedFile(fileHeader, tempFilePath); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan file sementara"})
 		return
 	}
-	defer os.Remove(tempFilePath) // Cleanup
+	defer os.Remove(tempFilePath)
 
 	if !helper.IsValidPDF(tempFilePath) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "File PDF tidak valid atau rusak"})
 		return
 	}
 
-	// --- 4. PROSES OCR (NEW ENGINE) ---
-	// Menggunakan helper.ScanOCR yang mengembalikan struct models.OCRResult
+	// --- 4. PROSES OCR ---
+	log.Println("⏳ [DEBUG SKL] Memulai OCR Python Modular...")
+
 	ocrResult, err := helper.ScanOCR(tempFilePath)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memproses OCR: " + err.Error()})
 		return
 	}
 
-	// --- 5. Filter Jenis Dokumen (Anti-Ijazah) ---
-	// Jika engine mendeteksi IJAZAH, tolak file ini.
-	// Jika engine mendeteksi SKL atau SKL_MTS, proses lanjut.
+	log.Printf("🔍 [DEBUG SKL] NISN:'%s' Nama:'%s' Jenjang:'%s' Ket:'%s'",
+		ocrResult.NISN, ocrResult.NamaSiswa, ocrResult.JenjangPendidikan, ocrResult.Keterangan)
+
+	// 5. Validasi Jenis Dokumen
 	if ocrResult.JenjangPendidikan == "IJAZAH" {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": "File terdeteksi sebagai IJAZAH. Silakan upload di menu Arsip Ijazah.",
@@ -112,109 +158,133 @@ func UploadSKL(c *gin.Context) {
 		return
 	}
 
-	// --- 6. PENGGABUNGAN DATA (MERGING) ---
+	// --- 6. PENGGABUNGAN DATA (PRIORITAS: OCR > FORM) ---
+	// Logic ini meniru persis uploadSatuanIjazahController:
+	// "Jika data OCR valid, gunakan itu (menimpa form). Jika tidak, pakai form."
+
+	// NAMA
 	finalNama := namaForm
+	ocrNama := strings.ToUpper(strings.TrimSpace(ocrResult.NamaSiswa))
+	// Blacklist protection agar kata "LULUS" tidak dianggap nama
+	blacklistNama := []string{"LULUS", "SEKOLAH", "SKL", "SURAT", "KETERANGAN", "MADRASAH", "NEGERI"}
+	isBlacklisted := false
+	for _, b := range blacklistNama {
+		if strings.Contains(ocrNama, b) {
+			isBlacklisted = true
+			break
+		}
+	}
+	// [OCR Priority] Overwrite jika valid
+	if !isBlacklisted && len(ocrNama) > 3 {
+		finalNama = ocrResult.NamaSiswa
+	}
+
+	// NISN
 	finalNISN := nisnForm
+	regDigit := regexp.MustCompile(`[^0-9]`)
+	ocrNISNClean := regDigit.ReplaceAllString(ocrResult.NISN, "")
+	// [OCR Priority] Overwrite jika valid (>= 9 digit)
+	if len(ocrNISNClean) >= 9 {
+		finalNISN = ocrNISNClean
+	}
+
+	// TEMPAT LAHIR
 	finalTempatLahir := tempatLahirForm
-	finalTanggalLahir := tanggalLahirParsedForm
-	finalKelas := kelasForm
-	finalTahunLulus := tahunLulusForm
-
-	// Nama
-	if finalNama == "" || len(finalNama) < 3 {
-		if ocrResult.NamaSiswa != "" {
-			finalNama = ocrResult.NamaSiswa
-		}
+	// [OCR Priority] Overwrite jika ada isinya
+	if ocrResult.TempatLahir != "" {
+		finalTempatLahir = strings.TrimSpace(ocrResult.TempatLahir)
 	}
 
-	// NISN (Fallback ke OCR)
-	if finalNISN == "" {
-		if ocrResult.NISN != "" {
-			finalNISN = ocrResult.NISN
-		}
+	// TANGGAL LAHIR
+	var finalTanggalLahir time.Time
+	tglSource := c.PostForm("tanggal_lahir") // Default dari form
+	// [OCR Priority] Jika OCR dapat tanggal, coba gunakan itu dulu
+	if ocrResult.TanggalLahir != "" {
+		tglSource = ocrResult.TanggalLahir
 	}
 
-	// Tempat Lahir
-	if finalTempatLahir == "" {
-		if ocrResult.TempatLahir != "" {
-			finalTempatLahir = ocrResult.TempatLahir
-		}
-	}
+	// Parsing (Mencoba parsing source yang dipilih)
+	cleanDate := convertBulanIndoFuzzy(tglSource)
+	parsedDate, errDate := helper.ParseTanggalLahir(cleanDate)
 
-	// Tanggal Lahir
-	if finalTanggalLahir.IsZero() {
-		if ocrResult.TanggalLahir != "" {
-			// Helper ParseTanggalLahir menangani format standar
-			parsedOCRDate, err := helper.ParseTanggalLahir(ocrResult.TanggalLahir)
-			if err == nil {
-				finalTanggalLahir = parsedOCRDate
+	if errDate == nil {
+		finalTanggalLahir = parsedDate
+	} else {
+		// Fallback: Jika OCR gagal diparsing, coba balik lagi cek form user
+		if formDate := c.PostForm("tanggal_lahir"); formDate != "" {
+			if t, err := helper.ParseTanggalLahir(formDate); err == nil {
+				finalTanggalLahir = t
 			}
 		}
 	}
 
-	// Kelas (Mapping dari OCR jika ada)
-	// (Pastikan field 'Kelas' ditambahkan ke models.OCRResult, atau parsing manual jika perlu)
-	// Asumsi struct OCRResult sudah diupdate
-	if finalKelas == "" && ocrResult.Kelas != "" {
+	// KELAS
+	finalKelas := kelasForm
+	// [OCR Priority] Overwrite jika OCR dapat kelas
+	if ocrResult.Kelas != "" {
 		finalKelas = ocrResult.Kelas
 	}
 
-	// Tahun Lulus
+	// TAHUN LULUS
+	finalTahunLulus := tahunLulusForm
 	masterTahunRegex := regexp.MustCompile(`^\d{4}-\d{4}$`)
-	if finalTahunLulus == "" {
-		if ocrResult.TahunLulus != "" {
-			// Format OCR biasanya YYYY/YYYY atau YYYY
-			ocrTahunLulus := strings.ReplaceAll(ocrResult.TahunLulus, "/", "-")
-			if masterTahunRegex.MatchString(ocrTahunLulus) {
-				var a, b int
-				if n, err := fmt.Sscanf(ocrTahunLulus, "%4d-%4d", &a, &b); err == nil && n == 2 && b == a+1 {
-					finalTahunLulus = ocrTahunLulus
-				}
-			}
+	if ocrResult.TahunLulus != "" {
+		ocrTahunLulus := strings.ReplaceAll(ocrResult.TahunLulus, "/", "-")
+		// [OCR Priority] Overwrite jika format valid
+		if masterTahunRegex.MatchString(ocrTahunLulus) {
+			finalTahunLulus = ocrTahunLulus
 		}
 	}
 
-	// Keterangan Lulus (Fitur baru dari SKL OCR Engine)
-	if keterangan == "" && ocrResult.Keterangan != "" {
-		keterangan = helper.NormalizeKeterangan(ocrResult.Keterangan)
-	}
-	if keterangan == "" {
-		keterangan = "-"
+	// KETERANGAN
+	finalKeterangan := keteranganForm
+	// [OCR Priority] Overwrite jika OCR ada isinya
+	if ocrResult.Keterangan != "" {
+		finalKeterangan = helper.NormalizeKeterangan(ocrResult.Keterangan)
 	}
 
-	// --- 7. VALIDASI AKHIR (STRICT CHECK) ---
+	// --- 7. VALIDASI AKHIR & PERSIAPAN ---
 
-	// Validasi NISN
-	if finalNISN == "" || !regexp.MustCompile(`^\d{10}$`).MatchString(finalNISN) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "NISN harus 10 digit (Wajib diisi atau pastikan OCR jelas)"})
+	// Fix umum: Hapus angka 1 di depan jika 11 digit (artefak barcode/garis tepi)
+	if len(finalNISN) == 11 && strings.HasPrefix(finalNISN, "1") {
+		finalNISN = finalNISN[1:]
+	}
+
+	finalNISN = strings.TrimSpace(finalNISN)
+	if len(finalNISN) != 10 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("NISN harus 10 digit. Terdeteksi: '%s'. Pastikan foto jelas.", finalNISN)})
 		return
 	}
 
-	// Cek Duplikat NISN (Strict - Tidak ada Force Update)
+	// Cek Duplikat
 	var existing models.SKL
 	if config.DB.Where("nisn = ?", finalNISN).First(&existing).RowsAffected > 0 {
-		helper.LogGagalUploadSKL(batchID, "(pre-check)", "NISN sudah ada", userID, now)
+		helper.LogGagalUploadSKL(batchID, fileHeader.Filename, fmt.Sprintf("NISN %s sudah ada", finalNISN), userID, startTotal)
 		c.JSON(http.StatusConflict, gin.H{
 			"error": fmt.Sprintf("Data SKL dengan NISN %s sudah ada.", finalNISN),
 		})
 		return
 	}
 
-	// Validasi Nama
 	if finalNama == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Nama wajib diisi (tidak terdeteksi OCR)"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Nama siswa tidak terdeteksi. Silakan isi manual."})
 		return
 	}
 
-	// Validasi Tahun Lulus
+	// Validasi Format Tahun Lulus
 	if !masterTahunRegex.MatchString(finalTahunLulus) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Format tahun lulus tidak valid (YYYY-YYYY)."})
+		// Jika format salah, berikan error (karena SKL wajib punya tahun ajar yang jelas)
+		// Opsional: Bisa default ke tahun saat ini jika mau lebih longgar
+		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Format tahun lulus salah: '%s'. Gunakan YYYY-YYYY.", finalTahunLulus)})
 		return
 	}
+	// Validasi Logika Tahun (Selisih 1 tahun)
 	var y1, y2 int
-	if n, err := fmt.Sscanf(finalTahunLulus, "%4d-%4d", &y1, &y2); err != nil || n != 2 || y2 != y1+1 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Tahun kedua harus +1 dari tahun pertama (Contoh: 2024-2025)"})
-		return
+	if n, err := fmt.Sscanf(finalTahunLulus, "%4d-%4d", &y1, &y2); err == nil && n == 2 {
+		if y2 != y1+1 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Tahun ajaran tidak valid (%s). Harus selisih 1 tahun.", finalTahunLulus)})
+			return
+		}
 	}
 
 	// 8. Upload Cloud
@@ -232,7 +302,7 @@ func UploadSKL(c *gin.Context) {
 
 	fileForDrive, err := os.Open(tempFilePath)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuka file untuk upload"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuka file upload"})
 		return
 	}
 	defer fileForDrive.Close()
@@ -251,7 +321,7 @@ func UploadSKL(c *gin.Context) {
 		TanggalLahir: finalTanggalLahir,
 		Kelas:        strings.ToUpper(helper.SanitizeUTF8(finalKelas)),
 		TahunLulus:   helper.SanitizeUTF8(finalTahunLulus),
-		Keterangan:   keterangan,
+		Keterangan:   helper.SanitizeUTF8(helper.CapitalizeWords(finalKeterangan)),
 		NamaFile:     helper.SanitizeUTF8(namaFile),
 		LinkDrive:    helper.SanitizeUTF8(uploadResult.Link),
 		DriveFileID:  helper.SanitizeUTF8(uploadResult.FileID),

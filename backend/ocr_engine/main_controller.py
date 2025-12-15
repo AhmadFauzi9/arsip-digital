@@ -46,15 +46,23 @@ def detect_jenjang(raw_text):
     return "UNKNOWN"
 
 def standardize_output(data, jenjang, raw_text):
+    # Logika Penentuan Jenis Dokumen:
+    # 1. Cek apakah modul ekstraksi (scan_ocr_skl_mts) mengirimkan key "jenis_dokumen".
+    # 2. Jika tidak, cek apakah jenjang mengandung kata "SKL".
+    # 3. Jika tidak keduanya, default ke "IJAZAH".
+    
+    default_jenis = "SKL" if "SKL" in jenjang else "IJAZAH"
+    jenis_dok = data.get("jenis_dokumen", default_jenis)
+
     # Mapping Data agar sesuai Struct Go `OCRResult`
     return {
         "jenjang_pendidikan": jenjang,     # Struct: JenjangPendidikan
         "jenjang_terdeteksi": jenjang,     # Backup identifier
-        "jenis_dokumen": "IJAZAH",         # Default type
+        "jenis_dokumen": jenis_dok,        # <--- UPDATED: Tidak lagi hardcode "IJAZAH"
         
-        "nomor_ijazah": data.get("no_ijazah", ""),
+        "nomor_ijazah": data.get("nomor_ijazah", data.get("no_ijazah", "")), # Handle perbedaan key
         "nomor_keputusan": data.get("no_keputusan", ""),
-        "nama_siswa": data.get("nama", ""), # Key harus nama_siswa
+        "nama_siswa": data.get("nama", ""), 
         "nisn": data.get("nisn", ""),
         "tempat_lahir": data.get("tempat_lahir", ""),
         "tanggal_lahir": data.get("tanggal_lahir", ""),

@@ -150,6 +150,66 @@ export async function handleBulkEdit(items, onSuccess) {
   return true;
 }
 
+// === FUNGSI INI UNTUK MENANGANI UPDATE SINGLE + FILE ===
+export async function handleUpdateSingleIjazah(
+  id,
+  data,
+  file,
+  confirmations = {}
+) {
+  const url = api(`/ijazah/update/${id}`);
+  const token = getAuthToken();
+
+  const formData = new FormData();
+
+  // 1. Masukkan Data Teks
+  formData.append("nisn", data.NISN || "");
+  formData.append("nama_siswa", data.NamaSiswa || "");
+  formData.append("tempat_lahir", data.TempatLahir || "");
+  formData.append("tanggal_lahir", data.TanggalLahir || ""); // Format YYYY-MM-DD dari EditModal
+  formData.append("kelas", data.Kelas || "");
+  formData.append("tahun_lulus", data.TahunLulus || "");
+  formData.append("no_ijazah", data.NoIjazah || "");
+  formData.append("no_keputusan", data.NoKeputusan || "");
+  formData.append("keterangan", data.Keterangan || "");
+
+  // 2. Masukkan Data Konfirmasi (jika ada)
+  if (confirmations.confirm_nisn_change) {
+    formData.append("confirm_nisn_change", "true");
+  }
+  if (confirmations.confirm_file_overwrite) {
+    formData.append("confirm_file_overwrite", "true");
+  }
+
+  // 3. Masukkan File (Jika User Mengupload Baru)
+  if (file && file instanceof File) {
+    formData.append("file", file);
+  }
+
+  // 4. Kirim Request
+  const res = await fetch(url, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      // JANGAN set Content-Type ke application/json, biarkan browser set multipart/form-data boundary
+    },
+    body: formData,
+  });
+
+  // 5. Baca Response JSON
+  // Backend Go Anda mengembalikan JSON baik saat sukses, error, maupun butuh konfirmasi
+  let result;
+  try {
+    result = await res.json();
+  } catch (e) {
+    throw new Error("Gagal memproses respon server.");
+  }
+
+  // 6. Return full result agar UI bisa mengecek flag 'require_...'
+  // Kita sertakan status HTTP juga untuk pengecekan error non-logis
+  return { ...result, status: res.status };
+}
+
 // === BULK DELETE ===
 export async function handleBulkDelete(items, onSuccess) {
   if (!items || !items.length) throw new Error("Tidak ada item dipilih");
