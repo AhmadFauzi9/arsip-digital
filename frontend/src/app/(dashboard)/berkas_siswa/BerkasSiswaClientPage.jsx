@@ -1,41 +1,38 @@
 // src/app/(dashboard)/berkas_siswa/BerkasSiswaClientPage.jsx
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import Modal, { safeOpenModal, safeCloseModal } from "@/components/Modal";
+import { useEffect, useState } from "react";
+import Modal, { safeOpenModal } from "@/components/Modal";
 import { makeAuthenticatedRequest } from "@/utils/auth";
 import { api } from "@/utils/config";
-import {
-  handleViewIjazah,
-  handleDeleteIjazah,
-  handleViewKK,
-  handleDeleteKK,
-} from "@/utils/berkasSiswaActionHandler";
-import ActionButtonsBerkasSiswa from "@/components/berkas_siswa/ActionButtonsBerkasSiswa";
 import ToolbarBerkasSiswaAction from "@/components/berkas_siswa/ToolbarBerkasSiswaAction";
 import {
   UploadBerkasSiswaForm,
   UploadBatchBerkasSiswaForm,
 } from "@/components/berkas_siswa/uploadBerkasSiswaFormModal";
+// Import Action Buttons yang sudah di-refactor
+import ActionButtonsBerkasSiswa from "@/components/berkas_siswa/ActionButtonsBerkasSiswa";
 
+// --- MAIN COMPONENT ---
 export default function BerkasSiswaClientPage({
   tingkat,
   initialAllData,
-  initialActiveTab, // Ini adalah 'kelas_7', 'kelas_8', dll.
+  initialActiveTab,
 }) {
-  // --- STATE DECLARATIONS ---
   const [data, setData] = useState([]);
   const [allData, setAllData] = useState(initialAllData || []);
   const [loading, setLoading] = useState(false);
   const [selectedItems, setSelectedItems] = useState([]);
-  const [activeTab, setActiveTab] = useState(""); // Ini adalah '7-A', '7-B', dll.
+  const [activeTab, setActiveTab] = useState("");
   const [classes, setClasses] = useState([]);
   const [classInfo, setClassInfo] = useState({});
+
+  // Modal States
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [uploadItem, setUploadItem] = useState(null);
   const [isUploadBatchOpen, setIsUploadBatchOpen] = useState(false);
-  const prevIsUploadBatchOpen = useRef(isUploadBatchOpen);
 
+  // Modal Info/Confirm Global
   const [modal, setModal] = useState({
     isOpen: false,
     type: "info",
@@ -44,22 +41,20 @@ export default function BerkasSiswaClientPage({
     onConfirm: null,
   });
 
-  const handleOpenUploadBatch = () => {
-    setIsUploadBatchOpen(true);
-  };
+  const handleOpenUploadBatch = () => setIsUploadBatchOpen(true);
 
   // --- EFFECTS ---
+
+  // 1. Setup Data
   useEffect(() => {
     if (Modal.initializeHelpers) Modal.initializeHelpers(setModal);
 
-    // 1. Filter kelas yang valid berdasarkan tingkat URL (initialActiveTab)
     const uniqueClasses = [
       ...new Set(
         allData
           .map((item) => item.kelas)
           .filter((kelas) => {
             if (!initialActiveTab || !kelas) return false;
-
             let kelasPrefix = "";
             switch (initialActiveTab) {
               case "kelas_7":
@@ -81,35 +76,27 @@ export default function BerkasSiswaClientPage({
                 kelasPrefix = "XII";
                 break;
             }
-            // Pastikan kelas dimulai dengan prefix yang benar (misal "7")
             return kelas.startsWith(kelasPrefix);
           })
       ),
     ].sort();
 
-    // 2. Update State Daftar Kelas
     setClasses(uniqueClasses);
 
-    // 3. LOGIKA CERDAS PENENTUAN TAB AKTIF (FIX)
     let nextTab = activeTab;
-
     if (uniqueClasses.length > 0) {
-      // Jika belum ada tab yang dipilih, ATAU tab yang dipilih sudah tidak ada di data baru (karena dihapus)
       if (!activeTab || !uniqueClasses.includes(activeTab)) {
-        nextTab = uniqueClasses[0]; // Pindah otomatis ke tab pertama (misal 7-B)
+        nextTab = uniqueClasses[0];
         setActiveTab(nextTab);
       }
     } else {
-      // Jika data habis total
       nextTab = "";
       setActiveTab("");
     }
 
-    // 4. Filter Data Berdasarkan Tab yang SUDAH DIPASTIKAN VALID
     const filteredData = allData.filter((item) => item.kelas === nextTab);
     setData(filteredData);
 
-    // 5. Set Info Kelas
     if (filteredData.length > 0) {
       setClassInfo({
         kelas: filteredData[0].kelas,
@@ -119,27 +106,19 @@ export default function BerkasSiswaClientPage({
     } else {
       setClassInfo({});
     }
-  }, [allData, activeTab, initialActiveTab]); // Dependencies tetap
+  }, [allData, activeTab, initialActiveTab]);
 
-  // --- FUNCTION DEFINITIONS ---
-  // PERBAIKAN: Pastikan refreshData didefinisikan di sini, sebelum return statement
   const refreshData = async () => {
     setLoading(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 300));
-
       const res = await makeAuthenticatedRequest(api(`/berkas_siswa/list`), {
         method: "GET",
       });
       const arr = Array.isArray(res) ? res : res?.data ?? [];
       setAllData(arr);
     } catch (err) {
-      console.error("Gagal memuat berkas siswa:", err);
-      safeOpenModal(
-        "error",
-        err?.message || "Gagal memuat data.",
-        "Peringatan"
-      );
+      safeOpenModal("error", err?.message || "Gagal memuat data.");
     } finally {
       setLoading(false);
     }
@@ -149,7 +128,6 @@ export default function BerkasSiswaClientPage({
     setActiveTab(kelas);
     const filteredData = allData.filter((item) => item.kelas === kelas);
     setData(filteredData);
-
     if (filteredData.length > 0) {
       setClassInfo({
         kelas: filteredData[0].kelas,
@@ -159,58 +137,34 @@ export default function BerkasSiswaClientPage({
     }
   };
 
-  const onUploadSuccess = async () => {
-    await refreshData();
-    safeOpenModal("success", "Data siswa berhasil diupload!", "Berhasil");
-  };
-
-  const openUploadModal = (item) => {
-    setUploadItem(item);
-    setIsUploadOpen(true);
-  };
-
-  const closeUploadModal = () => {
-    setIsUploadOpen(false);
-    setUploadItem(null);
-  };
-
+  // --- STYLING HELPERS ---
   const getKeteranganStyle = (ketRaw) => {
     const ket = (ketRaw || "").toString().toUpperCase();
+    if (ket.includes("BLUR") || ket.includes("RUSAK")) return "keterangan-blur";
+    if (ket.includes("KURANG") || ket.includes("BELUM"))
+      return "keterangan-kurang";
     if (ket.includes("LENGKAP")) return "keterangan-lengkap";
-    if (ket.includes("KURANG")) return "keterangan-kurang";
-    if (ket.includes("BLUR")) return "keterangan-blur";
     return "keterangan-default";
   };
 
-  const getBerkasIcon = (value) => {
-    const val = (value || "").toString().toLowerCase();
-    if (val === "ada")
-      return {
-        icon: "/icons/check-green-bold.svg",
-        alt: "Ada",
-        active: true,
-        className: "status-ada",
-      };
-    if (val === "blur")
+  const getBerkasIcon = (hasFile, statusText = "") => {
+    const isBlur = (statusText || "").toLowerCase().includes("blur");
+    if (hasFile && isBlur)
       return {
         icon: "/icons/check-orange.svg",
         alt: "Blur",
-        active: true,
         className: "status-blur",
       };
-    return {
-      icon: null,
-      alt: "",
-      active: false,
-      className: "status-tidak-ada",
-    };
+    if (hasFile)
+      return {
+        icon: "/icons/check-green-bold.svg",
+        alt: "Ada",
+        className: "status-ada",
+      };
+    return { icon: null, alt: "", className: "" };
   };
 
-  // const handleSoftDeleteFile = async (item, fileType) => {
-  //   const endpoint = `/api/berkas_siswa/delete/${item.id}/${fileType}`;
-  //   await makeAuthenticatedRequest(endpoint, { method: "DELETE" });
-  // };
-
+  // --- RENDER TABLE ---
   const renderRows = () => {
     if (loading)
       return (
@@ -218,7 +172,6 @@ export default function BerkasSiswaClientPage({
           <td colSpan={10}>Memuat data...</td>
         </tr>
       );
-
     if (!data.length)
       return (
         <tr>
@@ -231,119 +184,65 @@ export default function BerkasSiswaClientPage({
     return data.map((item, idx) => {
       const no = idx + 1;
       const rowClass = no % 2 !== 0 ? "row-even" : "row-odd";
-      const berkasIjazah = getBerkasIcon(item.berkas_ijazah);
-      const berkasKK = getBerkasIcon(item.berkas_kk);
       const ketClassName = getKeteranganStyle(item.keterangan);
+      const itemId = item.ID || item.id || idx;
 
       return (
-        <tr key={item.ID || idx} className={rowClass}>
+        <tr key={itemId} className={rowClass}>
           <td style={{ textAlign: "center" }}>{no}</td>
           <td style={{ textAlign: "center" }}>{item.induk || "-"}</td>
           <td style={{ textAlign: "center" }}>{item.nisn || "-"}</td>
           <td className="keterangan">
             {item.nama_siswa || item.NamaSiswa || "-"}
           </td>
-          {/* IJAZAH PAGE 1 (DEPAN IJAZAH / BIODATA IJAZAH) */}
-          <td className="berkas-cell">
-            <div style={{ textAlign: "center" }}>
-              <img
-                className={berkasIjazah.className}
-                src={berkasIjazah.icon}
-                alt={berkasIjazah.alt}
-              />
-            </div>
-          </td>
-          {/* IJAZAH PAGE 2 (BELAKANG IJAZAH / TRANSKIP NILAI) */}
-          {/* Saya ingin jika file ijazah ada 2 lembar, 1. halaman depan ijazah dan 2. halaman 
-          belakang ijazah / trasnkip maka status bagian Belakang ijazah centang hijau.
-           jika file ijazah hanya 1 lembar, berarti status belakang ijazah / trasnkip kosong */}
-          <td className="berkas-cell">
-            <div style={{ textAlign: "center" }}>
-              <img
-                className={berkasIjazah.className}
-                src={berkasIjazah.icon}
-                alt={berkasIjazah.alt}
-              />
-            </div>
-          </td>
-          {/* TOMBOL AKSI IJAZAH */}
-          <td className="btn-action" style={{ whiteSpace: "nowrap" }}>
-            <div style={{ textAlign: "center" }}>
-              <button
-                className="btn-view"
-                title="Lihat Ijazah"
-                disabled={!berkasIjazah.active}
-                onClick={() => berkasIjazah.active && handleViewIjazah(item)}
-              >
-                <img src="/icons/view-eye-black.svg" alt="View" />
-              </button>
-              <button
-                className="btn-delete"
-                title="Hapus Ijazah"
-                disabled={!berkasIjazah.active}
-                onClick={() =>
-                  berkasIjazah.active && handleDeleteIjazah(item, refreshData)
-                }
-              >
-                <img src="/icons/delete-file-red.svg" alt="Delete" />
-              </button>
-            </div>
-          </td>
 
-          <td className="berkas-cell">
-            <div style={{ textAlign: "center" }}>
-              <img
-                className={berkasKK.className}
-                src={berkasKK.icon}
-                alt={berkasKK.alt}
-              />
-            </div>
-          </td>
-          <td className="btn-action" style={{ whiteSpace: "nowrap" }}>
-            <div style={{ textAlign: "center" }}>
-              <button
-                className="btn-view"
-                title="Lihat KK"
-                disabled={!berkasKK.active}
-                onClick={() => berkasKK.active && handleViewKK(item)}
+          {/* Ikon Status File */}
+          {[
+            { has: item.has_ijazah_depan, ket: item.keterangan },
+            { has: item.has_ijazah_belakang, ket: item.keterangan },
+            { has: item.has_kk, ket: item.keterangan },
+          ].map((fileStat, i) => {
+            const iconData = getBerkasIcon(fileStat.has, fileStat.ket);
+            return (
+              <td
+                key={i}
+                className="berkas-cell"
+                style={{ textAlign: "center" }}
               >
-                <img src="/icons/view-eye-black.svg" alt="View" />
-              </button>
-              <button
-                className="btn-delete"
-                title="Hapus KK"
-                disabled={!berkasKK.active}
-                onClick={() =>
-                  berkasKK.active && handleDeleteKK(item, refreshData)
-                }
-              >
-                <img src="/icons/delete-file-red.svg" alt="Delete" />
-              </button>
-            </div>
-          </td>
+                {iconData.icon ? (
+                  <img
+                    src={iconData.icon}
+                    className={iconData.className}
+                    alt={iconData.alt}
+                  />
+                ) : (
+                  "-"
+                )}
+              </td>
+            );
+          })}
+
           <td className="keterangan berkas-siswa">
             <span className={`keterangan-badge ${ketClassName}`}>
-              {item.keterangan || "-"}{" "}
-            </span>{" "}
+              {item.keterangan || "-"}
+            </span>
           </td>
+
+          {/* === GROUP ACTION BUTTONS === */}
+          {/* Semua logic tombol (View, Edit, Download, Delete File, Trash) ada di sini */}
           <ActionButtonsBerkasSiswa
             item={item}
             onActionSuccess={refreshData}
-            onUploadClick={() => openUploadModal(item)}
+            onUploadClick={() => {
+              setUploadItem(item);
+              setIsUploadOpen(true);
+            }}
           />
         </tr>
       );
     });
   };
 
-  // Helper tanggal bahasa Indonesia untuk tanda tangan
-  const tanggalCetak = new Date().toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-
-  // --- RENDER RETURN ---
   return (
     <div className="arsip-ijazah-body">
       <div className="container">
@@ -410,7 +309,6 @@ export default function BerkasSiswaClientPage({
                   </tr>
                 </tbody>
               </table>
-
               <ToolbarBerkasSiswaAction
                 selectedItems={selectedItems}
                 openModal={safeOpenModal}
@@ -429,59 +327,61 @@ export default function BerkasSiswaClientPage({
                     <th rowSpan={2}>Induk</th>
                     <th rowSpan={2}>NISN</th>
                     <th rowSpan={2}>Nama</th>
-                    <th colSpan={3}>Berkas Ijazah</th>
-                    <th colSpan={2}>Berkas KK</th>
+                    <th colSpan={2}>Ijazah</th>
+                    <th rowSpan={2}>KK</th>
                     <th rowSpan={2}>Keterangan</th>
-                    <th rowSpan={2}>Aksi</th>
+                    <th rowSpan={2} width="180">
+                      Aksi
+                    </th>
                   </tr>
                   <tr>
                     <th>Depan</th>
                     <th>Belakang</th>
-                    <th>Aksi</th>
-                    <th>Status</th>
-                    <th>Aksi</th>
                   </tr>
                 </thead>
-
                 <tbody>{renderRows()}</tbody>
               </table>
             </div>
           </div>
+
           <UploadBerkasSiswaForm
             isOpen={isUploadOpen}
-            onClose={closeUploadModal}
+            onClose={() => {
+              setIsUploadOpen(false);
+              setUploadItem(null);
+            }}
             item={uploadItem}
             onSave={async () => {
               refreshData();
-              closeUploadModal();
+              setIsUploadOpen(false);
               safeOpenModal("info", "Upload berhasil!", "Berhasil");
             }}
             onError={(msg) => safeOpenModal("error", msg, "Upload Gagal")}
           />
+          <UploadBatchBerkasSiswaForm
+            isOpen={isUploadBatchOpen}
+            onClose={() => setIsUploadBatchOpen(false)}
+            onSuccess={async () => {
+              await refreshData();
+              safeOpenModal(
+                "success",
+                "Data siswa berhasil diupload!",
+                "Berhasil"
+              );
+            }}
+            tingkat={initialActiveTab}
+          />
+
+          <Modal
+            isOpen={modal.isOpen}
+            type={modal.type}
+            title={modal.title}
+            message={modal.message}
+            onClose={() => setModal({ ...modal, isOpen: false })}
+            onConfirm={modal.onConfirm}
+          />
         </div>
       </div>
-      <UploadBatchBerkasSiswaForm
-        isOpen={isUploadBatchOpen}
-        onClose={() => setIsUploadBatchOpen(false)}
-        onSuccess={onUploadSuccess}
-        // PERBAIKAN: Ini sekarang benar, mengirim 'kelas_7', 'kelas_8', dll.
-        tingkat={initialActiveTab}
-      />
-
-      <Modal
-        isOpen={modal.isOpen}
-        type={modal.type}
-        title={modal.title}
-        message={modal.message}
-        onClose={() => setModal({ ...modal, isOpen: false })}
-        onConfirm={async () => {
-          try {
-            if (modal.onConfirm) await modal.onConfirm();
-          } catch (e) {
-            console.error(e);
-          }
-        }}
-      />
     </div>
   );
 }

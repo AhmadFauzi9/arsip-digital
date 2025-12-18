@@ -361,7 +361,7 @@ func UploadBatchBerkasSiswa(c *gin.Context) {
 			NamaSiswa:   nama,
 			Kelas:       kelas,
 			TahunAjaran: tahun,
-			Keterangan:  "Kurang Ijazah & KK",
+			Keterangan:  "Belum Lengkap",
 			StorageType: storageType,
 			UploadedBy:  userID.(uint),
 		}
@@ -410,7 +410,7 @@ func UploadBatchBerkasSiswa(c *gin.Context) {
 	})
 }
 
-// 🚀 UploadSatuanBerkasSiswa: Versi Asinkron dengan Status Polling
+// 🚀 UploadSatuanBerkasSiswa: Versi Asinkron dengan Split Storage & Validasi Halaman Ketat
 func UploadSatuanBerkasSiswa(c *gin.Context) {
 	// =======================
 	// 1. GLOBAL PANIC RECOVER
@@ -426,7 +426,7 @@ func UploadSatuanBerkasSiswa(c *gin.Context) {
 	}()
 
 	// ===============================================================================
-	// 2. BIND FORM DATA
+	// 2. BIND DATA & FILE
 	// ===============================================================================
 	var input UploadBerkasSiswaInput
 	if err := c.ShouldBind(&input); err != nil {
@@ -434,21 +434,9 @@ func UploadSatuanBerkasSiswa(c *gin.Context) {
 		return
 	}
 
-	fileIjazah, _ := c.FormFile("file_ijazah")
+	fileIjazahDepan, _ := c.FormFile("file_ijazah_depan")
+	fileIjazahBelakang, _ := c.FormFile("file_ijazah_belakang")
 	fileKK, _ := c.FormFile("file_kk")
-
-	if fileIjazah == nil && fileKK == nil {
-		id := c.Param("id")
-		var check models.BerkasSiswa
-		tx := config.DB.Unscoped().Where("id = ?", id).First(&check)
-		if tx.Error == gorm.ErrRecordNotFound {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Minimal unggah satu file (Ijazah/KK)"})
-			return
-		} else if tx.Error != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": tx.Error.Error()})
-			return
-		}
-	}
 
 	// ===============================================================================
 	// 3. SAFE USER ID
@@ -458,118 +446,90 @@ func UploadSatuanBerkasSiswa(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "User tidak ditemukan (belum login)."})
 		return
 	}
-
 	var uploader uint
 	switch v := userRaw.(type) {
 	case uint:
 		uploader = v
 	case int:
 		uploader = uint(v)
-	case int64:
-		uploader = uint(v)
 	case float64:
 		uploader = uint(v)
-	case string:
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Format user_id tidak valid."})
-		return
 	default:
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Format user_id tidak valid."})
-		return
+		uploader = 0
 	}
 
 	// ===============================================================================
-	// 4. STORAGE TYPE
+	// 4. SETUP CONFIG & FETCH DATA
 	// ===============================================================================
 	storageType := strings.ToUpper(strings.TrimSpace(input.StorageType))
 	if storageType == "" {
 		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 	}
 
-	// ===============================================================================
-	// 5. FETCH EXISTING RECORD (BY ID or NISN)
-	// ===============================================================================
 	id := c.Param("id")
 	var existing models.BerkasSiswa
+	var isUpdate bool
 
+	// Cek ID dulu
 	tx := config.DB.Unscoped().Where("id = ?", id).First(&existing)
-	if tx.Error != nil {
-		if tx.Error == gorm.ErrRecordNotFound {
-			tx2 := config.DB.Unscoped().Where("nisn = ?", helper.SanitizeUTF8(input.NISN)).First(&existing)
-			if tx2.Error != nil && tx2.Error != gorm.ErrRecordNotFound {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": tx2.Error.Error()})
-				return
-			}
-		} else {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": tx.Error.Error()})
-			return
+	if tx.Error == nil {
+		isUpdate = true
+	} else if tx.Error == gorm.ErrRecordNotFound {
+		// Jika ID tidak ketemu, Cek NISN
+		tx2 := config.DB.Unscoped().Where("nisn = ?", helper.SanitizeUTF8(input.NISN)).First(&existing)
+		if tx2.Error == nil {
+			isUpdate = true
 		}
 	}
 
 	// ===============================================================================
-	// 6. VALIDASI DUPLIKASI BERDASARKAN INDUK (UNTUK CREATE DAN UPDATE)
+	// 5. VALIDASI OVERWRITE (CEK FILE LAMA)
 	// ===============================================================================
-	indukSanitized := helper.SanitizeUTF8(input.Induk)
+	conflictMessages := []string{}
+	needsConfirm := false
 
-	// Cek apakah data dengan nomor induk yang sama sudah ada
-	var duplicateInduk models.BerkasSiswa
-	query := config.DB.Unscoped().Where("induk = ?", indukSanitized)
-
-	// Jika ini adalah operasi update (ada id), kita perlu mengecualikan record ini dari pengecekan
-	if id != "" {
-		query = query.Where("id != ?", id)
+	if fileIjazahDepan != nil && existing.DriveFileIDIjazahDepan != "" {
+		conflictMessages = append(conflictMessages, "Ijazah (Depan)")
+		needsConfirm = true
+	}
+	if fileIjazahBelakang != nil && existing.DriveFileIDIjazahBelakang != "" {
+		conflictMessages = append(conflictMessages, "Ijazah (Belakang)")
+		needsConfirm = true
+	}
+	if fileKK != nil && existing.DriveFileIDKK != "" {
+		conflictMessages = append(conflictMessages, "Kartu Keluarga")
+		needsConfirm = true
 	}
 
-	if err := query.First(&duplicateInduk).Error; err == nil {
-		// Data dengan nomor induk yang sama sudah ada di record lain
-		c.JSON(http.StatusConflict, gin.H{
-			"error": fmt.Sprintf("Konflik: Nomor induk '%s' sudah digunakan oleh siswa '%s'.", indukSanitized, duplicateInduk.NamaSiswa),
-		})
-		return
-	} else if err != gorm.ErrRecordNotFound {
-		// Terjadi error lain saat query
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memeriksa duplikasi nomor induk: " + err.Error()})
-		return
-	}
-
-	// ===============================================================================
-	// 7. KONFIRMASI OVERWRITE
-	// ===============================================================================
-	needsIjazahConfirm := fileIjazah != nil && existing.DriveFileIDIjazah != ""
-	needsKKConfirm := fileKK != nil && existing.DriveFileIDKK != ""
-
-	if (needsIjazahConfirm || needsKKConfirm) && !input.ConfirmOverwrite {
-		msg := "File sudah ada."
-		if needsIjazahConfirm && needsKKConfirm {
-			msg = "File Ijazah dan KK sudah ada. Apakah anda ingin menimpa? Berkas tidak dapat dipulihkan"
-		} else if needsIjazahConfirm {
-			msg = "File Ijazah sudah ada. Apakah anda ingin menimpa? Berkas tidak dapat dipulihkan"
-		} else if needsKKConfirm {
-			msg = "File KK sudah ada. Apakah anda ingin menimpa? Berkas tidak dapat dipulihkan"
-		}
-
-		c.JSON(http.StatusConflict, gin.H{
-			"message":           msg,
-			"confirm_overwrite": true,
-		})
+	if needsConfirm && !input.ConfirmOverwrite {
+		msg := fmt.Sprintf("File berikut sudah ada: %s. Timpa?", strings.Join(conflictMessages, ", "))
+		c.JSON(http.StatusConflict, gin.H{"message": msg, "confirm_overwrite": true})
 		return
 	}
 
 	// ===============================================================================
-	// 8. DELETE FILE LAMA JIKA CONFIRMED
+	// 6. PRE-DELETE FILES
 	// ===============================================================================
 	if input.ConfirmOverwrite {
-		if needsIjazahConfirm {
-			_ = helper.DeleteFile(storageType, existing.DriveFileIDIjazah)
-			existing.DriveFileIDIjazah = ""
+		if fileIjazahDepan != nil && existing.DriveFileIDIjazahDepan != "" {
+			_ = helper.DeleteFile(storageType, existing.DriveFileIDIjazahDepan)
+			existing.DriveFileIDIjazahDepan = ""
+			existing.HasIjazahDepan = false
 		}
-		if needsKKConfirm {
+		if fileIjazahBelakang != nil && existing.DriveFileIDIjazahBelakang != "" {
+			_ = helper.DeleteFile(storageType, existing.DriveFileIDIjazahBelakang)
+			existing.DriveFileIDIjazahBelakang = ""
+			existing.HasIjazahBelakang = false
+		}
+		if fileKK != nil && existing.DriveFileIDKK != "" {
 			_ = helper.DeleteFile(storageType, existing.DriveFileIDKK)
 			existing.DriveFileIDKK = ""
+			existing.HasKK = false
 		}
 	}
 
 	// ===============================================================================
-	// 9. PASTIKAN FOLDER DROPBOX
+	// 7. SETUP FOLDER
 	// ===============================================================================
 	mainFolder := config.GetEnv("DROPBOX_MAIN_FOLDER_BERKAS", "/Arsip Berkas Siswa")
 	kelasFolder := fmt.Sprintf("Berkas Siswa %s %s", strings.ToUpper(input.Kelas), input.TahunAjaran)
@@ -577,140 +537,211 @@ func UploadSatuanBerkasSiswa(c *gin.Context) {
 
 	if storageType == "DROPBOX" {
 		if err := helper.PastikanFolderDropbox(fullFolder); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal setup folder: " + err.Error()})
 			return
 		}
 	}
 
 	// ===============================================================================
-	// 10. LOGIKA ASINKRON
+	// 8. PROSES UPLOAD ASINKRON (GOROUTINE)
 	// ===============================================================================
-
-	// 1. Buat Job ID unik
 	jobID := uuid.New().String()
-
-	// 2. Simpan status awal ke Redis
 	ctx := context.Background()
+
 	config.RedisClient.HSet(ctx, "job:"+jobID, "status", "processing")
-	config.RedisClient.Expire(ctx, "job:"+jobID, 10*time.Minute) // TTL 10 menit
+	config.RedisClient.Expire(ctx, "job:"+jobID, 10*time.Minute)
 
-	// 3. Jalankan proses upload di goroutine terpisah
 	go func() {
-		// --- SELURUH LOGIKA PEMROSESAN YANG LAMA DIMASUKKAN KE SINI ---
-		var resIjazah helper.UploadResult
-		var resKK helper.UploadResult
-		var errIjazah error
-		var errKK error
+		data := existing
+		data.Induk = helper.SanitizeUTF8(input.Induk)
+		data.NISN = helper.SanitizeUTF8(input.NISN)
+		data.NamaSiswa = helper.SanitizeUTF8(strings.ToUpper(input.NamaSiswa))
+		data.Kelas = helper.SanitizeUTF8(strings.ToUpper(input.Kelas))
+		data.TahunAjaran = helper.SanitizeUTF8(input.TahunAjaran)
+		data.StorageType = storageType
+		data.UploadedBy = uploader
 
-		if fileIjazah != nil {
-			resIjazah, errIjazah = processFileUpload(c, storageType, input.NISN, input.NamaSiswa, input.Kelas, "IJAZAH", fileIjazah, fullFolder)
-			if errIjazah != nil {
-				config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal memproses Ijazah: "+errIjazah.Error())
-				return
+		if existing.DeletedAt.Valid {
+			data.DeletedAt = gorm.DeletedAt{}
+		}
+
+		var resDepan, resBelakang, resKK helper.UploadResult
+		var err error
+
+		// =========================================================
+		// 🔥 OPTIMASI & VALIDASI: DETEKSI FILE GABUNGAN
+		// =========================================================
+		isCombinedFile := false
+
+		// Cek 1: Apakah input file fisik sama (Nama & Ukuran)
+		if fileIjazahDepan != nil && fileIjazahBelakang != nil {
+			if fileIjazahDepan.Filename == fileIjazahBelakang.Filename && fileIjazahDepan.Size == fileIjazahBelakang.Size {
+				isCombinedFile = true
 			}
 		}
 
-		if fileKK != nil {
-			resKK, errKK = processFileUpload(c, storageType, input.NISN, input.NamaSiswa, input.Kelas, "KK", fileKK, fullFolder)
-			if errKK != nil {
-				if resIjazah.FileID != "" {
-					_ = helper.DeleteFile(storageType, resIjazah.FileID)
+		// 🛡️ CEK 2 (SECURITY PATCH): Validasi Jumlah Halaman
+		if isCombinedFile {
+			ext := strings.ToLower(filepath.Ext(fileIjazahDepan.Filename))
+
+			if ext == ".pdf" {
+				pageCount, errPage := helper.GetPDFPageCount(fileIjazahDepan)
+
+				if errPage == nil {
+					// KASUS 1: Berhasil dibaca. Cek jumlah halaman.
+					if pageCount == 1 {
+						fmt.Printf("[INFO] PDF terbaca valid tapi hanya 1 halaman. Downgrade ke Depan saja.\n")
+						fileIjazahBelakang = nil
+						isCombinedFile = false
+					}
+					// Jika > 1, biarkan isCombinedFile = true
+				} else {
+					// KASUS 2: Gagal dibaca (Error Parser).
+					// Action: JANGAN DOWNGRADE. Asumsikan file valid tapi strukturnya rumit (Scan).
+					// Kita percaya user yang memilih opsi "Lengkap".
+					fmt.Printf("[WARNING] Gagal hitung halaman PDF (Scan/Corrupt?): %v. Menganggap file valid (Trust User).\n", errPage)
 				}
-				config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal memproses KK: "+errKK.Error())
+			}
+			// Jika bukan PDF (misal JPG), kita skip validasi page count dan percaya user.
+		}
+
+		// --- A. UPLOAD IJAZAH DEPAN ---
+		if fileIjazahDepan != nil {
+			tipeFile := "IJAZAH_DEPAN"
+			if isCombinedFile {
+				tipeFile = "IJAZAH_LENGKAP"
+			}
+
+			resDepan, err = processFileUpload(nil, storageType, input.NISN, input.NamaSiswa, input.Kelas, tipeFile, fileIjazahDepan, fullFolder)
+			if err != nil {
+				config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal Upload Ijazah Depan: "+err.Error())
 				return
 			}
+
+			data.NamaFileIjazahDepan = helper.SanitizeUTF8(resDepan.FileName)
+			data.LinkDriveIjazahDepan = helper.SanitizeUTF8(resDepan.Link)
+			data.DriveFileIDIjazahDepan = helper.SanitizeUTF8(resDepan.FileID)
+			data.HasIjazahDepan = true
 		}
 
-		// --- BUILD DATA DB ---
-		data := models.BerkasSiswa{
-			Induk:       indukSanitized,
-			NISN:        helper.SanitizeUTF8(input.NISN),
-			NamaSiswa:   helper.SanitizeUTF8(strings.ToUpper(input.NamaSiswa)),
-			Kelas:       helper.SanitizeUTF8(strings.ToUpper(input.Kelas)),
-			TahunAjaran: helper.SanitizeUTF8(input.TahunAjaran),
-			StorageType: helper.SanitizeUTF8(storageType),
-			UploadedBy:  uploader,
-		}
+		// --- B. UPLOAD IJAZAH BELAKANG ---
+		if fileIjazahBelakang != nil {
+			if isCombinedFile {
+				// Reuse file yang sama
+				resBelakang = resDepan
+			} else {
+				resBelakang, err = processFileUpload(nil, storageType, input.NISN, input.NamaSiswa, input.Kelas, "IJAZAH_BELAKANG", fileIjazahBelakang, fullFolder)
+				if err != nil {
+					if resDepan.FileID != "" && !isCombinedFile {
+						_ = helper.DeleteFile(storageType, resDepan.FileID)
+					}
+					config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal Upload Ijazah Belakang: "+err.Error())
+					return
+				}
+			}
 
-		if fileIjazah != nil {
-			data.NamaFileIjazah = helper.SanitizeUTF8(resIjazah.FileName)
-			data.LinkDriveIjazah = helper.SanitizeUTF8(resIjazah.Link)
-			data.DriveFileIDIjazah = helper.SanitizeUTF8(resIjazah.FileID)
+			data.NamaFileIjazahBelakang = helper.SanitizeUTF8(resBelakang.FileName)
+			data.LinkDriveIjazahBelakang = helper.SanitizeUTF8(resBelakang.Link)
+			data.DriveFileIDIjazahBelakang = helper.SanitizeUTF8(resBelakang.FileID)
+			data.HasIjazahBelakang = true
 		} else {
-			data.NamaFileIjazah = existing.NamaFileIjazah
-			data.LinkDriveIjazah = existing.LinkDriveIjazah
-			data.DriveFileIDIjazah = existing.DriveFileIDIjazah
+			// ✅ PENTING: RESET DATA BELAKANG JIKA FILE BELAKANG TIDAK ADA / DIBATALKAN
+			// Ini memastikan jika user upload file 1 halaman (gagal validasi gabungan),
+			// data lama di 'Belakang' (jika ada) ikut terhapus/reset statusnya.
+			data.NamaFileIjazahBelakang = ""
+			data.LinkDriveIjazahBelakang = ""
+			data.DriveFileIDIjazahBelakang = ""
+			data.HasIjazahBelakang = false
 		}
 
+		// --- C. UPLOAD KK ---
 		if fileKK != nil {
+			resKK, err = processFileUpload(nil, storageType, input.NISN, input.NamaSiswa, input.Kelas, "KK", fileKK, fullFolder)
+			if err != nil {
+				if resDepan.FileID != "" {
+					_ = helper.DeleteFile(storageType, resDepan.FileID)
+				}
+				if resBelakang.FileID != "" && resBelakang.FileID != resDepan.FileID {
+					_ = helper.DeleteFile(storageType, resBelakang.FileID)
+				}
+				config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal Upload KK: "+err.Error())
+				return
+			}
 			data.NamaFileKK = helper.SanitizeUTF8(resKK.FileName)
 			data.LinkDriveKK = helper.SanitizeUTF8(resKK.Link)
 			data.DriveFileIDKK = helper.SanitizeUTF8(resKK.FileID)
+			data.HasKK = true
+		}
+
+		// --- D. LOGIKA KETERANGAN STATUS ---
+		lengkapIjazah := data.HasIjazahDepan && data.HasIjazahBelakang
+		manualKet := strings.ToUpper(input.Keterangan)
+		isBlur := strings.Contains(manualKet, "BLUR") || strings.Contains(manualKet, "RUSAK")
+
+		if isBlur {
+			data.Keterangan = helper.CapitalizeWords(input.Keterangan)
 		} else {
-			data.NamaFileKK = existing.NamaFileKK
-			data.LinkDriveKK = existing.LinkDriveKK
-			data.DriveFileIDKK = existing.DriveFileIDKK
-		}
+			if lengkapIjazah && data.HasKK {
+				data.Keterangan = "Lengkap"
+			} else if lengkapIjazah && !data.HasKK {
+				data.Keterangan = "Kurang KK"
+			} else if !lengkapIjazah && data.HasKK {
+				if !data.HasIjazahDepan && !data.HasIjazahBelakang {
+					data.Keterangan = "Kurang Ijazah"
+				} else if !data.HasIjazahDepan {
+					data.Keterangan = "Kurang Ijazah (Depan)"
+				} else {
+					data.Keterangan = "Kurang Ijazah (Belakang)"
+				}
+			} else {
+				parts := []string{}
+				if !data.HasIjazahDepan {
+					parts = append(parts, "Ijazah Depan")
+				}
+				if !data.HasIjazahBelakang {
+					parts = append(parts, "Ijazah Belakang")
+				}
+				if !data.HasKK {
+					parts = append(parts, "KK")
+				}
 
-		hasIjazah := data.DriveFileIDIjazah != ""
-		hasKK := data.DriveFileIDKK != ""
-
-		data.BerkasIjazah = ternaryStr(hasIjazah, "ada", "")
-		data.BerkasKK = ternaryStr(hasKK, "ada", "")
-
-		ket := strings.ToUpper(input.Keterangan)
-		if hasIjazah && strings.Contains(ket, "IJAZAH BLUR") {
-			data.BerkasIjazah = "blur"
-		}
-		if hasKK && strings.Contains(ket, "KK BLUR") {
-			data.BerkasKK = "blur"
-		}
-
-		if hasIjazah && hasKK {
-			data.Keterangan = "Lengkap"
-		} else if hasIjazah && !hasKK {
-			data.Keterangan = "Kurang KK"
-		} else if !hasIjazah && hasKK {
-			data.Keterangan = "Kurang Ijazah"
-		} else {
-			data.Keterangan = "Belum Lengkap"
-		}
-
-		// --- SIMPAN DB ---
-		var dbErr error
-		var isUpdate bool
-
-		if tx.RowsAffected > 0 {
-			if existing.DeletedAt.Valid {
-				data.DeletedAt = gorm.DeletedAt{}
+				if len(parts) == 3 {
+					data.Keterangan = "Belum Lengkap"
+				} else {
+					data.Keterangan = "Kurang " + strings.Join(parts, " & ")
+				}
 			}
-			isUpdate = true
-			data.ID = existing.ID // Penting: pastikan ID tidak berubah saat update
-			dbErr = config.DB.Model(&existing).Updates(data).Error
+		}
+
+		// --- E. SIMPAN KE DATABASE ---
+		var dbErr error
+		if isUpdate {
+			data.ID = existing.ID
+			dbErr = config.DB.Save(&data).Error
 		} else {
 			dbErr = config.DB.Create(&data).Error
 		}
 
 		if dbErr != nil {
-			if resIjazah.FileID != "" {
-				_ = helper.DeleteFile(storageType, resIjazah.FileID)
+			// Cleanup All Files
+			if resDepan.FileID != "" {
+				_ = helper.DeleteFile(storageType, resDepan.FileID)
+			}
+			if resBelakang.FileID != "" && resBelakang.FileID != resDepan.FileID {
+				_ = helper.DeleteFile(storageType, resBelakang.FileID)
 			}
 			if resKK.FileID != "" {
 				_ = helper.DeleteFile(storageType, resKK.FileID)
 			}
-			config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal menyimpan ke database: "+dbErr.Error())
+
+			config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Database Error: "+dbErr.Error())
 			return
 		}
 
-		// --- JIKA BERHASIL, UPDATE STATUS DI REDIS ---
-		msg := "Data berkas siswa berhasil disimpan."
-		if isUpdate {
-			msg = "Data berkas siswa berhasil diperbarui."
-		}
+		msg := ternaryStr(isUpdate, "Data berhasil diperbarui.", "Data berhasil disimpan.")
 		config.RedisClient.HSet(ctx, "job:"+jobID, "status", "completed", "message", msg, "data_id", fmt.Sprintf("%d", data.ID))
 	}()
 
-	// 4. Langsung berikan response ke frontend dengan job_id
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Upload sedang diproses. Mohon tunggu.",
 		"job_id":  jobID,

@@ -1,6 +1,7 @@
 // FILE: src/app/api/berkas_siswa/delete/[id]/[type]/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function DELETE(request, { params }) {
   try {
@@ -13,25 +14,21 @@ export async function DELETE(request, { params }) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-
-    // ⚠️ PERHATIKAN BARIS INI: Harus menyertakan /${type} di akhir URL
-    // Jika /${type} hilang, Backend akan menganggap ini request hapus siswa!
-    const backendUrl = `${BACKEND_API_BASE}/api/berkas_siswa/delete/${id}/${type}`;
-
     console.log(
-      `🔥 Menghapus FILE SAJA (${type}) untuk ID ${id} ke: ${backendUrl}`
+      `🔥 Menghapus FILE SAJA (${type}) untuk ID ${id} ke: ${backendApi}`
     );
 
-    const backendResponse = await fetch(backendUrl, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      },
-      cache: "no-store",
-    });
+    const backendResponse = await fetch(
+      backendApi(`/berkas_siswa/delete/${id}/${type}`),
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+        cache: "no-store",
+      }
+    );
 
     if (!backendResponse.ok) {
       const errorText = await backendResponse.text();

@@ -210,7 +210,7 @@ export async function handleRestore(item, onActionSuccess) {
   return true;
 }
 
-// Fungsi untuk menghapus item secara permanen
+// Fungsi untuk menghapus item secara permanen by ID
 export async function handlePermanentDelete(item, onActionSuccess) {
   const id = item.ID ?? item.id;
   if (!id) {
@@ -229,7 +229,7 @@ export async function handlePermanentDelete(item, onActionSuccess) {
   return true;
 }
 
-// Fungsi untuk menghapus ijazah
+// Fungsi untuk soft delete ijazah siswa by ID
 export async function handleDeleteIjazah(item, onSuccess) {
   try {
     const id = item.ID ?? item.id;
@@ -277,7 +277,7 @@ export async function handleDeleteIjazah(item, onSuccess) {
   }
 }
 
-// Fungsi untuk menghapus KK
+// Fungsi untuk soft delete KK siswa by ID
 export async function handleDeleteKK(item, onSuccess) {
   try {
     const id = item.ID ?? item.id;
@@ -315,6 +315,120 @@ export async function handleDeleteKK(item, onSuccess) {
     );
   } catch (error) {
     safeOpenModal("error", error.message || "Gagal menghapus KK", "Error");
+  }
+}
+
+// Fungsi untuk menghapus ijazah secara PERMANEN
+export async function handlePermanentDeleteIjazah(item, onSuccess) {
+  try {
+    const id = item.ID ?? item.id;
+    if (!id) throw new Error("ID tidak valid");
+
+    safeOpenModal(
+      "confirm",
+      "⚠️ PERINGATAN: Apakah Anda yakin ingin menghapus file Ijazah ini secara PERMANEN? \n\nFile fisik di cloud storage akan dihapus total dan tidak dapat dikembalikan.",
+      "Hapus Permanen",
+      async () => {
+        try {
+          // 1. TAMPILKAN LOADING
+          safeOpenModal(
+            "loading",
+            "Sedang menghapus permanen file ijazah...",
+            "Memproses"
+          );
+
+          // 2. Lakukan Request ke API
+          // Endpoint: /berkas_siswa/permanent-delete/:id/ijazah
+          await makeAuthenticatedRequest(
+            api(`/berkas_siswa/permanent-delete/${id}/ijazah`),
+            {
+              method: "DELETE",
+            }
+          );
+
+          // 3. Tutup Loading & Tampilkan Sukses
+          safeCloseModal();
+          safeOpenModal(
+            "success",
+            "File Ijazah berhasil dihapus permanen",
+            "Berhasil"
+          );
+
+          if (onSuccess) onSuccess();
+        } catch (error) {
+          // 4. Handle Error
+          safeCloseModal();
+          safeOpenModal(
+            "error",
+            error.message || "Gagal menghapus permanen ijazah",
+            "Error"
+          );
+        }
+      }
+    );
+  } catch (error) {
+    safeOpenModal(
+      "error",
+      error.message || "Gagal memproses permintaan",
+      "Error"
+    );
+  }
+}
+
+// Fungsi untuk menghapus KK secara PERMANEN
+export async function handlePermanentDeleteKK(item, onSuccess) {
+  try {
+    const id = item.ID ?? item.id;
+    if (!id) throw new Error("ID tidak valid");
+
+    safeOpenModal(
+      "confirm",
+      "⚠️ PERINGATAN: Apakah Anda yakin ingin menghapus file KK ini secara PERMANEN? \n\nFile fisik di cloud storage akan dihapus total dan tidak dapat dikembalikan.",
+      "Hapus Permanen",
+      async () => {
+        try {
+          // 1. TAMPILKAN LOADING
+          safeOpenModal(
+            "loading",
+            "Sedang menghapus permanen file KK...",
+            "Memproses"
+          );
+
+          // 2. Lakukan Request ke API
+          // Endpoint: /berkas_siswa/permanent-delete/:id/kk
+          await makeAuthenticatedRequest(
+            api(`/berkas_siswa/permanent-delete/${id}/kk`),
+            {
+              method: "DELETE",
+            }
+          );
+
+          // 3. Tutup Loading & Tampilkan Sukses
+          safeCloseModal();
+          safeOpenModal(
+            "success",
+            "File KK berhasil dihapus permanen",
+            "Berhasil"
+          );
+
+          if (onSuccess) onSuccess();
+        } catch (error) {
+          // 4. Handle Error
+          safeCloseModal();
+          safeOpenModal(
+            "error",
+            error.message || "Gagal menghapus permanen KK",
+            "Error"
+          );
+        }
+      }
+    );
+  } catch (error) {
+    safeOpenModal(
+      "error",
+      error.message || "Gagal memproses permintaan",
+      "Error"
+    );
   }
 }
 
@@ -447,14 +561,19 @@ export function handlePrintTable() {
   tableHTML.innerHTML = `
     <thead>
       <tr>
-        <th width="5%">No</th>
-        <th width="10%">Induk</th>
-        <th width="12%">NISN</th>
-        <th width="35%">Nama Siswa</th>
-        <th width="8%">Ijazah</th>
-        <th width="8%">KK</th>
-        <th width="22%">Keterangan</th>
+        <th rowSpan="2" width="5%">No</th>
+        <th rowSpan="2" width="10%">Induk</th>
+        <th rowSpan="2" width="12%">NISN</th>
+        <th rowSpan="2" width="35%">Nama Siswa</th>
+        <th colSpan="2" width="8%">Ijazah</th>
+        <th rowSpan="2" width="8%">KK</th>
+        <th rowSpan="2" width="22%">Keterangan</th>
       </tr>
+       <tr>
+        <th>Depan</th>
+        <th>Belakang</th>
+      </tr>
+     
     </thead>
     <tbody></tbody>
   `;
@@ -471,7 +590,7 @@ export function handlePrintTable() {
     // Kita ambil kolom: No(0), Induk(1), NISN(2), Nama(3), Ijazah(4), KK(6), Ket(8)
     // Sesuaikan indeks ini dengan struktur tabel React Anda!
     // (Ingat: Kolom 5 dan 7 adalah tombol aksi, kita lewati)
-    const targetIndices = [0, 1, 2, 3, 4, 6, 8];
+    const targetIndices = [0, 1, 2, 3, 4, 5, 6, 7];
 
     targetIndices.forEach((idx) => {
       if (row.cells[idx]) {
@@ -526,11 +645,23 @@ export function handlePrintTable() {
   }, 100);
 }
 
-// Fungsi untuk menghapus bulk berdasarkan kelas
-export async function handleBulkDeleteByKelas(tingkat) {
+// Fungsi untuk soft delete bulk berdasarkan kelas
+export async function handleBulkSoftDeleteByKelas(tingkat) {
   try {
     await makeAuthenticatedRequest(
       api(`/berkas_siswa/delete-by-tingkat?tingkat=${tingkat}`),
+      { method: "DELETE" }
+    );
+  } catch (error) {
+    throw new Error(error.message || "Gagal menghapus data");
+  }
+}
+
+// Fungsi untuk delete bulk permanent berdasarkan kelas
+export async function handleBulkDeletePermanentByKelas(tingkat) {
+  try {
+    await makeAuthenticatedRequest(
+      api(`/berkas_siswa/delete-permanent-by-tingkat?tingkat=${tingkat}`),
       { method: "DELETE" }
     );
   } catch (error) {

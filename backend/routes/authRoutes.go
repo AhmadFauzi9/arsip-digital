@@ -80,10 +80,18 @@ func AuthRoutes(r *gin.Engine) {
 		berkas.GET("/view/:id/:type/:filename", berkas_siswa.ViewBerkasSiswa)
 		berkas.PUT("/update/:id", berkas_siswa.UpdateBerkasSiswa)
 		berkas.PUT("/restore/:id", berkas_siswa.RestoreBerkasSiswa)
-		berkas.DELETE("/delete/:id/:file_type", berkas_siswa.DeleteSingleFileBerkasSiswa)
+		// Soft Delete File by ID
+		berkas.DELETE("/delete/:id/:file_type", berkas_siswa.SoftDeleteSingleFileBerkasSiswa)
+		// Permanent Delete File by ID
+		berkas.DELETE("/permanent-delete/:id/:file_type", berkas_siswa.PermanentDeleteSingleFileBerkasSiswa)
+		// Soft Delete Metadata by ID
 		berkas.DELETE("/delete/:id", berkas_siswa.SoftDeleteBerkasSiswa)
+		// Permanent Delete Metadata & File by ID
 		berkas.DELETE("/permanent-delete/:id", berkas_siswa.PermanentDeleteBerkasSiswa)
+		// Soft Delete by Class/Tingkat
 		berkas.DELETE("/delete-by-class", berkas_siswa.SoftDeleteBerkasSiswaByClass)
+		// Bulk Permanent Delete by Class/Tingkat
+		berkas.DELETE("/delete-permanent-by-class", berkas_siswa.DeletePermanentBerkasSiswaByClass)
 		berkas.GET("/status/:job_id", controllers.GetUploadStatus)
 
 		// --> api/log_uploaded

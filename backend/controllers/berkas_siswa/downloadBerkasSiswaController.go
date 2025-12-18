@@ -1,4 +1,4 @@
-// FILE: downloadBerkasSiswaController.go
+// FILE: backend/controllers/berkas_siswa/downloadBerkasSiswaController.go
 package berkas_siswa
 
 import (
@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -18,18 +19,14 @@ import (
 	"gorm.io/gorm"
 )
 
-// ⬇️ DownloadBerkasSiswa: Mengunduh satu berkas siswa (streaming)
+// ⬇️ DownloadBerkasSiswa: Mengunduh berkas siswa (streaming)
 // Path: /download/:id/:file_type (file_type: ijazah atau kk)
+// Jika tipe 'ijazah' dan siswa punya depan+belakang, akan dimerge otomatis.
 func DownloadBerkasSiswa(c *gin.Context) {
 	id := c.Param("id")
-	fileType := strings.ToLower(c.Param("file_type")) // Ambil tipe file
-
-	fmt.Println("INFO: Handler DownloadBerkasSiswa dipanggil.")
-	fmt.Printf("INFO: ID: %s, File Type: %s\n", id, fileType)
+	fileType := strings.ToLower(c.Param("file_type"))
 
 	var berkas models.BerkasSiswa
-
-	// 1. Ambil data dari DB
 	if err := config.DB.First(&berkas, id).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Data berkas siswa tidak ditemukan."})
@@ -39,65 +36,139 @@ func DownloadBerkasSiswa(c *gin.Context) {
 		return
 	}
 
-	var driveFileID string
-	var dbFileName string
+	storageType := strings.ToUpper(strings.TrimSpace(berkas.StorageType))
+	if storageType == "" {
+		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
+	}
 
-	// 2. Tentukan File mana yang akan diunduh
+	var finalReader io.ReadCloser
+	var finalName string
+	var tempMergedPath string // Track temp file to delete later
+
+	// LOGIC DOWNLOAD (Mirip View Controller)
 	switch fileType {
 	case "ijazah":
-		driveFileID = berkas.DriveFileIDIjazah
-		dbFileName = berkas.NamaFileIjazah
+		// Cek ketersediaan file
+		hasDepan := berkas.HasIjazahDepan && berkas.DriveFileIDIjazahDepan != ""
+		hasBelakang := berkas.HasIjazahBelakang && berkas.DriveFileIDIjazahBelakang != ""
+
+		if hasDepan && hasBelakang {
+			// --- SKENARIO 1: MERGE DEPAN + BELAKANG ---
+			// 1. Download Stream Depan
+			r1, _, err1 := helper.DownloadFile(storageType, berkas.DriveFileIDIjazahDepan)
+			if err1 != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal download ijazah depan: " + err1.Error()})
+				return
+			}
+			defer r1.Close()
+
+			// 2. Download Stream Belakang
+			r2, _, err2 := helper.DownloadFile(storageType, berkas.DriveFileIDIjazahBelakang)
+			if err2 != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal download ijazah belakang: " + err2.Error()})
+				return
+			}
+			defer r2.Close()
+
+			// 3. Buffer ke Memory (Required by pdfcpu Merge)
+			buf1 := new(bytes.Buffer)
+			buf2 := new(bytes.Buffer)
+			io.Copy(buf1, r1)
+			io.Copy(buf2, r2)
+
+			readers := []io.ReadSeeker{
+				bytes.NewReader(buf1.Bytes()),
+				bytes.NewReader(buf2.Bytes()),
+			}
+
+			// 4. Merge
+			mergedPath, err := helper.MergePDFs(readers)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal merge PDF: " + err.Error()})
+				return
+			}
+
+			// 5. Open Merged File
+			fileMerged, err := os.Open(mergedPath)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuka file hasil merge."})
+				return
+			}
+
+			finalReader = fileMerged
+			finalName = fmt.Sprintf("IJAZAH_LENGKAP_%s_%s.pdf", helper.SanitizeFileName(berkas.NamaSiswa), berkas.NISN)
+			tempMergedPath = mergedPath
+
+		} else if hasDepan {
+			// --- SKENARIO 2: HANYA DEPAN ---
+			r, name, err := helper.DownloadFile(storageType, berkas.DriveFileIDIjazahDepan)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
+			finalReader = r
+			finalName = ternary(berkas.NamaFileIjazahDepan != "", berkas.NamaFileIjazahDepan, name)
+
+		} else if hasBelakang {
+			// --- SKENARIO 3: HANYA BELAKANG ---
+			r, name, err := helper.DownloadFile(storageType, berkas.DriveFileIDIjazahBelakang)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
+			finalReader = r
+			finalName = ternary(berkas.NamaFileIjazahBelakang != "", berkas.NamaFileIjazahBelakang, name)
+
+		} else {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Berkas Ijazah belum diunggah."})
+			return
+		}
+
 	case "kk":
-		driveFileID = berkas.DriveFileIDKK
-		dbFileName = berkas.NamaFileKK
+		if !berkas.HasKK || berkas.DriveFileIDKK == "" {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Berkas KK belum diunggah."})
+			return
+		}
+		r, name, err := helper.DownloadFile(storageType, berkas.DriveFileIDKK)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		finalReader = r
+		finalName = ternary(berkas.NamaFileKK != "", berkas.NamaFileKK, name)
+
 	default:
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Tipe file tidak valid. Gunakan 'ijazah' atau 'kk'."})
 		return
 	}
 
-	if driveFileID == "" {
-		c.JSON(http.StatusNotFound, gin.H{"error": fmt.Sprintf("File %s tidak ditemukan atau data tidak lengkap (ID file kosong).", strings.ToUpper(fileType))})
-		return
+	// CLEANUP
+	defer func() {
+		finalReader.Close()
+		if tempMergedPath != "" {
+			go func() {
+				time.Sleep(2 * time.Second)
+				os.Remove(tempMergedPath)
+			}()
+		}
+	}()
+
+	// Sanitasi nama file akhir
+	finalName = helper.SanitizeFileName(finalName)
+	if !strings.HasSuffix(strings.ToLower(finalName), ".pdf") {
+		finalName += ".pdf"
 	}
 
-	// 3. Tentukan Storage Type
-	storage := strings.ToUpper(strings.TrimSpace(berkas.StorageType))
-	if storage == "" {
-		storage = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
-	}
-
-	// 4. Panggil Helper Download
-	reader, autoFileName, err := helper.DownloadFile(storage, driveFileID)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Gagal mengunduh file %s dari %s: %v", strings.ToUpper(fileType), storage, err)})
-		return
-	}
-	defer reader.Close()
-
-	// 5. Tentukan Nama File Akhir
-	var finalFileName string
-	if strings.TrimSpace(dbFileName) != "" {
-		finalFileName = dbFileName
-	} else {
-		finalFileName = autoFileName
-	}
-	finalFileName = strings.TrimPrefix(finalFileName, "/")
-
-	// 6. Set Header dan Streaming
+	// STREAMING RESPONSE
 	c.Header("Content-Type", "application/pdf")
-	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", finalFileName))
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", finalName))
 	c.Status(http.StatusOK)
-	_, err = io.Copy(c.Writer, reader)
-	if err != nil {
-		c.AbortWithError(http.StatusInternalServerError, err)
-		return
-	}
+	io.Copy(c.Writer, finalReader)
 }
 
-// 🆕 DownloadBerkasSiswaByClass: Mengunduh semua berkas (ZIP) untuk satu kelas
-// Path: /download/zip-by-class (Method: POST)
+// 🆕 DownloadBerkasSiswaByClass: Mengunduh ZIP semua berkas dalam satu kelas
 func DownloadBerkasSiswaByClass(c *gin.Context) {
-	// 1. Bind request body untuk mendapatkan nama kelas
+	// 1. Bind Request
 	var req struct {
 		Kelas string `json:"kelas" binding:"required"`
 	}
@@ -107,15 +178,11 @@ func DownloadBerkasSiswaByClass(c *gin.Context) {
 	}
 
 	kelas := strings.TrimSpace(req.Kelas)
-	if kelas == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Kelas tidak boleh kosong."})
-		return
-	}
 
-	// 2. Cari semua siswa di kelas tersebut
+	// 2. Fetch Data Siswa
 	var siswaList []models.BerkasSiswa
 	if err := config.DB.Where("kelas = ?", kelas).Find(&siswaList).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data siswa untuk kelas tersebut."})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data siswa."})
 		return
 	}
 
@@ -124,61 +191,58 @@ func DownloadBerkasSiswaByClass(c *gin.Context) {
 		return
 	}
 
-	// 3. Buat buffer untuk ZIP di memory
+	// 3. Init ZIP Writer
 	zipBuffer := new(bytes.Buffer)
 	zipWriter := zip.NewWriter(zipBuffer)
 
-	// 4. Tambahkan file Excel dengan data siswa
+	// 4. Tambahkan Excel Rekap
 	if err := addExcelFileToZip(zipWriter, siswaList, kelas); err != nil {
 		fmt.Printf("WARNING: Gagal menambahkan file Excel: %v\n", err)
 	}
 
-	// 5. Iterasi setiap siswa dan tambahkan file ke ZIP
+	// 5. Iterasi Siswa & Tambahkan File ke ZIP
 	for _, siswa := range siswaList {
-		// Proses file Ijazah
-		if siswa.DriveFileIDIjazah != "" {
-			if err := addFileToZip(zipWriter, siswa, "ijazah"); err != nil {
-				fmt.Printf("WARNING: Gagal menambahkan file ijazah untuk %s: %v\n", siswa.NamaSiswa, err)
-			}
+		// A. Ijazah Depan
+		if siswa.HasIjazahDepan && siswa.DriveFileIDIjazahDepan != "" {
+			_ = addFileToZip(zipWriter, siswa, "IJAZAH_DEPAN", siswa.DriveFileIDIjazahDepan)
 		}
-
-		// Proses file KK
-		if siswa.DriveFileIDKK != "" {
-			if err := addFileToZip(zipWriter, siswa, "kk"); err != nil {
-				fmt.Printf("WARNING: Gagal menambahkan file kk untuk %s: %v\n", siswa.NamaSiswa, err)
-			}
+		// B. Ijazah Belakang
+		if siswa.HasIjazahBelakang && siswa.DriveFileIDIjazahBelakang != "" {
+			_ = addFileToZip(zipWriter, siswa, "IJAZAH_BELAKANG", siswa.DriveFileIDIjazahBelakang)
+		}
+		// C. KK
+		if siswa.HasKK && siswa.DriveFileIDKK != "" {
+			_ = addFileToZip(zipWriter, siswa, "KK", siswa.DriveFileIDKK)
 		}
 	}
 
-	// 6. Tutup zip writer (ini penting untuk menulis data ke buffer)
+	// 6. Finalize ZIP
 	if err := zipWriter.Close(); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyelesaikan pembuatan file ZIP: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal finalisasi ZIP: " + err.Error()})
 		return
 	}
 
-	// 7. Set header untuk response ZIP
-	zipFileName := fmt.Sprintf("berkas-siswa-%s-%s.zip", strings.ReplaceAll(kelas, " ", "_"), time.Now().Format("2006-01-02"))
+	// 7. Send Response
+	zipFileName := fmt.Sprintf("Berkas_Siswa_%s_%s.zip", strings.ReplaceAll(kelas, " ", "_"), time.Now().Format("2006-01-02"))
 	c.Header("Content-Type", "application/zip")
 	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", zipFileName))
 	c.Data(http.StatusOK, "application/zip", zipBuffer.Bytes())
 }
 
-// Helper function untuk menambahkan file Excel ke dalam ZIP
+// Helper: Add Excel Recap to ZIP
 func addExcelFileToZip(zipWriter *zip.Writer, siswaList []models.BerkasSiswa, kelas string) error {
-	// Buat file CSV (yang bisa dibuka di Excel)
 	csvBuffer := new(bytes.Buffer)
 	csvWriter := csv.NewWriter(csvBuffer)
 
-	// Tulis header CSV
+	// Update Header sesuai struktur baru
 	headers := []string{
-		"Induk", "NISN", "Nama Siswa", "Kelas", "Tahun Ajaran",
-		"Nama File KK", "Nama File Ijazah",
+		"Induk", "NISN", "Nama Siswa", "Kelas", "Tahun Ajaran", "Keterangan",
+		"Status Ijazah Depan", "Status Ijazah Belakang", "Status KK",
 	}
 	if err := csvWriter.Write(headers); err != nil {
-		return fmt.Errorf("gagal menulis header CSV: %w", err)
+		return err
 	}
 
-	// Tulis data siswa
 	for _, siswa := range siswaList {
 		record := []string{
 			siswa.Induk,
@@ -186,75 +250,53 @@ func addExcelFileToZip(zipWriter *zip.Writer, siswaList []models.BerkasSiswa, ke
 			siswa.NamaSiswa,
 			siswa.Kelas,
 			siswa.TahunAjaran,
-			siswa.NamaFileKK,
-			siswa.NamaFileIjazah,
+			siswa.Keterangan,
+			ternary(siswa.HasIjazahDepan, "ADA", "TIDAK ADA"),
+			ternary(siswa.HasIjazahBelakang, "ADA", "TIDAK ADA"),
+			ternary(siswa.HasKK, "ADA", "TIDAK ADA"),
 		}
 		if err := csvWriter.Write(record); err != nil {
-			return fmt.Errorf("gagal menulis data siswa ke CSV: %w", err)
+			return err
 		}
 	}
-
-	// Flush writer untuk memastikan semua data ditulis
 	csvWriter.Flush()
-	if err := csvWriter.Error(); err != nil {
-		return fmt.Errorf("error saat menulis CSV: %w", err)
-	}
 
-	// Buat entry di ZIP untuk file CSV
 	kelasSanitized := helper.SanitizeFileName(strings.ReplaceAll(kelas, " ", "_"))
-	zipEntryName := fmt.Sprintf("Data_Siswa_%s_%s.csv", kelasSanitized, time.Now().Format("2006-01-02"))
+	zipEntryName := fmt.Sprintf("Rekap_Data_%s.csv", kelasSanitized)
 
 	zipEntry, err := zipWriter.Create(zipEntryName)
 	if err != nil {
-		return fmt.Errorf("gagal membuat entry CSV di ZIP: %w", err)
+		return err
 	}
-
-	// Salin data CSV ke ZIP
 	if _, err := io.Copy(zipEntry, csvBuffer); err != nil {
-		return fmt.Errorf("gagal menulis CSV ke ZIP: %w", err)
+		return err
 	}
-
 	return nil
 }
 
-// Helper function untuk menambahkan file ke dalam ZIP
-func addFileToZip(zipWriter *zip.Writer, siswa models.BerkasSiswa, fileType string) error {
-	var driveFileID string
+// Helper: Add Single File to ZIP
+func addFileToZip(zipWriter *zip.Writer, siswa models.BerkasSiswa, fileLabel string, driveFileID string) error {
 	storage := strings.ToUpper(strings.TrimSpace(siswa.StorageType))
 	if storage == "" {
 		storage = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 	}
 
-	switch fileType {
-	case "ijazah":
-		driveFileID = siswa.DriveFileIDIjazah
-	case "kk":
-		driveFileID = siswa.DriveFileIDKK
-	default:
-		return fmt.Errorf("tipe file tidak valid")
-	}
-
-	// Unduh file dari storage
 	reader, _, err := helper.DownloadFile(storage, driveFileID)
 	if err != nil {
-		return fmt.Errorf("gagal mengunduh file %s: %w", fileType, err)
+		return fmt.Errorf("gagal download: %w", err)
 	}
 	defer reader.Close()
 
-	// Buat nama file di dalam ZIP
 	namaSiswaSanitized := helper.SanitizeFileName(strings.ReplaceAll(siswa.NamaSiswa, " ", "_"))
-	zipEntryName := fmt.Sprintf("%s_%s_%s.pdf", strings.ToUpper(fileType), namaSiswaSanitized, siswa.NISN)
+	// Format: TIPE_NAMA_NISN.pdf
+	zipEntryName := fmt.Sprintf("%s_%s_%s.pdf", fileLabel, namaSiswaSanitized, siswa.NISN)
 
-	// Buat entry baru di ZIP
 	zipEntry, err := zipWriter.Create(zipEntryName)
 	if err != nil {
-		return fmt.Errorf("gagal membuat entry di ZIP: %w", err)
+		return err
 	}
-
-	// Salin konten file ke entry ZIP
 	if _, err := io.Copy(zipEntry, reader); err != nil {
-		return fmt.Errorf("gagal menulis file ke ZIP: %w", err)
+		return err
 	}
-
 	return nil
 }

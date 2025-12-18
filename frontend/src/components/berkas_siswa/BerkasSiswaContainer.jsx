@@ -7,9 +7,11 @@ import { useEffect, useState } from "react";
 import Modal, { safeOpenModal, safeCloseModal } from "@/components/Modal";
 import {
   handleViewIjazah,
-  handleDeleteIjazah,
   handleViewKK,
+  handleDeleteIjazah,
   handleDeleteKK,
+  handlePermanentDeleteIjazah,
+  handlePermanentDeleteKK,
 } from "@/utils/berkasSiswaActionHandler";
 import ActionButtonsBerkasSiswa from "@/components/berkas_siswa/ActionButtonsBerkasSiswa";
 import ToolbarBerkasSiswaAction from "@/components/berkas_siswa/ToolbarBerkasSiswaAction";
@@ -153,7 +155,8 @@ export function BerkasSiswaContainer({ initialData, tingkat }) {
                 title="Hapus Ijazah"
                 disabled={!berkasIjazah.active}
                 onClick={() =>
-                  berkasIjazah.active && handleDeleteIjazah(item, refreshData)
+                  berkasIjazah.active &&
+                  handlePermanentDeleteIjazah(item, refreshData)
                 }
               >
                 <img src="/icons/delete-file-red.svg" alt="Delete" />
@@ -184,7 +187,7 @@ export function BerkasSiswaContainer({ initialData, tingkat }) {
                 title="Hapus KK"
                 disabled={!berkasKK.active}
                 onClick={() =>
-                  berkasKK.active && handleDeleteKK(item, refreshData)
+                  berkasKK.active && handlePermanentDeleteKK(item, refreshData)
                 }
               >
                 <img src="/icons/delete-file-red.svg" alt="Delete" />

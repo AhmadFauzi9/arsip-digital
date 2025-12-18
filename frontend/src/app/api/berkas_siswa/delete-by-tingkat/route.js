@@ -2,6 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function DELETE(request) {
   try {
@@ -27,25 +28,26 @@ export async function DELETE(request) {
 
     // 3. Setup URL Backend
     // Backend Path: DELETE /api/berkas_siswa/delete-by-class
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/berkas_siswa/delete-by-class`;
-
     console.log(
-      `🗑️ Bulk Delete request untuk kelas: ${kelasName} ke ${backendUrl}`
+      `🗑️ Bulk Delete request untuk kelas: ${kelasName} ke ${backendApi(
+        `/berkas_siswa/delete-by-class`
+      )}`
     );
 
     // 4. Forward ke Backend
     // PENTING: Backend 'SoftDeleteBerkasSiswaByClass' mengharapkan JSON Body {"kelas": "..."}
-    const backendResponse = await fetch(backendUrl, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json", // Wajib JSON
-      },
-      body: JSON.stringify({ kelas: kelasName }), // Konversi query param jadi JSON
-      cache: "no-store",
-    });
+    const backendResponse = await fetch(
+      backendApi(`/berkas_siswa/delete-by-class`),
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json", // Wajib JSON
+        },
+        body: JSON.stringify({ kelas: kelasName }), // Konversi query param jadi JSON
+        cache: "no-store",
+      }
+    );
 
     // 5. Handle Response
     if (!backendResponse.ok) {

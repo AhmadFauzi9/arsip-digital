@@ -6,6 +6,7 @@ import {
   handleDownloadZipByKelas,
   handlePrintTable,
   handleBulkDeleteByKelas,
+  handleBulkSoftDeleteByKelas,
 } from "@/utils/berkasSiswaActionHandler";
 
 export default function ToolbarBerkasSiswaAction({
@@ -127,7 +128,7 @@ export default function ToolbarBerkasSiswaAction({
                     "Menghapus"
                   );
                   try {
-                    await handleBulkDeleteByKelas(activeTab);
+                    await handleBulkSoftDeleteByKelas(activeTab);
                     openModal(
                       "success",
                       "Berhasil dipindahkan ke sampah.",

@@ -1,4 +1,4 @@
-// File: backend/models/berkas_siswa.go
+// FILE: backend/models/berkas_siswa.go
 package models
 
 import (
@@ -7,46 +7,54 @@ import (
 	"gorm.io/gorm"
 )
 
-// BerkasSiswa menyimpan data arsip berkas per siswa
 type BerkasSiswa struct {
 	ID        uint           `gorm:"primarykey" json:"id"`
 	CreatedAt time.Time      `json:"-"`
 	UpdatedAt time.Time      `json:"-"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 
-	// Data Siswa (metadata)
+	// Metadata Siswa
 	NamaSiswa   string `gorm:"size:255;index" json:"nama_siswa"`
 	Induk       string `gorm:"type:varchar(20);index" json:"induk"`
 	NISN        string `gorm:"type:varchar(20);uniqueIndex:idx_berkas_nisn" json:"nisn"`
 	Kelas       string `gorm:"size:10;index" json:"kelas"`
 	TahunAjaran string `gorm:"size:50" json:"tahun_ajaran"`
 
-	// Status Kelengkapan Berkas
-	BerkasIjazah string `gorm:"size:50" json:"berkas_ijazah"` // Contoh: ADA / TIDAK ADA / BLUR
-	BerkasKK     string `gorm:"size:50" json:"berkas_kk"`     // Contoh: ADA / TIDAK ADA / BLUR
-	Keterangan   string `gorm:"size:255" json:"keterangan"`
+	// Status Global
+	Keterangan string `gorm:"size:255" json:"keterangan"`
 
-	// ✅ Data File Ijazah (SEBELUMNYA HANYA SATU FILE DIGANTI DENGAN INI)
-	NamaFileIjazah    string `gorm:"size:255" json:"nama_file_ijazah"`
-	LinkDriveIjazah   string `gorm:"size:500" json:"link_drive_ijazah"`
-	DriveFileIDIjazah string `gorm:"size:255;index" json:"drive_file_id_ijazah"`
+	// --- FILE 1: IJAZAH BAGIAN DEPAN (Identitas) ---
+	HasIjazahDepan         bool   `gorm:"default:false" json:"has_ijazah_depan"`
+	NamaFileIjazahDepan    string `gorm:"size:255" json:"nama_file_ijazah_depan"`
+	LinkDriveIjazahDepan   string `gorm:"size:500" json:"link_drive_ijazah_depan"`
+	DriveFileIDIjazahDepan string `gorm:"size:255" json:"drive_file_id_ijazah_depan"`
 
-	// ✅ Data File KK
+	// --- FILE 2: IJAZAH BAGIAN BELAKANG (Transkrip Nilai) ---
+	HasIjazahBelakang         bool   `gorm:"default:false" json:"has_ijazah_belakang"`
+	NamaFileIjazahBelakang    string `gorm:"size:255" json:"nama_file_ijazah_belakang"`
+	LinkDriveIjazahBelakang   string `gorm:"size:500" json:"link_drive_ijazah_belakang"`
+	DriveFileIDIjazahBelakang string `gorm:"size:255" json:"drive_file_id_ijazah_belakang"`
+
+	// --- FILE 3: KARTU KELUARGA (KK) ---
+	HasKK         bool   `gorm:"default:false" json:"has_kk"`
 	NamaFileKK    string `gorm:"size:255" json:"nama_file_kk"`
 	LinkDriveKK   string `gorm:"size:500" json:"link_drive_kk"`
 	DriveFileIDKK string `gorm:"size:255;index" json:"drive_file_id_kk"`
 
 	StorageType string `json:"storage_type" gorm:"type:varchar(20);default:'dropbox'"`
-	UploadedBy  uint
+	UploadedBy  uint   `json:"uploaded_by"`
 }
 
-// CompareBerkasSiswa (tidak ada perubahan pada logic, hanya field yang diverifikasi)
 func CompareBerkasSiswa(a, b BerkasSiswa) bool {
 	return a.NISN == b.NISN &&
 		a.NamaSiswa == b.NamaSiswa &&
 		a.Kelas == b.Kelas &&
 		a.TahunAjaran == b.TahunAjaran &&
-		a.BerkasIjazah == b.BerkasIjazah &&
-		a.BerkasKK == b.BerkasKK &&
+		a.HasIjazahDepan == b.HasIjazahDepan &&
+		a.HasIjazahBelakang == b.HasIjazahBelakang &&
+		a.HasKK == b.HasKK &&
+		a.DriveFileIDIjazahDepan == b.DriveFileIDIjazahDepan &&
+		a.DriveFileIDIjazahBelakang == b.DriveFileIDIjazahBelakang &&
+		a.DriveFileIDKK == b.DriveFileIDKK &&
 		a.Keterangan == b.Keterangan
 }

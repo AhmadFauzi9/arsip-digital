@@ -1,3 +1,4 @@
+// FILE : /backend/helper/pdf.go
 package helper
 
 import (
@@ -12,6 +13,7 @@ import (
 	"image/png"
 	"io"
 	"log"
+	"mime/multipart"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,18 +22,18 @@ import (
 	"github.com/disintegration/gift"
 	"github.com/go-pdf/fpdf"
 	"github.com/rwcarlsen/goexif/exif"
+
+	// IMPORT PDFCPU YANG BENAR
+	"github.com/pdfcpu/pdfcpu/pkg/api"
+	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 )
 
 // Konfigurasi untuk performa, kualitas, dan caching
 const (
-	// maxDimensionForPDF adalah dimensi maksimal (sisi terpanjang) gambar yang akan di-embed ke PDF.
 	maxDimensionForPDF = 1000
-	// conversionTimeout mencegah proses konversi berjalan terlalu lama.
-	conversionTimeout = 30 * time.Second
-	// pdfOutputDir adalah direktori untuk menyimpan PDF yang sudah di-cache.
-	pdfOutputDir = "converted_pdfs"
-	// cacheTTL adalah lama cache akan disimpan di Redis.
-	cacheTTL = 24 * time.Hour
+	conversionTimeout  = 30 * time.Second
+	pdfOutputDir       = "converted_pdfs"
+	cacheTTL           = 24 * time.Hour
 )
 
 // isPDFFile memeriksa apakah file yang diunggah sudah berformat PDF
@@ -317,8 +319,6 @@ func convertImageToPDFInternal(ctx context.Context, imageReader io.Reader, filen
 		processedImg = img
 	}
 
-	// ... (Modifikasi dimulai dari sini) ...
-
 	// 7. Buat direktori output untuk PDF jika belum ada
 	if err := os.MkdirAll(pdfOutputDir, 0755); err != nil {
 		return "", fmt.Errorf("gagal membuat direktori output PDF: %w", err)
@@ -342,4 +342,67 @@ func convertImageToPDFInternal(ctx context.Context, imageReader io.Reader, filen
 
 	// Panggil buildPDFWithImageFile dengan outputPath yang sudah ditentukan
 	return buildPDFWithImageFile(processedImgPath, format, finalW, finalH, finalPdfPath)
+}
+
+// MergePDFs menggabungkan slice of io.Reader menjadi satu PDF
+// Digunakan untuk menggabung Ijazah Depan + Belakang secara on-the-fly
+func MergePDFs(readers []io.ReadSeeker) (string, error) {
+	tempDir := os.TempDir()
+	var filePaths []string
+
+	// 1. Simpan readers ke file sementara (pdfcpu butuh path file)
+	for i, r := range readers {
+		tempName := filepath.Join(tempDir, fmt.Sprintf("temp_merge_%d_%d.pdf", time.Now().UnixNano(), i))
+		outFile, err := os.Create(tempName)
+		if err != nil {
+			return "", err
+		}
+		if _, err := io.Copy(outFile, r); err != nil {
+			outFile.Close()
+			return "", err
+		}
+		outFile.Close()
+		filePaths = append(filePaths, tempName)
+		defer os.Remove(tempName)
+	}
+
+	// 2. Tentukan output
+	if err := os.MkdirAll("converted_pdfs", 0755); err != nil {
+		return "", fmt.Errorf("gagal membuat folder output: %w", err)
+	}
+	mergedFileName := fmt.Sprintf("merged_%d.pdf", time.Now().UnixNano())
+	destFile := filepath.Join("converted_pdfs", mergedFileName)
+
+	// 3. Merge menggunakan pdfcpu
+	conf := model.NewDefaultConfiguration()
+	// Parameter ke-3 (false) = jangan buat divider page
+	if err := api.MergeCreateFile(filePaths, destFile, false, conf); err != nil {
+		return "", fmt.Errorf("gagal merge PDF: %v", err)
+	}
+
+	return destFile, nil
+}
+
+// GetPDFPageCount menghitung jumlah halaman dalam file PDF multipart
+func GetPDFPageCount(fileHeader *multipart.FileHeader) (int, error) {
+	src, err := fileHeader.Open()
+	if err != nil {
+		return 0, err
+	}
+	defer src.Close()
+
+	// Konfigurasi default pdfcpu
+	conf := model.NewDefaultConfiguration()
+
+	// Gunakan ValidationRelaxed agar lebih toleran terhadap struktur PDF hasil scan (CamScanner, dll)
+	conf.ValidationMode = model.ValidationRelaxed
+
+	// Baca Context PDF untuk mendapatkan metadata (termasuk page count)
+	ctx, err := api.ReadContext(src, conf)
+	if err != nil {
+		return 0, err
+	}
+
+	// Kembalikan jumlah halaman
+	return ctx.PageCount, nil
 }
