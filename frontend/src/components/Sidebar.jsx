@@ -498,6 +498,22 @@ export default function Sidebar() {
                 <span className="description">Kelas 9</span>
               </Link>
             </li>
+            <li>
+              <Link
+                href="/berkas_siswa/arsip"
+                className={isActive("/berkas_siswa/arsip") ? "active" : ""}
+                data-tooltip="Arsip"
+              >
+                <Image
+                  src="/icons/white-archive-bookfile.svg"
+                  alt="Arsip"
+                  width={20}
+                  height={20}
+                  className="icon"
+                />
+                <span className="description">Arsip</span>
+              </Link>
+            </li>
           </ul>
         </div>
 

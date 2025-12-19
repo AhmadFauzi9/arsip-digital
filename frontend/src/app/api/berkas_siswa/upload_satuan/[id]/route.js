@@ -1,6 +1,7 @@
 // FILE: src/app/api/berkas_siswa/upload_satuan/[id]/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function POST(request, { params }) {
   try {
@@ -27,24 +28,22 @@ export async function POST(request, { params }) {
       backendFormData.append(key, value);
     }
 
-    // 4. Tentukan URL Backend
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/berkas_siswa/upload_satuan/${id}`;
-
-    console.log(`📡 Forwarding ke Backend: ${backendUrl}`);
+    console.log(`📡 Forwarding ke Backend: ${backendApi}`);
 
     // 5. Kirim ke Backend
     // PENTING: Jangan set header 'Content-Type' manual! Biarkan fetch mengaturnya.
-    const backendResponse = await fetch(backendUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      },
-      body: backendFormData,
-      cache: "no-store",
-    });
+    const backendResponse = await fetch(
+      backendApi(`/berkas_siswa/upload_satuan/${id}`),
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+        body: backendFormData,
+        cache: "no-store",
+      }
+    );
 
     // 6. Baca Response
     const responseText = await backendResponse.text();

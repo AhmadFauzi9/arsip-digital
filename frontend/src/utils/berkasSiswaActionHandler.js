@@ -159,8 +159,9 @@ export async function handleDetail(item, type) {
 }
 
 // --- WRAPPER VIEW IJAZAH (Agar kompatibel dengan tombol yang ada) ---
-export async function handleViewIjazah(item) {
-  await handleDetail(item, "ijazah");
+export async function handleViewIjazah(item, specificType = "ijazah_depan") {
+  // specificType akan diisi 'ijazah_depan' atau 'ijazah_belakang' oleh tombol
+  await handleDetail(item, specificType);
 }
 
 // --- WRAPPER VIEW KK ---
@@ -562,12 +563,12 @@ export function handlePrintTable() {
     <thead>
       <tr>
         <th rowSpan="2" width="5%">No</th>
-        <th rowSpan="2" width="10%">Induk</th>
-        <th rowSpan="2" width="12%">NISN</th>
+        <th rowSpan="2" width="8%">Induk</th>
+        <th rowSpan="2" width="11%">NISN</th>
         <th rowSpan="2" width="35%">Nama Siswa</th>
         <th colSpan="2" width="8%">Ijazah</th>
         <th rowSpan="2" width="8%">KK</th>
-        <th rowSpan="2" width="22%">Keterangan</th>
+        <th rowSpan="2" width="25%">Keterangan</th>
       </tr>
        <tr>
         <th>Depan</th>
@@ -587,14 +588,42 @@ export function handlePrintTable() {
 
     const newRow = document.createElement("tr");
 
-    // Kita ambil kolom: No(0), Induk(1), NISN(2), Nama(3), Ijazah(4), KK(6), Ket(8)
+    // Kita ambil kolom: No(0), Induk(1), NISN(2), Nama(3), IjazahDepan(4), IjazahBelakang(5), KK(6), Ket(7)
     // Sesuaikan indeks ini dengan struktur tabel React Anda!
-    // (Ingat: Kolom 5 dan 7 adalah tombol aksi, kita lewati)
+    // (Ingat: Kolom 8 adalah tombol aksi, kita lewati)
     const targetIndices = [0, 1, 2, 3, 4, 5, 6, 7];
 
     targetIndices.forEach((idx) => {
       if (row.cells[idx]) {
-        const newCell = row.cells[idx].cloneNode(true); // Clone Deep (bawa gambar/span)
+        // 1. Ambil sel asli dan kloningannya
+        const originalCell = row.cells[idx];
+        const newCell = originalCell.cloneNode(true);
+
+        // 2. [PERBAIKAN] FIX BADGE COLOR & RADIUS
+        // Kita cari elemen badge/span di dalam sel asli dan sel baru
+        // Sesuaikan selector '.badge' atau 'span' dengan class yang Anda gunakan untuk label
+        const originalBadges =
+          originalCell.querySelectorAll("span, div, .badge");
+        const newBadges = newCell.querySelectorAll("span, div, .badge");
+
+        // Loop setiap badge untuk menyalin style 'mentah' dari layar ke print
+        newBadges.forEach((nBadge, i) => {
+          if (originalBadges[i]) {
+            const computedStyle = window.getComputedStyle(originalBadges[i]);
+
+            // Paksa style menjadi inline agar tidak berubah
+            nBadge.style.backgroundColor = computedStyle.backgroundColor;
+            nBadge.style.color = computedStyle.color;
+            nBadge.style.borderRadius = computedStyle.borderRadius;
+            nBadge.style.border = computedStyle.border;
+            nBadge.style.padding = computedStyle.padding;
+
+            // Penting: Agar browser tidak menghapus background saat print
+            nBadge.style.printColorAdjust = "exact";
+            nBadge.style.webkitPrintColorAdjust = "exact";
+          }
+        });
+
         newRow.appendChild(newCell);
       }
     });

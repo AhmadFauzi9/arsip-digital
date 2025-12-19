@@ -77,12 +77,14 @@ input.radio:focus {
 /* Indikator "Sudah Ada" */
 .file-input-group small {
   display: inline-block;
-  font-weight: 600;
+  font-weight: 500;
+  font-style: italic;
   margin-left: 5px;
-  font-size: 0.75rem;
+  font-size: 0.65rem;
   background-color: #d4edda;
-  color: #155724;
-  padding: 2px 8px;
+  color: green;
+  /* color: #155724; */
+  padding: 1px 12px 2px 8px;
   border-radius: 10px;
 }
 
@@ -133,20 +135,6 @@ input.radio:focus {
   width: 90vw;
   height: 90vh;
   max-width: 1400px;
-}
-
-.input-excel {
-  width: 100%;
-  padding: 10px;
-  border: 2px dashed #ccc;
-  border-radius: 8px;
-  background: #fcfcfc;
-  text-align: center;
-  cursor: pointer;
-}
-.input-excel:hover {
-  border-color: #007bff;
-  background: #f0f8ff;
 }
 
 /* === ANIMASI === */

@@ -1,6 +1,7 @@
 // src/app/api/berkas_siswa/[action]/[id]/[type]/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 // Menangani GET request untuk /download/... dan /view/...
 export async function GET(request, { params }) {
@@ -15,22 +16,19 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // 2. Tentukan Endpoint Backend Go
-    // Backend Go: /download/:id/:file_type
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/berkas_siswa/download/${id}/${type}`;
-
-    console.log(`📡 Forwarding ${action} ${type} ke: ${backendUrl}`);
+    console.log(`📡 Forwarding ${action} ${type} ke: ${backendApi}`);
 
     // 3. Fetch ke Backend Go
-    const backendResponse = await fetch(backendUrl, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      cache: "no-store",
-    });
+    const backendResponse = await fetch(
+      backendApi(`/berkas_siswa/download/${id}/${type}`),
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        cache: "no-store",
+      }
+    );
 
     if (!backendResponse.ok) {
       const errorText = await backendResponse.text();

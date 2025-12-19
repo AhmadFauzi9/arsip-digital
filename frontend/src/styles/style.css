@@ -339,3 +339,21 @@ form button {
   font-size: 0.8rem;
   cursor: pointer;
 }
+
+/* =================================================
+   Style td NO, INDUK, NISN agar center dan nowrap
+   =================================================
+*/
+.nomor,
+.nisn,
+.induk {
+  text-align: center;
+  white-space: nowrap;
+}
+.kelas,
+.ttl,
+.tahun-lulus,
+.no-ijazah,
+.no-keputusan {
+  white-space: nowrap;
+}

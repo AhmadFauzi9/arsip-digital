@@ -5,9 +5,9 @@ import React, { useState, useRef } from "react";
 import Modal from "../Modal";
 import { makeAuthenticatedRequest } from "@/utils/auth";
 import { api } from "@/utils/config";
+import { validateArchiveForm } from "@/utils/validation";
 
 export default function UploadSKLForm() {
-  // Ambil ukuran maksimal dari .env (Default 1MB)
   const MAX_FILE_SIZE_MB = parseInt(
     process.env.NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB_FILE_SKL || "1",
     10
@@ -36,10 +36,8 @@ export default function UploadSKLForm() {
     onConfirm: null,
   });
 
-  // Ref untuk input file agar bisa di-reset manual
   const fileInputRef = useRef(null);
 
-  // --- HANDLER INPUT ---
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -51,8 +49,6 @@ export default function UploadSKLForm() {
       setForm((prev) => ({ ...prev, file: null }));
       return;
     }
-
-    // Validasi ukuran di frontend
     if (file.size > MAX_FILE_SIZE_BYTES) {
       setModal({
         isOpen: true,
@@ -63,68 +59,16 @@ export default function UploadSKLForm() {
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
-
     setForm((prev) => ({ ...prev, file: file }));
   };
 
-  // --- VALIDASI FORM ---
-  const validate = () => {
-    const {
-      nama_siswa,
-      nisn,
-      tempat_lahir,
-      tanggal_dd,
-      tanggal_mm,
-      tanggal_yyyy,
-      kelas,
-      tahun_awal,
-      tahun_akhir,
-      file,
-    } = form;
-
-    if (!nama_siswa.trim() || nama_siswa.length > 50)
-      return "Nama siswa wajib diisi (maks 50 karakter).";
-    if (!/^\d{10}$/.test(nisn)) return "NISN harus 10 digit angka.";
-    if (!tempat_lahir.trim()) return "Tempat lahir wajib diisi.";
-
-    if (!tanggal_dd || !tanggal_mm || !tanggal_yyyy)
-      return "Tanggal lahir wajib diisi lengkap.";
-    // Validasi angka tanggal sederhana
-    if (
-      tanggal_dd < 1 ||
-      tanggal_dd > 31 ||
-      tanggal_mm < 1 ||
-      tanggal_mm > 12 ||
-      tanggal_yyyy < 1900
-    )
-      return "Tanggal lahir tidak valid.";
-
-    if (!kelas.trim()) return "Kelas wajib diisi.";
-
-    if (
-      !tahun_awal ||
-      !tahun_akhir ||
-      tahun_awal.length !== 4 ||
-      tahun_akhir.length !== 4
-    )
-      return "Tahun lulus wajib format YYYY (misal: 2024).";
-    if (Number(tahun_akhir) !== Number(tahun_awal) + 1)
-      return "Tahun lulus harus selisih 1 tahun (misal: 2024 - 2025).";
-
-    if (!file) return "File PDF SKL wajib diunggah.";
-    if (file.type !== "application/pdf") return "Hanya menerima file PDF.";
-
-    return null;
-  };
-
-  // --- FUNGSI UPLOAD CORE (Recursive untuk Force Update) ---
   const executeUpload = async (formData) => {
     setModal({
       isOpen: true,
       type: "loading",
       title: "Sedang Upload...",
       message: "Mohon tunggu sebentar...",
-      onConfirm: null, // Reset confirm
+      onConfirm: null,
     });
 
     try {
@@ -138,10 +82,9 @@ export default function UploadSKLForm() {
         type: "success",
         title: "Sukses",
         message: "SKL berhasil diunggah.",
-        onConfirm: null, // Hanya tombol tutup
+        onConfirm: null,
       });
 
-      // Reset form
       setForm({
         nama_siswa: "",
         nisn: "",
@@ -162,14 +105,13 @@ export default function UploadSKLForm() {
       const errorMessage =
         err.response?.data?.error || err.message || "Gagal mengunggah SKL.";
 
-      // Status 409: Duplikat -> Tampilkan Error biasa (Merah) dengan satu tombol
       if (status === 409) {
         setModal({
           isOpen: true,
           type: "warning",
           title: "Data Sudah Ada",
           message: errorMessage,
-          onConfirm: null, // PENTING: null agar tombol "Batal" hilang
+          onConfirm: null,
         });
         return;
       }
@@ -184,11 +126,10 @@ export default function UploadSKLForm() {
     }
   };
 
-  // --- HANDLER SUBMIT UTAMA ---
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const errorMsg = validate();
+    const errorMsg = validateArchiveForm(form, form.file, MAX_FILE_SIZE_MB);
     if (errorMsg) {
       setModal({
         isOpen: true,
@@ -199,7 +140,6 @@ export default function UploadSKLForm() {
       return;
     }
 
-    // Format Data
     const tanggalLahir = `${form.tanggal_dd.padStart(
       2,
       "0"
@@ -216,7 +156,6 @@ export default function UploadSKLForm() {
     fd.append("keterangan", form.keterangan || "-");
     fd.append("file_skl", form.file);
 
-    // Jalankan upload
     executeUpload(fd, false);
   };
 
@@ -232,7 +171,6 @@ export default function UploadSKLForm() {
           <h1>Upload Single SKL</h1>
         </div>
       </div>
-
       <div className="card">
         <div className="form-section">
           <form
@@ -262,7 +200,6 @@ export default function UploadSKLForm() {
               onChange={handleChange}
             />
 
-            {/* Input Tanggal Lahir */}
             <label className="label-section">Tanggal Lahir:</label>
             <div className="input-row">
               <input
@@ -304,7 +241,6 @@ export default function UploadSKLForm() {
               onChange={handleChange}
             />
 
-            {/* Input Tahun Lulus */}
             <label
               style={{
                 alignSelf: "center",
@@ -343,9 +279,8 @@ export default function UploadSKLForm() {
               onChange={handleChange}
             />
 
-            {/* Input File */}
             <label className="label-file">
-              File Ijazah (PDF - Maks {MAX_FILE_SIZE_MB}MB)
+              File SKL (PDF - Maks {MAX_FILE_SIZE_MB}MB)
             </label>
             <input
               type="file"
@@ -361,7 +296,6 @@ export default function UploadSKLForm() {
           </form>
         </div>
       </div>
-
       <Modal
         isOpen={modal.isOpen}
         type={modal.type}

@@ -1,7 +1,7 @@
 // FILE: src/components/ActionButtonsBerkasSiswa.jsx
 "use client";
 
-import React from "react";
+import React, { useState, useRef } from "react";
 import { safeOpenModal, safeCloseModal } from "@/components/Modal";
 import {
   handleEdit,
@@ -9,30 +9,72 @@ import {
   handleTrash,
   handleViewIjazah,
   handleViewKK,
-  handleDeleteIjazah,
   handlePermanentDeleteIjazah,
-  handleDeleteKK,
   handlePermanentDeleteKK,
 } from "@/utils/berkasSiswaActionHandler";
 
+// --- KOMPONEN INTERNAL PINTAR (Smart Wrapper) ---
+// Komponen ini mendeteksi sisa ruang di layar
+const SmartDropdownWrapper = ({
+  iconSrc,
+  altText,
+  btnClass,
+  children,
+  title,
+}) => {
+  const [isDropUp, setIsDropUp] = useState(false);
+  const wrapperRef = useRef(null);
+
+  const checkPosition = () => {
+    if (wrapperRef.current) {
+      const rect = wrapperRef.current.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+      const spaceBelow = viewportHeight - rect.bottom;
+
+      // Jika ruang di bawah kurang dari 180px, ubah ke mode 'drop-up' (muncul ke atas)
+      if (spaceBelow < 180) {
+        setIsDropUp(true);
+      } else {
+        setIsDropUp(false);
+      }
+    }
+  };
+
+  return (
+    <div
+      className="action-wrapper dropdown-hover-trigger"
+      ref={wrapperRef}
+      onMouseEnter={checkPosition} // Cek posisi saat mouse masuk
+    >
+      <button className={btnClass} title={title}>
+        <img src={iconSrc} alt={altText} />
+      </button>
+
+      {/* Tambahkan class 'drop-up' jika state isDropUp true */}
+      <div className={`custom-dropdown-menu ${isDropUp ? "drop-up" : ""}`}>
+        {children}
+      </div>
+    </div>
+  );
+};
+
+// --- KOMPONEN UTAMA ---
 export default function ActionButtonsBerkasSiswa({
   item,
   onActionSuccess = () => {},
   onUploadClick = () => {},
 }) {
-  // --- 1. HANDLE VIEW ---
-  // Kita membungkus ini sedikit agar clean saat dipanggil di onClick
+  // --- ACTION HANDLERS ---
   const triggerView = async (type) => {
-    // Fungsi handleViewIjazah/KK di utils sudah menghandle Modal Loading & Error
     if (type === "kk") {
       await handleViewKK(item);
-    } else {
-      await handleViewIjazah(item);
+    } else if (type === "ijazah_depan") {
+      await handleViewIjazah(item, "ijazah_depan");
+    } else if (type === "ijazah_belakang") {
+      await handleViewIjazah(item, "ijazah_belakang");
     }
   };
 
-  // --- 2. HANDLE DELETE FILE SPESIFIK ---
-  // Fungsi handlePermanentDeleteIjazah/KK di utils sudah menghandle Modal Confirm, Loading, & Success
   const triggerDeleteFile = (type) => {
     if (type === "ijazah") {
       handlePermanentDeleteIjazah(item, onActionSuccess);
@@ -41,12 +83,8 @@ export default function ActionButtonsBerkasSiswa({
     }
   };
 
-  // --- 3. HANDLE DELETE DATA SISWA (TRASH) ---
-  // handleTrash di utils HANYA melakukan API call (tidak ada modal),
-  // jadi kita perlu mengatur modal konfirmasi manual di sini.
   const handleDeleteStudent = () => {
     const studentName = item.NamaSiswa || item.nama_siswa || "siswa ini";
-
     safeOpenModal(
       "confirm",
       `Apakah Anda yakin ingin menghapus data dan berkas (Ijazah & KK) ?`,
@@ -54,66 +92,81 @@ export default function ActionButtonsBerkasSiswa({
       async () => {
         try {
           safeOpenModal("loading", "Menghapus data siswa...");
-
           await handleTrash(item, onActionSuccess);
-
           safeCloseModal();
           safeOpenModal(
             "success",
-            `Data ${studentName} berhasil dihapus dan dipindahkan ke trash.`,
+            `Data ${studentName} berhasil dihapus.`,
             "Berhasil"
           );
         } catch (err) {
           safeCloseModal();
           safeOpenModal(
             "error",
-            err?.message || "Gagal menghapus data siswa.",
-            "Peringatan"
+            err?.message || "Gagal menghapus data.",
+            "Error"
           );
         }
       }
     );
   };
 
-  // Check ketersediaan file untuk visualisasi status dropdown
-  const hasIjazah = item.has_ijazah_depan || item.has_ijazah_belakang;
+  // Logic ketersediaan file yang lebih spesifik
+  const hasIjazahDepan = item.has_ijazah_depan;
+  const hasIjazahBelakang = item.has_ijazah_belakang;
   const hasKK = item.has_kk;
+
+  // Untuk tombol delete & download, kita cek apakah salah satu ijazah ada
+  const hasAnyIjazah = hasIjazahDepan || hasIjazahBelakang;
 
   return (
     <td className="btn-action">
       <div style={{ display: "flex", gap: "5px", justifyContent: "center" }}>
-        {/* === 1. VIEW DROPDOWN === */}
-        <div className="action-wrapper dropdown-hover-trigger">
-          <button className="btn-view" title="Lihat Berkas">
-            <img src="/icons/view-eye-black.svg" alt="View" />
+        {/* === 1. SMART VIEW DROPDOWN (LOGIC BARU) === */}
+        <SmartDropdownWrapper
+          iconSrc="/icons/view-eye-black.svg"
+          altText="View"
+          btnClass="btn-view"
+          title="Lihat Berkas"
+        >
+          {/* TOMBOL LIHAT DEPAN */}
+          <button
+            className={`dropdown-item ${!hasIjazahDepan ? "disabled" : ""}`}
+            onClick={() => hasIjazahDepan && triggerView("ijazah_depan")}
+          >
+            <span
+              className={`dot-indicator ${
+                hasIjazahDepan ? "dot-green" : "dot-red"
+              }`}
+            ></span>
+            Lihat Ijazah Depan
           </button>
 
-          <div className="custom-dropdown-menu">
-            <button
-              className={`dropdown-item ${!hasIjazah ? "disabled" : ""}`}
-              onClick={() => hasIjazah && triggerView("ijazah")}
-            >
-              <span
-                className={`dot-indicator ${
-                  hasIjazah ? "dot-green" : "dot-red"
-                }`}
-              ></span>
-              Ijazah
-            </button>
+          {/* TOMBOL LIHAT BELAKANG / TRANSKRIP */}
+          <button
+            className={`dropdown-item ${!hasIjazahBelakang ? "disabled" : ""}`}
+            onClick={() => hasIjazahBelakang && triggerView("ijazah_belakang")}
+          >
+            <span
+              className={`dot-indicator ${
+                hasIjazahBelakang ? "dot-green" : "dot-red"
+              }`}
+            ></span>
+            Lihat Transkrip
+          </button>
 
-            <div className="dropdown-divider"></div>
+          <div className="dropdown-divider"></div>
 
-            <button
-              className={`dropdown-item ${!hasKK ? "disabled" : ""}`}
-              onClick={() => hasKK && triggerView("kk")}
-            >
-              <span
-                className={`dot-indicator ${hasKK ? "dot-green" : "dot-red"}`}
-              ></span>
-              Kartu Keluarga
-            </button>
-          </div>
-        </div>
+          <button
+            className={`dropdown-item ${!hasKK ? "disabled" : ""}`}
+            onClick={() => hasKK && triggerView("kk")}
+          >
+            <span
+              className={`dot-indicator ${hasKK ? "dot-green" : "dot-red"}`}
+            ></span>
+            Lihat KK
+          </button>
+        </SmartDropdownWrapper>
 
         {/* === 2. EDIT & UPLOAD === */}
         <button
@@ -124,68 +177,59 @@ export default function ActionButtonsBerkasSiswa({
           <img src="/icons/edit-blue.svg" alt="Edit" />
         </button>
 
-        {/* === 3. DOWNLOAD (Ijazah PDF & KK PDF) === */}
+        {/* === 3. DOWNLOAD === */}
         <button
-          title="Download Berkas (Ijazah & KK PDF)"
+          title="Download Berkas"
           className="btn-download"
           onClick={async () => {
             try {
               safeOpenModal("loading", "Memproses download...");
-              const resultMessage = await handleSingleDownloadMultipleFiles(
-                item
-              );
+              const msg = await handleSingleDownloadMultipleFiles(item);
               safeCloseModal();
-              safeOpenModal("info", resultMessage, "Berhasil");
+              safeOpenModal("info", msg, "Berhasil");
             } catch (err) {
               safeCloseModal();
-              safeOpenModal(
-                "error",
-                err?.message || "Gagal mendownload.",
-                "Error"
-              );
+              safeOpenModal("error", err?.message, "Error");
             }
           }}
         >
           <img src="/icons/download-green.svg" alt="Download" />
         </button>
 
-        {/* === 4. DELETE FILE SPECIFIC DROPDOWN === */}
-        <div className="action-wrapper dropdown-hover-trigger">
-          <button className="btn-delete" title="Hapus File Spesifik">
-            <img src="/icons/delete-file-red.svg" alt="Delete File" />
+        {/* === 4. DELETE FILE (TETAP SAMA) === */}
+        <SmartDropdownWrapper
+          iconSrc="/icons/delete-file-red.svg"
+          altText="Delete File"
+          btnClass="btn-delete"
+          title="Hapus File Spesifik"
+        >
+          <button
+            className={`dropdown-item ${!hasAnyIjazah ? "disabled" : ""}`}
+            onClick={() => hasAnyIjazah && triggerDeleteFile("ijazah")}
+          >
+            <span
+              className={`dot-indicator ${
+                hasAnyIjazah ? "dot-green" : "dot-red"
+              }`}
+            ></span>
+            Hapus Ijazah
           </button>
+          <div className="dropdown-divider"></div>
+          <button
+            className={`dropdown-item ${!hasKK ? "disabled" : ""}`}
+            onClick={() => hasKK && triggerDeleteFile("kk")}
+          >
+            <span
+              className={`dot-indicator ${hasKK ? "dot-green" : "dot-red"}`}
+            ></span>
+            Hapus KK
+          </button>
+        </SmartDropdownWrapper>
 
-          <div className="custom-dropdown-menu" style={{ width: "180px" }}>
-            <button
-              className={`dropdown-item ${!hasIjazah ? "disabled" : ""}`}
-              onClick={() => hasIjazah && triggerDeleteFile("ijazah")}
-            >
-              <span
-                className={`dot-indicator ${
-                  hasIjazah ? "dot-green" : "dot-red"
-                }`}
-              ></span>
-              Hapus Ijazah
-            </button>
-
-            <div className="dropdown-divider"></div>
-
-            <button
-              className={`dropdown-item ${!hasKK ? "disabled" : ""}`}
-              onClick={() => hasKK && triggerDeleteFile("kk")}
-            >
-              <span
-                className={`dot-indicator ${hasKK ? "dot-green" : "dot-red"}`}
-              ></span>
-              Hapus KK
-            </button>
-          </div>
-        </div>
-
-        {/* === 5. DELETE SISWA (TRASH) === */}
+        {/* === 5. DELETE SISWA === */}
         <button
           className="btn-delete"
-          title="Hapus Data Siswa (Trash)"
+          title="Hapus Data Siswa"
           onClick={handleDeleteStudent}
         >
           <img src="/icons/delete-red.svg" alt="Delete" />

@@ -6,6 +6,13 @@
 */
 .keterangan.berkas-siswa {
   text-align: center;
+  white-space: nowrap;
+  padding: 0.5rem;
+}
+
+.status-berkas {
+  text-align: center;
+  white-space: nowrap;
 }
 
 /* =================================================
@@ -16,12 +23,13 @@ td.keterangan.berkas-siswa {
   text-transform: lowercase;
   text-transform: capitalize !important;
 }
+
 .keterangan-badge {
   /* Penting: membuat span seperti blok agar padding dan background mengikuti konten */
   display: inline-block;
-  padding: 4px 8px;
+  padding: 0.2rem 0.5rem;
   border-radius: 10px;
-  font-weight: bold; /* Opsional: Agar teks lebih menonjol */
+  font-weight: 600; /* Opsional: Agar teks lebih menonjol */
 }
 
 /* =================================================
@@ -29,7 +37,8 @@ td.keterangan.berkas-siswa {
    =================================================
 */
 .keterangan-lengkap {
-  background: #007bff; /* Biru */
+  /* background: #007bff; */
+  background: #149f1d;
   color: white;
 }
 
@@ -38,8 +47,13 @@ td.keterangan.berkas-siswa {
   color: white;
 }
 
-.keterangan-blur {
-  background: #495057; /* Abu-abu gelap */
+/* UPDATE DISINI: Gabungkan semua variasi class blur */
+.keterangan-blur,
+.keterangan-ijazah-blur,
+.keterangan-ijazah-depan-blur,
+.keterangan-ijazah-belakang-blur,
+.keterangan-kk-blur {
+  background: #8b8b8b; /* Abu-abu gelap */
   color: white;
 }
 
@@ -176,6 +190,33 @@ img.status-tidak-ada {
   from {
     opacity: 0;
     transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =================================================
+   5. Style Tambahan untuk Smart Dropdown (Posisi Atas)
+   =================================================
+*/
+
+/* Class tambahan ini akan di-inject via React jika posisi mepet bawah */
+.custom-dropdown-menu.drop-up {
+  top: auto; /* Matikan posisi top */
+  bottom: 100%; /* Tempel ke bagian atas tombol */
+  margin-top: 0;
+  margin-bottom: 0;
+  transform-origin: bottom right; /* Titik animasi dari bawah */
+  animation: fadeInUp 0.2s ease-in-out; /* Animasi khusus gerak ke atas */
+}
+
+/* Animasi khusus untuk muncul ke arah atas */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(5px); /* Mulai dari sedikit di bawah */
   }
   to {
     opacity: 1;

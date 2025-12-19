@@ -27,6 +27,9 @@ export default function BerkasSiswaClientPage({
   const [classes, setClasses] = useState([]);
   const [classInfo, setClassInfo] = useState({});
 
+  // --- NEW: STATE UNTUK SEARCH ---
+  const [searchQuery, setSearchQuery] = useState("");
+
   // Modal States
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [uploadItem, setUploadItem] = useState(null);
@@ -43,12 +46,26 @@ export default function BerkasSiswaClientPage({
 
   const handleOpenUploadBatch = () => setIsUploadBatchOpen(true);
 
-  // --- EFFECTS ---
+  // --- 🔥 TAMBAHAN: HANDLER ADD SISWA ---
+  const handleAddSiswa = () => {
+    setUploadItem({
+      kelas: activeTab || "VII A",
+      tahun_ajaran: classInfo.tahun_ajaran || "2024/2025",
+    });
+    setIsUploadOpen(true);
+  };
 
-  // 1. Setup Data
+  // --- NEW: HANDLER SEARCH ---
+  const handleSearch = (e) => {
+    setSearchQuery(e.target.value);
+  };
+
+  // --- EFFECTS ---
+  // 1. Setup Data & Search Logic
   useEffect(() => {
     if (Modal.initializeHelpers) Modal.initializeHelpers(setModal);
 
+    // Filter unik kelas untuk Tabs
     const uniqueClasses = [
       ...new Set(
         allData
@@ -83,6 +100,7 @@ export default function BerkasSiswaClientPage({
 
     setClasses(uniqueClasses);
 
+    // Tentukan Tab Aktif
     let nextTab = activeTab;
     if (uniqueClasses.length > 0) {
       if (!activeTab || !uniqueClasses.includes(activeTab)) {
@@ -94,9 +112,11 @@ export default function BerkasSiswaClientPage({
       setActiveTab("");
     }
 
-    const filteredData = allData.filter((item) => item.kelas === nextTab);
-    setData(filteredData);
+    // --- LOGIKA FILTER DATA (Tabs + Search) ---
+    // 1. Ambil data sesuai Tab (Kelas)
+    let filteredData = allData.filter((item) => item.kelas === nextTab);
 
+    // 2. Ambil Info Kelas (Wali kelas dll) dari data mentah tab tersebut
     if (filteredData.length > 0) {
       setClassInfo({
         kelas: filteredData[0].kelas,
@@ -106,7 +126,25 @@ export default function BerkasSiswaClientPage({
     } else {
       setClassInfo({});
     }
-  }, [allData, activeTab, initialActiveTab]);
+
+    // 3. Terapkan Search (Jika ada query)
+    if (searchQuery) {
+      const lowerQuery = searchQuery.toLowerCase();
+      filteredData = filteredData.filter((item) => {
+        const nama = (item.nama_siswa || item.NamaSiswa || "").toLowerCase();
+        const nisn = (item.nisn || item.NISN || "").toString();
+        const induk = (item.induk || item.Induk || "").toString();
+
+        return (
+          nama.includes(lowerQuery) ||
+          nisn.includes(lowerQuery) ||
+          induk.includes(lowerQuery)
+        );
+      });
+    }
+
+    setData(filteredData);
+  }, [allData, activeTab, initialActiveTab, searchQuery]); // Tambahkan searchQuery ke dependency
 
   const refreshData = async () => {
     setLoading(true);
@@ -126,42 +164,71 @@ export default function BerkasSiswaClientPage({
 
   const handleTabChange = (kelas) => {
     setActiveTab(kelas);
-    const filteredData = allData.filter((item) => item.kelas === kelas);
-    setData(filteredData);
-    if (filteredData.length > 0) {
-      setClassInfo({
-        kelas: filteredData[0].kelas,
-        wali_kelas: filteredData[0].wali_kelas || "Tidak diketahui",
-        tahun_ajaran: filteredData[0].tahun_ajaran || "2024-2025",
-      });
-    }
+    // Saat ganti tab, search query tidak di-reset agar user bisa cari nama yang sama di kelas lain,
+    // atau jika ingin reset otomatis, uncomment baris bawah:
+    // setSearchQuery("");
   };
 
   // --- STYLING HELPERS ---
   const getKeteranganStyle = (ketRaw) => {
     const ket = (ketRaw || "").toString().toUpperCase();
-    if (ket.includes("BLUR") || ket.includes("RUSAK")) return "keterangan-blur";
-    if (ket.includes("KURANG") || ket.includes("BELUM"))
+
+    if (ket.includes("KURANG") || ket.includes("BELUM")) {
       return "keterangan-kurang";
+    }
+    if (ket.includes("IJAZAH DEPAN BLUR"))
+      return "keterangan-ijazah-depan-blur";
+    if (ket.includes("IJAZAH BELAKANG BLUR"))
+      return "keterangan-ijazah-belakang-blur";
+    if (ket.includes("IJAZAH BLUR")) return "keterangan-ijazah-blur";
+    if (ket.includes("KK BLUR")) return "keterangan-kk-blur";
+    if (ket.includes("BLUR")) return "keterangan-blur";
     if (ket.includes("LENGKAP")) return "keterangan-lengkap";
+
     return "keterangan-default";
   };
 
-  const getBerkasIcon = (hasFile, statusText = "") => {
-    const isBlur = (statusText || "").toLowerCase().includes("blur");
-    if (hasFile && isBlur)
+  const getBerkasIcon = (hasFile, statusText = "", type) => {
+    if (!hasFile) return { icon: null, alt: "", className: "" };
+
+    const ket = (statusText || "").toUpperCase();
+    let isBlur = false;
+
+    if (type === "depan") {
+      if (
+        ket.includes("IJAZAH DEPAN BLUR") ||
+        ket.includes("IJAZAH BLUR") ||
+        ket === "BLUR"
+      ) {
+        isBlur = true;
+      }
+    } else if (type === "belakang") {
+      if (
+        ket.includes("IJAZAH BELAKANG BLUR") ||
+        ket.includes("IJAZAH BLUR") ||
+        ket === "BLUR"
+      ) {
+        isBlur = true;
+      }
+    } else if (type === "kk") {
+      if (ket.includes("KK BLUR") || ket === "BLUR") {
+        isBlur = true;
+      }
+    }
+
+    if (isBlur) {
       return {
-        icon: "/icons/check-orange.svg",
+        icon: "/icons/check-gray-bold.svg",
         alt: "Blur",
         className: "status-blur",
       };
-    if (hasFile)
-      return {
-        icon: "/icons/check-green-bold.svg",
-        alt: "Ada",
-        className: "status-ada",
-      };
-    return { icon: null, alt: "", className: "" };
+    }
+
+    return {
+      icon: "/icons/check-green-bold.svg",
+      alt: "Ada",
+      className: "status-ada",
+    };
   };
 
   // --- RENDER TABLE ---
@@ -176,7 +243,9 @@ export default function BerkasSiswaClientPage({
       return (
         <tr>
           <td colSpan={10}>
-            Tidak ada data berkas siswa untuk kelas {activeTab}.
+            {searchQuery
+              ? `Tidak ada hasil pencarian "${searchQuery}" di kelas ${activeTab}.`
+              : `Tidak ada data berkas siswa untuk kelas ${activeTab}.`}
           </td>
         </tr>
       );
@@ -189,26 +258,31 @@ export default function BerkasSiswaClientPage({
 
       return (
         <tr key={itemId} className={rowClass}>
-          <td style={{ textAlign: "center" }}>{no}</td>
-          <td style={{ textAlign: "center" }}>{item.induk || "-"}</td>
-          <td style={{ textAlign: "center" }}>{item.nisn || "-"}</td>
+          <td className="nomor">{no}</td>
+          <td className="induk">{item.induk || "-"}</td>
+          <td className="nisn">{item.nisn || "-"}</td>
           <td className="keterangan">
             {item.nama_siswa || item.NamaSiswa || "-"}
           </td>
 
           {/* Ikon Status File */}
           {[
-            { has: item.has_ijazah_depan, ket: item.keterangan },
-            { has: item.has_ijazah_belakang, ket: item.keterangan },
-            { has: item.has_kk, ket: item.keterangan },
+            { has: item.has_ijazah_depan, ket: item.keterangan, type: "depan" },
+            {
+              has: item.has_ijazah_belakang,
+              ket: item.keterangan,
+              type: "belakang",
+            },
+            { has: item.has_kk, ket: item.keterangan, type: "kk" },
           ].map((fileStat, i) => {
-            const iconData = getBerkasIcon(fileStat.has, fileStat.ket);
+            const iconData = getBerkasIcon(
+              fileStat.has,
+              fileStat.ket,
+              fileStat.type
+            );
+
             return (
-              <td
-                key={i}
-                className="berkas-cell"
-                style={{ textAlign: "center" }}
-              >
+              <td key={i} className="status-berkas">
                 {iconData.icon ? (
                   <img
                     src={iconData.icon}
@@ -228,8 +302,6 @@ export default function BerkasSiswaClientPage({
             </span>
           </td>
 
-          {/* === GROUP ACTION BUTTONS === */}
-          {/* Semua logic tombol (View, Edit, Download, Delete File, Trash) ada di sini */}
           <ActionButtonsBerkasSiswa
             item={item}
             onActionSuccess={refreshData}
@@ -257,6 +329,20 @@ export default function BerkasSiswaClientPage({
               Arsip Berkas Siswa {tingkat ? tingkat.replace("_", " ") : ""}
             </h1>
           </div>
+
+          {/* --- NEW: SEARCH INPUT --- */}
+          <div className="title" style={{ marginLeft: "auto" }}>
+            <div className="container-search">
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="Cari Nama/NISN/Induk..."
+                value={searchQuery}
+                onChange={handleSearch}
+                style={{ minWidth: "250px" }} // Style opsional agar tidak kekecilan
+              />
+            </div>
+          </div>
         </div>
 
         <div className="card">
@@ -280,6 +366,7 @@ export default function BerkasSiswaClientPage({
             )}
 
             <div className="filters">
+              {/* IDENTITAS KELAS */}
               <table>
                 <tbody style={{ borderCollapse: "collapse", width: "auto" }}>
                   <tr>
@@ -316,6 +403,7 @@ export default function BerkasSiswaClientPage({
                 onActionSuccess={refreshData}
                 onUploadBatch={handleOpenUploadBatch}
                 activeTab={activeTab}
+                onAddSiswa={handleAddSiswa}
               />
             </div>
 
@@ -336,7 +424,7 @@ export default function BerkasSiswaClientPage({
                   </tr>
                   <tr>
                     <th>Depan</th>
-                    <th>Belakang</th>
+                    <th>Transkip</th>
                   </tr>
                 </thead>
                 <tbody>{renderRows()}</tbody>
@@ -354,7 +442,7 @@ export default function BerkasSiswaClientPage({
             onSave={async () => {
               refreshData();
               setIsUploadOpen(false);
-              safeOpenModal("info", "Upload berhasil!", "Berhasil");
+              safeOpenModal("success", "Data berhasil disimpan!", "Berhasil");
             }}
             onError={(msg) => safeOpenModal("error", msg, "Upload Gagal")}
           />

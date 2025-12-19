@@ -72,12 +72,19 @@ func AuthRoutes(r *gin.Engine) {
 		// ✅ --> api/berkas_siswa/
 		berkas := protected.Group("/berkas_siswa")
 		berkas.POST("/upload_batch", berkas_siswa.UploadBatchBerkasSiswa)
+		berkas.POST("/upload_satuan", berkas_siswa.UploadSatuanBerkasSiswa)
 		berkas.POST("/upload_satuan/:id", berkas_siswa.UploadSatuanBerkasSiswa)
 		berkas.POST("/download/zip-by-class", berkas_siswa.DownloadBerkasSiswaByClass)
 		berkas.GET("/list", berkas_siswa.GetListBerkasSiswa)
 		berkas.GET("/trash", berkas_siswa.ListTrashBerkasSiswa)
-		berkas.GET("/download/:id/:file_type", berkas_siswa.DownloadBerkasSiswa)
+
+		berkas.GET("/download/:id/:type", berkas_siswa.ViewBerkasSiswa)
+		berkas.GET("/download/:id/:type/:filename", berkas_siswa.ViewBerkasSiswa)
+
+		// Route View tetap ke ViewBerkasSiswa
+		berkas.GET("/view/:id/:type", berkas_siswa.ViewBerkasSiswa)
 		berkas.GET("/view/:id/:type/:filename", berkas_siswa.ViewBerkasSiswa)
+
 		berkas.PUT("/update/:id", berkas_siswa.UpdateBerkasSiswa)
 		berkas.PUT("/restore/:id", berkas_siswa.RestoreBerkasSiswa)
 		// Soft Delete File by ID

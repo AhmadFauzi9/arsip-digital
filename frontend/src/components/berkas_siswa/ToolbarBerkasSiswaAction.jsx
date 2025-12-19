@@ -14,6 +14,7 @@ export default function ToolbarBerkasSiswaAction({
   onActionSuccess = () => {},
   activeTab,
   onUploadBatch,
+  onAddSiswa,
 }) {
   const handleWarning = (action) => {
     openModal(
@@ -28,6 +29,19 @@ export default function ToolbarBerkasSiswaAction({
       {/* === TOOLBAR BUTTONS === */}
       <div className="container-filters berkas-siswa-toolbar">
         <div className="toolbar-button">
+          {/* === TAMBAH SISWA === */}
+          <button
+            id="addSiswaBtn"
+            title="Tambah Data Siswa"
+            onClick={onAddSiswa}
+          >
+            <img
+              src="/icons/add-profile-blue.svg"
+              alt="Add Siswa"
+              className="icons"
+            />
+          </button>
+
           {/* === UPLOAD BATCH === */}
           <button
             id="uploadBatchBtn"

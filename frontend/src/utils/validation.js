@@ -2,21 +2,14 @@
 
 // Regex untuk NISN (10 digit angka)
 const NISN_REGEX = /^\d{10}$/;
-// Regex tahun lulus sesuai backend (YYYY-YYYY)
-const TAHUN_REGEX = /^\d{4}-\d{4}$/;
-// Maksimal ukuran file PDF default backend (2MB)
+// Regex tahun: Support "2024-2025" (Arsip) atau "2024/2025" (Berkas Siswa)
+const TAHUN_REGEX = /^\d{4}[-/]\d{4}$/;
+// Maksimal ukuran file (Default 2MB, bisa disesuaikan)
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
-// Maksimal ukuran file batch ZIP (backend longgar, pakai 50MB)
 const MAX_BATCH_FILE_SIZE = 50 * 1024 * 1024;
 
-/**
- * Mengubah string menjadi huruf kapital semua.
- */
 export const toUpper = (str) => (str ? String(str).toUpperCase() : "");
 
-/**
- * Kapitalisasi setiap kata (backend pakai helper.CapitalizeWords).
- */
 export const capitalizeWords = (str) => {
   if (!str) return "";
   return String(str)
@@ -26,64 +19,146 @@ export const capitalizeWords = (str) => {
     .join(" ");
 };
 
-/**
- * Validasi tahun lulus (YYYY-YYYY, tahun kedua harus = tahun pertama + 1).
- */
+// Validasi logika tahun (akhir = awal + 1)
 export const isValidTahunLulus = (tahun) => {
-  if (!tahun || !TAHUN_REGEX.test(tahun)) return false;
-  const [awal, akhir] = tahun.split("-").map(Number);
+  if (!tahun) return false;
+  // Normalisasi separator agar bisa di-split dengan aman
+  const normalized = tahun.replace("/", "-");
+  if (!/^\d{4}-\d{4}$/.test(normalized)) return false;
+
+  const [awal, akhir] = normalized.split("-").map(Number);
   return akhir === awal + 1;
 };
 
 /**
- * Validasi form upload satuan.
+ * Validasi Metadata Universal (Untuk Berkas Siswa)
+ * URUTAN VALIDASI SESUAI FORM:
+ * 1. NISN (Kiri Atas)
+ * 2. Induk (Kanan Atas)
+ * 3. Nama Siswa (Tengah)
+ * 4. Kelas (Kiri Bawah)
+ * 5. Tahun Ajaran (Kanan Bawah)
  */
-export const validateIjazahSingleForm = (formData, file) => {
+export const validateMetadata = (values) => {
   const errors = {};
 
-  if (!formData.nama || String(formData.nama).length > 50) {
-    errors.nama = "Nama wajib diisi dan maksimal 50 karakter.";
-  }
-  if (!formData.nisn || !NISN_REGEX.test(String(formData.nisn || ""))) {
+  // 1. VALIDASI NISN (Prioritas Utama di Form Berkas Siswa)
+  if (!values.nisn) {
+    errors.nisn = "NISN wajib diisi.";
+  } else if (!NISN_REGEX.test(String(values.nisn))) {
     errors.nisn = "NISN harus 10 digit angka.";
   }
-  if (!formData.tempatLahir) {
-    errors.tempatLahir = "Tempat lahir wajib diisi.";
-  }
-  if (!formData.tanggalLahir) {
-    errors.tanggalLahir = "Tanggal lahir wajib diisi.";
-  }
-  if (!formData.kelas) {
-    errors.kelas = "Kelas wajib dipilih.";
-  }
-  if (!formData.tahunLulus || !isValidTahunLulus(formData.tahunLulus)) {
-    errors.tahunLulus =
-      "Tahun Lulus harus format YYYY-YYYY (contoh: 2024-2025).";
-  }
-  if (!formData.noIjazah) {
-    errors.noIjazah = "Nomor Ijazah wajib diisi.";
-  }
-  if (!formData.noKeputusan) {
-    errors.noKeputusan = "Nomor Keputusan wajib diisi.";
+
+  // 2. VALIDASI INDUK
+  if ("induk" in values && !values.induk) {
+    errors.induk = "Nomor Induk wajib diisi.";
   }
 
-  if (!file) {
-    errors.file = "File Ijazah (PDF) wajib diunggah.";
-  } else if (file.type !== "application/pdf") {
-    errors.file = "File harus berformat PDF.";
-  } else if (file.size > MAX_FILE_SIZE) {
-    errors.file = `Ukuran file maksimal ${MAX_FILE_SIZE / 1024 / 1024} MB.`;
+  // 3. VALIDASI NAMA
+  const nama = values.nama || values.nama_siswa;
+  const namaKey = "nama_siswa" in values ? "nama_siswa" : "nama";
+
+  if (!nama) {
+    errors[namaKey] = "Nama Siswa wajib diisi.";
+  } else if (String(nama).length > 50) {
+    errors[namaKey] = "Nama maksimal 50 karakter.";
+  }
+
+  // 4. VALIDASI KELAS
+  if ("kelas" in values && !values.kelas) {
+    errors.kelas = "Kelas wajib dipilih/diisi.";
+  }
+
+  // 5. VALIDASI TAHUN
+  const tahunValue = values.tahunLulus || values.tahun_ajaran;
+  const tahunKey = "tahunLulus" in values ? "tahunLulus" : "tahun_ajaran";
+
+  if (!tahunValue) {
+    errors[tahunKey] = "Tahun wajib diisi.";
+  } else if (!isValidTahunLulus(tahunValue)) {
+    errors[tahunKey] =
+      "Format tahun salah (YYYY/YYYY atau YYYY-YYYY) dan harus berurutan.";
   }
 
   return errors;
 };
 
 /**
- * Validasi form upload batch.
+ * Validasi Form Arsip (Ijazah/SKL Single)
+ * URUTAN VALIDASI SESUAI FORM:
+ * 1. Nama
+ * 2. NISN
+ * 3. Tempat Lahir
+ * 4. Tanggal Lahir
+ * 5. Kelas
+ * 6. Tahun Lulus
+ * 7. File
  */
+export const validateArchiveForm = (form, file, maxFileSizeMB = 2) => {
+  // Kita gunakan validateMetadata untuk cek format dasar,
+  // tapi kita atur urutan return error-nya manual di sini sesuai urutan form Arsip.
+
+  const metaErrors = validateMetadata({
+    nama: form.nama_siswa,
+    nisn: form.nisn,
+    kelas: form.kelas,
+    // Tahun tidak kita kirim ke validateMetadata karena di form ini formatnya split (awal, akhir)
+  });
+
+  // 1. NAMA SISWA
+  if (metaErrors.nama) return metaErrors.nama;
+
+  // 2. NISN
+  if (metaErrors.nisn) return metaErrors.nisn;
+
+  // 3. TEMPAT LAHIR
+  if (!form.tempat_lahir || !form.tempat_lahir.trim()) {
+    return "Tempat lahir wajib diisi.";
+  }
+
+  // 4. TANGGAL LAHIR
+  const { tanggal_dd, tanggal_mm, tanggal_yyyy } = form;
+  if (!tanggal_dd || !tanggal_mm || !tanggal_yyyy) {
+    return "Tanggal lahir wajib diisi lengkap.";
+  }
+  if (
+    tanggal_dd < 1 ||
+    tanggal_dd > 31 ||
+    tanggal_mm < 1 ||
+    tanggal_mm > 12 ||
+    tanggal_yyyy < 1900
+  ) {
+    return "Tanggal lahir tidak valid.";
+  }
+
+  // 5. KELAS
+  if (metaErrors.kelas) return metaErrors.kelas;
+
+  // 6. TAHUN LULUS (Manual Check karena split input)
+  const { tahun_awal, tahun_akhir } = form;
+  if (!tahun_awal || !tahun_akhir) {
+    return "Tahun lulus wajib diisi lengkap.";
+  }
+  if (String(tahun_awal).length !== 4 || String(tahun_akhir).length !== 4) {
+    return "Tahun harus 4 digit.";
+  }
+  if (Number(tahun_akhir) !== Number(tahun_awal) + 1) {
+    return "Tahun lulus harus selisih 1 tahun (misal: 2024 - 2025).";
+  }
+
+  // 7. FILE
+  if (!file) return "File PDF wajib diunggah.";
+  if (file.type !== "application/pdf") return "Hanya menerima file PDF.";
+
+  const maxBytes = maxFileSizeMB * 1024 * 1024;
+  if (file.size > maxBytes) return `Ukuran file maksimal ${maxFileSizeMB}MB.`;
+
+  return null; // Tidak ada error
+};
+
+// Validasi Batch (Tetap)
 export const validateIjazahBatchForm = (file) => {
   const errors = {};
-
   if (!file) {
     errors.file = "File Batch (ZIP) wajib diunggah.";
   } else if (
@@ -96,6 +171,5 @@ export const validateIjazahBatchForm = (file) => {
       MAX_BATCH_FILE_SIZE / 1024 / 1024
     } MB.`;
   }
-
   return errors;
 };

@@ -2,10 +2,7 @@
 
 import { cookies } from "next/headers";
 import BerkasSiswaClientPage from "../BerkasSiswaClientPage";
-
-const BACKEND_API_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-const backendApi = (path) => `${BACKEND_API_BASE}/api${path}`;
+import { backendApi } from "@/utils/config";
 
 async function getAllBerkasSiswa() {
   try {

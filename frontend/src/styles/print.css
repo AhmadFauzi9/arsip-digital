@@ -103,21 +103,33 @@
   /* 7. PERTAHANKAN BADGE WARNA */
   .keterangan-badge {
     color: white !important;
-    border-radius: 4px;
-    padding: 2px 5px;
-    font-size: 9px;
+    /* UBAH: Gunakan angka besar agar bentuknya 'Pill' / Bulat penuh */
+    border-radius: 50px !important;
+    padding: 2px 8px; /* Sedikit perlebar padding samping */
+    font-size: 10px; /* Sesuaikan ukuran font sedikit */
     font-weight: bold;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+
+    /* Pastikan text di tengah */
+    display: inline-block;
+    text-align: center;
+    vertical-align: middle;
   }
-  /* Pastikan warna ini sesuai dengan CSS global Anda */
+
+  /* WARNA LENGKAP (Biru/Hijau - sesuaikan dengan frontend) */
   .keterangan-lengkap {
-    background-color: #0d6efd !important;
+    /* background-color: #0d6efd !important;  */
+    background-color: #149f1d !important;
   }
+
+  /* WARNA KURANG (Merah) */
   .keterangan-kurang {
     background-color: #dc3545 !important;
   }
+
+  /* UBAH BAGIAN INI: DARI ORANYE KE ABU-ABU */
   .keterangan-blur {
-    background-color: #fd7e14 !important;
+    background-color: #6c757d !important; /* <--- Ganti ke Abu-abu (Secondary) */
   }
 }

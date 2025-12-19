@@ -1,13 +1,14 @@
-// src/components/UploadForm.jsx
+// src/components/UploadIjazahForm.jsx
 "use client";
 
 import React, { useState, useRef } from "react";
 import { makeAuthenticatedRequest } from "@/utils/auth";
 import Modal from "@/components/Modal";
 import { api } from "@/utils/config";
+// Import Validasi Baru
+import { validateArchiveForm } from "@/utils/validation";
 
 export default function UploadIjazahForm() {
-  // Ambil batas ukuran file dari env (Default 2MB untuk Ijazah)
   const MAX_FILE_SIZE_MB = parseInt(
     process.env.NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB_FILE_IJAZAH || "2",
     10
@@ -38,7 +39,6 @@ export default function UploadIjazahForm() {
 
   const fileInputRef = useRef(null);
 
-  // --- HANDLER INPUT ---
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -51,7 +51,6 @@ export default function UploadIjazahForm() {
       return;
     }
 
-    // Validasi ukuran file di frontend
     if (file.size > MAX_FILE_SIZE_BYTES) {
       setModal({
         isOpen: true,
@@ -62,60 +61,9 @@ export default function UploadIjazahForm() {
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
-
     setForm((prev) => ({ ...prev, file: file }));
   };
 
-  // --- VALIDASI FORM ---
-  const validate = () => {
-    const {
-      nama_siswa,
-      nisn,
-      tempat_lahir,
-      tanggal_dd,
-      tanggal_mm,
-      tanggal_yyyy,
-      kelas,
-      tahun_awal,
-      tahun_akhir,
-      file,
-    } = form;
-
-    if (!nama_siswa.trim() || nama_siswa.length > 50)
-      return "Nama siswa wajib diisi (maks 50 karakter).";
-    if (!/^\d{10}$/.test(nisn)) return "NISN harus 10 digit angka.";
-    if (!tempat_lahir.trim()) return "Tempat lahir wajib diisi.";
-
-    if (!tanggal_dd || !tanggal_mm || !tanggal_yyyy)
-      return "Tanggal lahir wajib diisi lengkap.";
-    if (
-      tanggal_dd < 1 ||
-      tanggal_dd > 31 ||
-      tanggal_mm < 1 ||
-      tanggal_mm > 12 ||
-      tanggal_yyyy < 1900
-    )
-      return "Tanggal lahir tidak valid.";
-
-    if (!kelas.trim()) return "Kelas wajib diisi.";
-
-    if (
-      !tahun_awal ||
-      !tahun_akhir ||
-      tahun_awal.length !== 4 ||
-      tahun_akhir.length !== 4
-    )
-      return "Tahun lulus wajib format YYYY (misal: 2024).";
-    if (Number(tahun_akhir) !== Number(tahun_awal) + 1)
-      return "Tahun lulus harus selisih 1 tahun (misal: 2024 - 2025).";
-
-    if (!file) return "File PDF Ijazah wajib diunggah.";
-    if (file.type !== "application/pdf") return "Hanya menerima file PDF.";
-
-    return null;
-  };
-
-  // --- FUNGSI UPLOAD CORE (Recursive untuk Force Update) ---
   const executeUpload = async (formData) => {
     setModal({
       isOpen: true,
@@ -139,7 +87,6 @@ export default function UploadIjazahForm() {
         onConfirm: null,
       });
 
-      // Reset Form
       setForm({
         nama_siswa: "",
         nisn: "",
@@ -166,7 +113,7 @@ export default function UploadIjazahForm() {
           type: "warning",
           title: "Data Sudah Ada",
           message: errorMessage,
-          onConfirm: null, // PENTING: null agar tombol "Batal" hilang
+          onConfirm: null,
         });
         return;
       }
@@ -181,11 +128,12 @@ export default function UploadIjazahForm() {
     }
   };
 
-  // --- HANDLER SUBMIT UTAMA ---
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const errorMsg = validate();
+    // Menggunakan validasi dari validation.js
+    const errorMsg = validateArchiveForm(form, form.file, MAX_FILE_SIZE_MB);
+
     if (errorMsg) {
       setModal({
         isOpen: true,
@@ -223,7 +171,6 @@ export default function UploadIjazahForm() {
           <h1>Upload Single Ijazah</h1>
         </div>
       </div>
-
       <div className="card">
         <div className="form-section">
           <form
@@ -332,7 +279,6 @@ export default function UploadIjazahForm() {
               onChange={handleChange}
             />
 
-            {/* Input File */}
             <label className="label-section">
               File Ijazah (PDF - Maks {MAX_FILE_SIZE_MB}MB)
             </label>
@@ -350,7 +296,6 @@ export default function UploadIjazahForm() {
           </form>
         </div>
       </div>
-
       <Modal
         isOpen={modal.isOpen}
         type={modal.type}

@@ -7,6 +7,7 @@ import "@/styles/components/modal-edit-berkas-siswa.css";
 import "@/styles/components/modal-edit-ijazah.css";
 import Modal from "@/components/Modal";
 import TutorialModal from "@/components/TutorialModal";
+import { validateMetadata } from "@/utils/validation";
 import * as XLSX from "xlsx";
 
 // =================================================================================
@@ -307,7 +308,6 @@ export function UploadBatchBerkasSiswaForm({
         type={modalFeedback.type}
         title={modalFeedback.title}
         message={modalFeedback.message}
-        // --- PERUBAHAN 2: Kembali ke logika onClose yang sederhana ---
         onClose={
           modalFeedback.type === "success" ? handleSuccess : closeFeedbackModal
         }
@@ -318,7 +318,7 @@ export function UploadBatchBerkasSiswaForm({
 }
 
 // =================================================================================
-// KOMPONEN 2: UPLOAD SATUAN (MODIFIKASI: DENGAN MODAL TUTORIAL & LINK)
+// KOMPONEN 2: UPLOAD SATUAN (STYLE ASLI + LOGIC FIX)
 // =================================================================================
 export function UploadBerkasSiswaForm({
   isOpen,
@@ -332,12 +332,11 @@ export function UploadBerkasSiswaForm({
     10
   );
   const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
-
-  // --- KONFIGURASI LINK TUTORIAL ---
-  // Silakan ganti link ini dengan gambar/GIF tutorial Anda sendiri
   const TUTORIAL_IMAGE_URL =
     "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjEx.../giphy.gif";
   const COMPRESS_WEBSITE_URL = "https://www.ilovepdf.com/compress_pdf";
+
+  const isEditMode = !!(item && (item.id || item.ID));
 
   // --- STATE FORM ---
   const [form, setForm] = useState({
@@ -346,10 +345,9 @@ export function UploadBerkasSiswaForm({
     nama_siswa: "",
     kelas: "",
     tahun_ajaran: "",
-    keterangan: "LENGKAP",
+    keterangan: "BELUM LENGKAP",
   });
 
-  // State File
   const [scopeIjazah, setScopeIjazah] = useState("lengkap");
   const [fileIjazahDepan, setFileIjazahDepan] = useState(null);
   const [fileIjazahBelakang, setFileIjazahBelakang] = useState(null);
@@ -361,7 +359,6 @@ export function UploadBerkasSiswaForm({
   const [pollError, setPollError] = useState("");
   const [jobId, setJobId] = useState(null);
 
-  // State Modal Feedback
   const [modalFeedback, setModalFeedback] = useState({
     isOpen: false,
     type: "info",
@@ -369,11 +366,7 @@ export function UploadBerkasSiswaForm({
     message: "",
     onConfirm: null,
   });
-
-  // State Tutorial Modal
-  const [tutorialConfig, setTutorialConfig] = useState({
-    isOpen: false,
-  });
+  const [tutorialConfig, setTutorialConfig] = useState({ isOpen: false });
 
   const fileDepanRef = useRef(null);
   const fileBelakangRef = useRef(null);
@@ -381,15 +374,43 @@ export function UploadBerkasSiswaForm({
   const fileKkRef = useRef(null);
   const pollingIntervalRef = useRef(null);
 
-  // --- HELPERS ---
-  const openTutorial = () => {
-    setTutorialConfig({ isOpen: true });
+  // --- BADGE FILE EXISTING (STYLE SIMPLE) ---
+  const ExistingBadge = ({ hasFile }) => {
+    if (!isEditMode || !hasFile) return null;
+    return <small>✔ Sudah Ada</small>;
   };
 
-  const closeTutorial = () => {
-    setTutorialConfig({ isOpen: false });
+  const resetFormState = () => {
+    setForm({
+      induk: "",
+      nisn: "",
+      nama_siswa: "",
+      kelas: "VII A",
+      tahun_ajaran: "2024/2025",
+      keterangan: "BELUM LENGKAP",
+    });
+    setFileIjazahDepan(null);
+    setFileIjazahBelakang(null);
+    setFileIjazahGabung(null);
+    setFileKK(null);
+    setScopeIjazah("lengkap");
+    // RESET MODAL AGAR TIDAK MUNCUL HANTU
+    setModalFeedback({
+      isOpen: false,
+      type: "info",
+      title: "",
+      message: "",
+      onConfirm: null,
+    });
+
+    if (fileDepanRef.current) fileDepanRef.current.value = "";
+    if (fileBelakangRef.current) fileBelakangRef.current.value = "";
+    if (fileGabungRef.current) fileGabungRef.current.value = "";
+    if (fileKkRef.current) fileKkRef.current.value = "";
   };
 
+  const openTutorial = () => setTutorialConfig({ isOpen: true });
+  const closeTutorial = () => setTutorialConfig({ isOpen: false });
   const openFeedbackModal = (
     type,
     message,
@@ -398,11 +419,9 @@ export function UploadBerkasSiswaForm({
   ) => {
     setModalFeedback({ isOpen: true, type, title, message, onConfirm });
   };
-
   const closeFeedbackModal = () =>
     setModalFeedback((prev) => ({ ...prev, isOpen: false }));
 
-  // --- POLLING LOGIC ---
   const startPolling = (id) => {
     setIsPolling(true);
     setPollError("");
@@ -416,22 +435,15 @@ export function UploadBerkasSiswaForm({
       try {
         const response = await makeAuthenticatedRequest(
           `/api/berkas_siswa/status/${id}`,
-          {
-            method: "GET",
-            credentials: "include",
-          }
+          { method: "GET", credentials: "include" }
         );
         if (response.status === "completed") {
           clearInterval(pollingIntervalRef.current);
           setIsPolling(false);
-          closeFeedbackModal();
-          closeUploadModal();
-          onSave();
-          openFeedbackModal(
-            "success",
-            response.message || "Berkas berhasil diunggah!",
-            "Berhasil"
-          );
+          closeFeedbackModal(); // Tutup loading
+          closeUploadModal(); // Tutup form
+          onSave(); // Refresh Data
+          // JANGAN PANGGIL MODAL SUCCESS DISINI AGAR TIDAK TUMPUK
         } else if (response.status === "failed") {
           clearInterval(pollingIntervalRef.current);
           setIsPolling(false);
@@ -447,45 +459,52 @@ export function UploadBerkasSiswaForm({
     }, 3000);
   };
 
-  // --- USE EFFECT ---
   useEffect(() => {
-    if (item && Object.keys(item).length > 0) {
-      setForm({
-        induk: item.induk || item.Induk || "",
-        nisn: item.nisn || item.NISN || "",
-        nama_siswa: item.nama_siswa || item.NamaSiswa || "",
-        kelas: item.kelas || item.Kelas || "VII A",
-        tahun_ajaran: item.tahun_ajaran || item.TahunAjaran || "2024/2025",
-        keterangan: (item.keterangan || "LENGKAP").toUpperCase().trim(),
-      });
-      // Reset File Inputs
-      setFileIjazahDepan(null);
-      setFileIjazahBelakang(null);
-      setFileIjazahGabung(null);
-      setFileKK(null);
-      setScopeIjazah("lengkap");
+    if (isOpen) {
+      if (isEditMode) {
+        setForm({
+          induk: item.induk || item.Induk || "",
+          nisn: item.nisn || item.NISN || "",
+          nama_siswa: item.nama_siswa || item.NamaSiswa || "",
+          kelas: item.kelas || item.Kelas || "VII A",
+          tahun_ajaran: item.tahun_ajaran || item.TahunAjaran || "2024/2025",
+          keterangan: (item.keterangan || "LENGKAP").toUpperCase().trim(),
+        });
+        setFileIjazahDepan(null);
+        setFileIjazahBelakang(null);
+        setFileIjazahGabung(null);
+        setFileKK(null);
+        setScopeIjazah("lengkap");
+      } else {
+        resetFormState();
+        setForm((prev) => ({
+          ...prev,
+          kelas: item?.kelas || "VII A",
+          tahun_ajaran: item?.tahun_ajaran || "2024/2025",
+        }));
+      }
     }
-  }, [item]);
+  }, [isOpen, item, isEditMode]);
 
-  useEffect(() => {
-    if (!isOpen) {
-      setModalFeedback({
-        isOpen: false,
-        type: "info",
-        title: "",
-        message: "",
-        onConfirm: null,
-      });
-      if (pollingIntervalRef.current) clearInterval(pollingIntervalRef.current);
-      setIsPolling(false);
-      setUploading(false);
-      setTutorialConfig({ isOpen: false }); // Reset tutorial state
+  const closeUploadModal = () => {
+    if (pollingIntervalRef.current) clearInterval(pollingIntervalRef.current);
+    setIsPolling(false);
+    setUploading(false);
+    resetFormState();
+    onClose();
+  };
+
+  const isFileIncomplete = (() => {
+    if (scopeIjazah === "lengkap") {
+      const hasDepan = !!fileIjazahDepan;
+      const hasBelakang = !!fileIjazahBelakang;
+      return (hasDepan && !hasBelakang) || (!hasDepan && hasBelakang);
     }
-  }, [isOpen]);
+    return false;
+  })();
 
   if (!isOpen) return null;
 
-  // --- HANDLERS ---
   const handleFileChange = (type, file) => {
     if (!file) {
       if (type === "depan") setFileIjazahDepan(null);
@@ -494,12 +513,8 @@ export function UploadBerkasSiswaForm({
       if (type === "kk") setFileKK(null);
       return;
     }
-
-    // VALIDASI UKURAN FILE & TRIGGER LINK TUTORIAL
     if (file.size > MAX_FILE_SIZE_BYTES) {
       const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
-
-      // Node JSX untuk pesan error
       const errorMessageContent = (
         <span
           style={{ display: "block", lineHeight: "1.5", textAlign: "center" }}
@@ -523,14 +538,11 @@ export function UploadBerkasSiswaForm({
           </span>
         </span>
       );
-
       openFeedbackModal(
         "error",
-        errorMessageContent, // Mengirim JSX, pastikan komponen Modal mendukung ini
+        errorMessageContent,
         "Ukuran File Terlalu Besar"
       );
-
-      // Reset Input Value
       if (type === "depan" && fileDepanRef.current)
         fileDepanRef.current.value = "";
       if (type === "belakang" && fileBelakangRef.current)
@@ -540,29 +552,41 @@ export function UploadBerkasSiswaForm({
       if (type === "kk" && fileKkRef.current) fileKkRef.current.value = "";
       return;
     }
-
     if (type === "depan") setFileIjazahDepan(file);
     if (type === "belakang") setFileIjazahBelakang(file);
     if (type === "gabung") setFileIjazahGabung(file);
     if (type === "kk") setFileKK(file);
   };
 
-  const handleChange = (field, value) =>
+  const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const errors = validateMetadata(form);
+    if (Object.keys(errors).length > 0) {
+      const firstError = Object.values(errors)[0];
+      openFeedbackModal("error", firstError, "Validasi Gagal");
+      return;
+    }
+    if (isFileIncomplete) {
+      openFeedbackModal(
+        "error",
+        "Untuk mode 'Lengkap', Anda harus mengunggah Bagian Depan DAN Belakang.",
+        "File Tidak Lengkap"
+      );
+      return;
+    }
     await handleUploadFiles();
   };
 
   const handleUploadFiles = async (isConfirmed = false) => {
     if (!isConfirmed) openFeedbackModal("loading", "Mengirim data...");
-
     setUploading(true);
     setPollError("");
 
     const formData = new FormData();
-    // Metadata
     formData.append("induk", form.induk);
     formData.append("nisn", form.nisn);
     formData.append("nama_siswa", form.nama_siswa);
@@ -571,49 +595,35 @@ export function UploadBerkasSiswaForm({
     formData.append("keterangan", form.keterangan);
     if (isConfirmed) formData.append("confirm_overwrite", "true");
 
-    // File Append Logic
     if (scopeIjazah === "lengkap") {
       if (fileIjazahDepan)
         formData.append("file_ijazah_depan", fileIjazahDepan);
       if (fileIjazahBelakang)
         formData.append("file_ijazah_belakang", fileIjazahBelakang);
-    } else if (scopeIjazah === "lengkap_gabung") {
-      if (fileIjazahGabung) {
-        formData.append("file_ijazah_depan", fileIjazahGabung);
-        formData.append("file_ijazah_belakang", fileIjazahGabung);
-      }
-    } else if (scopeIjazah === "depan") {
-      if (fileIjazahDepan)
-        formData.append("file_ijazah_depan", fileIjazahDepan);
-    } else if (scopeIjazah === "belakang") {
-      if (fileIjazahBelakang)
-        formData.append("file_ijazah_belakang", fileIjazahBelakang);
+    } else if (scopeIjazah === "lengkap_gabung" && fileIjazahGabung) {
+      formData.append("file_ijazah_depan", fileIjazahGabung);
+      formData.append("file_ijazah_belakang", fileIjazahGabung);
+    } else if (scopeIjazah === "depan" && fileIjazahDepan) {
+      formData.append("file_ijazah_depan", fileIjazahDepan);
+    } else if (scopeIjazah === "belakang" && fileIjazahBelakang) {
+      formData.append("file_ijazah_belakang", fileIjazahBelakang);
     }
-
     if (fileKK) formData.append("file_kk", fileKK);
+
+    const targetId = isEditMode ? item.id || item.ID : "";
 
     try {
       const res = await makeAuthenticatedRequest(
-        `/api/berkas_siswa/upload_satuan/${item.id || ""}`,
-        {
-          method: "POST",
-          body: formData,
-          credentials: "include",
-        }
+        `/api/berkas_siswa/upload_satuan/${targetId}`,
+        { method: "POST", body: formData, credentials: "include" }
       );
-
       closeFeedbackModal();
-      if (res.job_id) {
-        startPolling(res.job_id);
-      } else {
-        throw new Error("Respon server tidak valid.");
-      }
+      if (res.job_id) startPolling(res.job_id);
+      else throw new Error("Respon server tidak valid.");
     } catch (err) {
       setUploading(false);
-      let errorResponse = err.response || {};
       let errorMessage =
-        errorResponse.message || err.message || "Terjadi kesalahan.";
-
+        err.response?.message || err.message || "Terjadi kesalahan.";
       if (
         err.status === 409 ||
         errorMessage.toLowerCase().includes("sudah ada")
@@ -636,49 +646,15 @@ export function UploadBerkasSiswaForm({
     }
   };
 
-  const closeUploadModal = () => {
-    if (pollingIntervalRef.current) clearInterval(pollingIntervalRef.current);
-    setIsPolling(false);
-    setUploading(false);
-    onClose();
-  };
-
-  // --- LOGIKA VALIDASI TOMBOL SIMPAN ---
-  const isSaveDisabled = (() => {
-    // 1. Jika sedang proses upload, pasti disabled
-    if (uploading) return true;
-
-    // 2. Validasi Khusus Mode "Lengkap (Terpisah)"
-    if (scopeIjazah === "lengkap") {
-      // Cek apakah pengisian file parsial (Salah satu ada, satu kosong)
-      const hasDepan = !!fileIjazahDepan;
-      const hasBelakang = !!fileIjazahBelakang;
-
-      // Jika input file "Jomplang" (Satu isi, satu kosong), matikan tombol.
-      // Kita gunakan XOR logic: (Ada A && Tidak B) || (Tidak A && Ada B)
-      if ((hasDepan && !hasBelakang) || (!hasDepan && hasBelakang)) {
-        return true;
-      }
-
-      // Catatan: Jika keduanya kosong (0 file), tombol tetap nyala.
-      // Ini PENTING agar admin tetap bisa Edit Metadata (Nama/NISN) tanpa wajib upload file.
-    }
-
-    // 3. Validasi Mode Lain (Opsional, tapi praktik bagus)
-    if (scopeIjazah === "lengkap_gabung") {
-      // Jika sudah pilih file gabungan tapi di-cancel (kosong) -> boleh save (metadata only)
-      // Jadi tidak perlu validasi strict di sini kecuali Anda ingin Wajib Upload.
-    }
-
-    return false;
-  })();
+  // Logic: Tombol hanya disable jika sedang uploading. Metadata dicek via Modal onClick.
+  const isSaveDisabled = uploading;
 
   return (
     <>
       <div className="modal-overlay">
         <div className="custom-modal-content">
           <div className="modal-header">
-            <h2>Edit & Upload Berkas</h2>
+            <h2>{isEditMode ? "Edit & Upload Berkas" : "Tambah Siswa Baru"}</h2>
             <button onClick={closeUploadModal} className="modal-close-btn">
               &times;
             </button>
@@ -686,7 +662,7 @@ export function UploadBerkasSiswaForm({
           <div className="modal-body">
             <div className="modal-body-inner">
               <form className="edit-form" onSubmit={handleSubmit}>
-                {/* Metadata Fields */}
+                {/* BARIS 1: NISN & INDUK */}
                 <div
                   className="form-row"
                   style={{ display: "flex", gap: "10px" }}
@@ -711,6 +687,7 @@ export function UploadBerkasSiswaForm({
                   </div>
                 </div>
 
+                {/* BARIS 2: NAMA SISWA */}
                 <label>Nama Siswa</label>
                 <input
                   type="text"
@@ -719,6 +696,7 @@ export function UploadBerkasSiswaForm({
                   disabled={uploading}
                 />
 
+                {/* BARIS 3: KELAS & TAHUN */}
                 <div
                   className="form-row"
                   style={{ display: "flex", gap: "10px" }}
@@ -745,6 +723,7 @@ export function UploadBerkasSiswaForm({
                   </div>
                 </div>
 
+                {/* BARIS 4: KETERANGAN */}
                 <label>Keterangan</label>
                 <select
                   style={{ height: "33px" }}
@@ -753,24 +732,42 @@ export function UploadBerkasSiswaForm({
                   disabled={uploading}
                 >
                   <option value="LENGKAP">Lengkap</option>
-                  <option value="KURANG IJAZAH">Kurang Ijazah</option>
+                  <option value="BELUM LENGKAP">Belum Lengkap</option>
+
+                  {/* Opsi Kurang Spesifik */}
+                  <option value="KURANG IJAZAH">Kurang Ijazah (Semua)</option>
+                  <option value="KURANG IJAZAH (DEPAN)">
+                    Kurang Ijazah (Depan)
+                  </option>
+                  <option value="KURANG IJAZAH (BELAKANG)">
+                    Kurang Ijazah (Belakang)
+                  </option>
                   <option value="KURANG KK">Kurang KK</option>
-                  <option value="KURANG IJAZAH DEPAN">
-                    Kurang Ijazah Depan
-                  </option>
-                  <option value="KURANG IJAZAH BELAKANG">
-                    Kurang Ijazah Belakang
-                  </option>
-                  <option value="IJAZAH BLUR">Ijazah BLUR</option>
-                  <option value="IJAZAH DEPAN BLUR">Ijazah Depan BLUR</option>
+
+                  {/* Opsi Blur/Masalah Kualitas */}
+                  <option value="IJAZAH BLUR">Ijazah Blur (Semua)</option>
+                  <option value="IJAZAH DEPAN BLUR">Ijazah Depan Blur</option>
                   <option value="IJAZAH BELAKANG BLUR">
-                    Ijazah Belakang BLUR
+                    Ijazah Belakang Blur
                   </option>
-                  <option value="KK BLUR">KK BLUR</option>
+                  <option value="KK BLUR">KK Blur</option>
+
+                  {/* Opsi Kombinasi (Opsional, jika sering terjadi) */}
+                  <option value="KURANG KK & IJAZAH BLUR">
+                    Kurang KK & Ijazah Blur
+                  </option>
                 </select>
 
-                {/* === RADIO BUTTON PILIHAN UPLOAD IJAZAH === */}
-                <label>Upload Ijazah</label>
+                {/* BAGIAN UPLOAD IJAZAH */}
+                <label
+                  style={{
+                    marginTop: "15px",
+                    display: "block",
+                    fontWeight: "bold",
+                  }}
+                >
+                  Upload Ijazah
+                </label>
                 <div className="radio-group">
                   <div className="container-radio">
                     <label className="radio-label">
@@ -783,7 +780,6 @@ export function UploadBerkasSiswaForm({
                       />
                       <div className="radio">Lengkap (Satu file)</div>
                     </label>
-
                     <label className="radio-label">
                       <input
                         className="radio"
@@ -795,7 +791,6 @@ export function UploadBerkasSiswaForm({
                       <div className="radio">Hanya Depan</div>
                     </label>
                   </div>
-
                   <div className="container-radio">
                     <label className="radio-label">
                       <input
@@ -807,7 +802,6 @@ export function UploadBerkasSiswaForm({
                       />
                       <div className="radio">Depan + Belakang</div>
                     </label>
-
                     <label className="radio-label">
                       <input
                         className="radio"
@@ -820,16 +814,16 @@ export function UploadBerkasSiswaForm({
                     </label>
                   </div>
 
-                  {/* --- FILE INPUTS --- */}
-                  {/* 1. LENGKAP GABUNG */}
                   {scopeIjazah === "lengkap_gabung" && (
                     <div className="file-input-group">
-                      <label className="label-input">File Ijazah Utuh</label>
-                      {item.has_ijazah_depan && (
-                        <small style={{ color: "green" }}>
-                          ✔ File Ijazah sudah ada sebelumnya
-                        </small>
-                      )}
+                      <label className="label-input">
+                        File Ijazah Utuh{" "}
+                        <ExistingBadge
+                          hasFile={
+                            item.has_ijazah_depan && item.has_ijazah_belakang
+                          }
+                        />
+                      </label>
                       <input
                         type="file"
                         accept=".pdf,.jpg,.jpeg,.png"
@@ -842,15 +836,12 @@ export function UploadBerkasSiswaForm({
                     </div>
                   )}
 
-                  {/* 2. DEPAN */}
                   {(scopeIjazah === "lengkap" || scopeIjazah === "depan") && (
                     <div className="file-input-group">
                       <label className="label-input">
-                        File Ijazah Bagian Depan
+                        File Ijazah Depan{" "}
+                        <ExistingBadge hasFile={item.has_ijazah_depan} />
                       </label>
-                      {item.has_ijazah_depan && (
-                        <small style={{ color: "green" }}>✔ Sudah ada</small>
-                      )}
                       <input
                         type="file"
                         accept=".pdf,.jpg,.jpeg,.png"
@@ -863,16 +854,13 @@ export function UploadBerkasSiswaForm({
                     </div>
                   )}
 
-                  {/* 3. BELAKANG */}
                   {(scopeIjazah === "lengkap" ||
                     scopeIjazah === "belakang") && (
                     <div className="file-input-group">
                       <label className="label-input">
-                        File Ijazah Bagian Belakang
+                        File Ijazah Belakang{" "}
+                        <ExistingBadge hasFile={item.has_ijazah_belakang} />
                       </label>
-                      {item.has_ijazah_belakang && (
-                        <small style={{ color: "green" }}>✔ Sudah ada</small>
-                      )}
                       <input
                         type="file"
                         accept=".pdf,.jpg,.jpeg,.png"
@@ -886,15 +874,20 @@ export function UploadBerkasSiswaForm({
                   )}
                 </div>
 
-                {/* FILE KK */}
-                <label>Upload Kartu Keluarga</label>
+                {/* BAGIAN UPLOAD KK */}
+                <label
+                  style={{
+                    marginTop: "10px",
+                    display: "block",
+                    fontWeight: "bold",
+                  }}
+                >
+                  Upload KK
+                </label>
                 <div className="file-input-group">
                   <label className="label-input">
-                    File Kartu Keluarga (KK)
+                    File KK <ExistingBadge hasFile={item.has_kk} />
                   </label>
-                  {item.has_kk && (
-                    <small style={{ color: "green" }}>✔ Sudah ada</small>
-                  )}
                   <input
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png"
@@ -916,9 +909,9 @@ export function UploadBerkasSiswaForm({
               </div>
             )}
 
-            {/* Pesan Peringatan Kecil (Opsional: Agar user paham kenapa tombol mati) */}
-            {isSaveDisabled && !uploading && scopeIjazah === "lengkap" && (
+            {isFileIncomplete && !uploading && (
               <div
+                className="alert alert-danger"
                 style={{
                   fontSize: "12px",
                   color: "#dc3545",
@@ -926,7 +919,7 @@ export function UploadBerkasSiswaForm({
                   width: "100%",
                 }}
               >
-                Mode Lengkap: Harap isi <b>kedua file</b> (Depan & Belakang).
+                Harap isi <b>kedua file</b> (Depan & Belakang).
               </div>
             )}
 
@@ -949,7 +942,11 @@ export function UploadBerkasSiswaForm({
                       : {}
                   }
                 >
-                  {uploading ? "Memproses..." : "Simpan"}
+                  {uploading
+                    ? "Memproses..."
+                    : isEditMode
+                    ? "Simpan"
+                    : "Tambah"}
                 </button>
               </>
             )}
@@ -957,7 +954,6 @@ export function UploadBerkasSiswaForm({
         </div>
       </div>
 
-      {/* MODAL FEEDBACK BAWAAN */}
       <Modal
         isOpen={modalFeedback.isOpen}
         type={modalFeedback.type}
@@ -966,8 +962,6 @@ export function UploadBerkasSiswaForm({
         onClose={closeFeedbackModal}
         onConfirm={modalFeedback.onConfirm}
       />
-
-      {/* --- RENDER MODAL TUTORIAL --- */}
       <TutorialModal
         isOpen={tutorialConfig.isOpen}
         onClose={closeTutorial}
