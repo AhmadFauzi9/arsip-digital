@@ -1,13 +1,14 @@
 ---
 sidebar_position: 2
-title: 02 Database Connection
+title: Database Connection
+sidebar_label: db.go
 ---
 
 # 🔌 Koneksi Database
 
-Modul ini berfungsi sebagai jembatan utama antara aplikasi Backend (Go) dengan Server Database MySQL menggunakan library ORM **GORM**.
+<Highlight color="#1a846dff">**File Path:** `backend/config/db.go`</Highlight>
 
-**File Path:** `backend/config/db.go`
+Modul ini berfungsi sebagai jembatan utama antara aplikasi Backend (Go) dengan Server Database MySQL menggunakan library ORM **GORM**.
 
 ## 1. Variabel Global
 
@@ -28,9 +29,13 @@ import (
 var DB *gorm.DB
 ```
 
-## 2. Mengambil Konfigurasi (.env)
+---
 
-Fungsi `ConnectDB` dimulai dengan mengambil kredensial dari environment variable. Kode ini menggunakan fungsi helper `GetEnv` (pastikan fungsi ini sudah dibuat di file utils atau helper terpisah) untuk menangani nilai default jika `.env` kosong.
+## 2. Mengambil Konfigurasi (`.env`)
+
+Bagian ini bertugas membaca bahan baku konfigurasi yang telah kita definisikan di file `.env`, yaitu: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_NAME`, dan `DB_NAME`.
+
+- Jika Anda ingin mengetahui detail fungsi setiap variabel tersebut atau cara mengisinya, silakan pelajari kembali modul **[Environment Setup - Konfigurasi Database](../../env#1-konfigurasi-database-mysql)**.
 
 ```go
 func ConnectDB() {
@@ -42,6 +47,14 @@ func ConnectDB() {
 	dbPort := GetEnv("DB_PORT", "3306")
 	dbName := GetEnv("DB_NAME", "arsip-digital")
 ```
+
+Fungsi `ConnectDB` dimulai dengan mengambil kredensial dari file `.env`. Di sini kita memanggil fungsi `GetEnv`. Perhatikan bahwa kita tidak perlu melakukan import khusus untuk fungsi ini.
+
+:::info
+Mengapa tidak ada import `GetEnv`? Fungsi `GetEnv` berasal dari file `backend/config/env.go`. Karena `db.go` dan `env.go` berada di dalam paket yang sama (yaitu `package config`), mereka seperti tetangga sebelah rumah. `db.go` bisa langsung memanggil `GetEnv` milik `env.go` tanpa perantara.
+:::
+
+---
 
 ## 3. Konstruksi DSN (Data Source Name)
 
@@ -58,6 +71,8 @@ DSN adalah string format khusus yang berisi alamat lengkap database target agar 
 - `charset=utf8mb4`: Mendukung penyimpanan karakter Emoji dan Unicode penuh.
 - `parseTime=True`: Mengubah otomatis kolom `DATETIME` MySQL menjadi struct `time.Time` di Golang.
 - `loc=Local`: Menggunakan zona waktu server lokal (WIB/WIT/WITA) untuk penyimpanan waktu.
+
+---
 
 ## 4. Eksekusi & Error Handling
 
@@ -78,9 +93,7 @@ Mencoba membuka koneksi. Jika gagal, aplikasi memilih untuk **Panic** (berhenti 
 }
 ```
 
-:::tip Catatan Implementasi
-Kode di atas memanggil `GetEnv`. Pastikan Anda memiliki fungsi `GetEnv` (biasanya di `backend/utils/helper.go` atau file sejenis) yang membaca `os.Getenv` dan mengembalikan nilai default jika kosong.
-:::
+---
 
 ## 📝 Full Code Reference
 
@@ -118,3 +131,5 @@ func ConnectDB() {
 	log.Println("Koneksi Database Berhasil")
 }
 ```
+
+---
