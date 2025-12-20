@@ -120,7 +120,7 @@ IDCLOUDHOST_TRASH_SKL_FOLDER=/Trash Arsip SKL
 JWT_SECRET=1234567890_super_password_jwt.ku_yang_paling_susah_ditebak_semoga_oke_jaya_sugih_jipau1234567890
 
 # Path script OCR
-OCR_SCRIPT_PATH=ocrScan.py
+OCR_SCRIPT_PATH=/home/jipau/arsip-digital/backend/ocr_engine/main_controller.py
 OCR_PYTHON_PATH=/home/jipau/arsip-digital/.venv/bin/python
 
 ############################################################

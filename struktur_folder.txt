@@ -14,38 +14,27 @@
 │   │   │   ├── restoreBatchIjazahController.go
 │   │   │   ├── restoreIjazahController.go
 │   │   │   ├── trashIjazahController.go
-│   │   │   ├── updateBatchIjazahController copy.txt
 │   │   │   ├── updateBatchIjazahController.go
-│   │   │   ├── updateIjazahController copy.txt
 │   │   │   ├── updateIjazahController.go
-│   │   │   ├── uploadBatchIjazahController copy.txt
 │   │   │   ├── uploadBatchIjazahController.go
-│   │   │   ├── uploadSatuanIjazahController.go
-│   │   │   ├── uploadSatuanIjazahController_Force_Update.txt
-│   │   │   └── uploadSatuanIjazahController_lama.txt
+│   │   │   └── uploadSatuanIjazahController.go
 │   │   ├── arsip_skls
 │   │   │   ├── deleteSKLController.go
 │   │   │   ├── downloadSKLController.go
 │   │   │   ├── getSKLController.go
 │   │   │   ├── updateBatchSKLController.go
 │   │   │   ├── updateSKLController.go
-│   │   │   ├── uploadBatchSKLController copy.txt
 │   │   │   ├── uploadBatchSKLController.go
-│   │   │   ├── uploadSKLSatuanController.go
-│   │   │   └── uploadSKLSatuanController_Force_Update.txt
+│   │   │   └── uploadSKLSatuanController.go
 │   │   ├── authController.go
 │   │   ├── backupController.go
 │   │   ├── berkas_siswa
-│   │   │   ├── deleteBerkasSiswaController copy.txt
 │   │   │   ├── deleteBerkasSiswaController.go
-│   │   │   ├── downloadBerkasSiswaController copy.txt
 │   │   │   ├── downloadBerkasSiswaController.go
-│   │   │   ├── getListBerkasSiswaController copy.txt
 │   │   │   ├── getListBerkasSiswaController.go
 │   │   │   ├── restoreBerkasSiswaController.go
 │   │   │   ├── trashBerkasSiswaController.go
 │   │   │   ├── updateBerkasSiswaController.go
-│   │   │   ├── uploadBerkasSiswaController copy.txt
 │   │   │   ├── uploadBerkasSiswaController.go
 │   │   │   └── viewBerkasSiswaController.go
 │   │   ├── logs
@@ -61,12 +50,10 @@
 │   │   ├── usersController.go
 │   │   └── viewFileController.go
 │   ├── converted_pdfs
-│   ├── env_copy
 │   ├── go.mod
 │   ├── go.sum
 │   ├── helper
 │   │   ├── convertText.go
-│   │   ├── dropbox copy.txt
 │   │   ├── dropbox.go
 │   │   ├── dropbox_oauth.go
 │   │   ├── exel.go
@@ -76,8 +63,7 @@
 │   │   ├── log_skl.go
 │   │   ├── parseTanggal.go
 │   │   ├── parsingNamaFile.go
-│   │   ├── pdf_converter copy.txt
-│   │   ├── pdf_converter.go
+│   │   ├── pdf.go
 │   │   ├── random.go
 │   │   ├── scanOCR.go
 │   │   ├── settings.go
@@ -101,26 +87,42 @@
 │   │   ├── job_payload.go
 │   │   ├── log_gagal_upload_file_ijazah.go
 │   │   ├── log_gagal_upload_file_skl.go
-│   │   ├── log_perubahan_ijazahs copy.txt
 │   │   ├── log_perubahan_ijazahs.go
 │   │   ├── log_upload-batch_ijazah.go
 │   │   ├── log_upload_batch_skl.go
 │   │   ├── master_kelas.go
 │   │   ├── master_tahun.go
+│   │   ├── ocr_result.go
 │   │   ├── settings.go
 │   │   ├── skl.go
 │   │   ├── users.go
 │   │   └── wali_kelas.go
-│   ├── ocrScan copy.py
-│   ├── ocrScan terbaru.py
-│   ├── ocrScan.py
-│   ├── ocrScan_hybrid.py
-│   ├── ocr_debug.log
+│   ├── ocr_engine
+│   │   ├── __pycache__
+│   │   │   └── utils.cpython-312.pyc
+│   │   ├── main_controller.py
+│   │   ├── modules
+│   │   │   ├── __init__.py
+│   │   │   ├── __pycache__
+│   │   │   │   ├── __init__.cpython-312.pyc
+│   │   │   │   ├── helpers.cpython-312.pyc
+│   │   │   │   ├── scan_ocr_ma.cpython-312.pyc
+│   │   │   │   ├── scan_ocr_mts.cpython-312.pyc
+│   │   │   │   ├── scan_ocr_skl_mts.cpython-312.pyc
+│   │   │   │   └── scan_ocr_sma.cpython-312.pyc
+│   │   │   ├── helpers.py
+│   │   │   ├── scan_ocr_ma.py
+│   │   │   ├── scan_ocr_mts.py
+│   │   │   ├── scan_ocr_skl_mts.py
+│   │   │   └── scan_ocr_sma.py
+│   │   ├── requirements.txt
+│   │   └── utils.py
 │   ├── routes
 │   │   ├── authRoutes.go
 │   │   └── routes.go
 │   ├── uploads
-│   │   └── ijazah
+│   │   ├── ijazah
+│   │   └── skl
 │   └── worker
 │       ├── batchFileHandler.go
 │       ├── batchWorker.go
@@ -130,7 +132,6 @@
 ├── frontend
 │   ├── README.md
 │   ├── collect_scripts.sh
-│   ├── env copy.local
 │   ├── eslint.config.mjs
 │   ├── jsconfig.json
 │   ├── next.config.mjs
@@ -140,6 +141,7 @@
 │   │   ├── file.svg
 │   │   ├── globe.svg
 │   │   ├── icons
+│   │   │   ├── add-profile-blue.svg
 │   │   │   ├── app-folder-white.svg
 │   │   │   ├── archive-black.svg
 │   │   │   ├── archive-letter-white.svg
@@ -154,13 +156,12 @@
 │   │   │   ├── certificate.png
 │   │   │   ├── certificates-black.svg
 │   │   │   ├── certificates-white.svg
+│   │   │   ├── check-gray-bold.svg
 │   │   │   ├── check-green-bold.svg
 │   │   │   ├── check-green.svg
 │   │   │   ├── check-orange.svg
 │   │   │   ├── close-black.svg
 │   │   │   ├── close-white.svg
-│   │   │   ├── copy-document-black.svg
-│   │   │   ├── copy-document-white.svg
 │   │   │   ├── dashboard-black.svg
 │   │   │   ├── dashboard-white.svg
 │   │   │   ├── dashboard2-black.svg
@@ -244,6 +245,7 @@
 │   │   │   ├── upload-white.svg
 │   │   │   ├── view-eye-black.svg
 │   │   │   ├── view-eye-blue.svg
+│   │   │   ├── white-archive-bookfile.svg
 │   │   │   ├── zip-file-purple.svg
 │   │   │   └── zip-file.svg
 │   │   ├── illustration-2.png
@@ -266,10 +268,8 @@
 │       │   │       └── page.jsx
 │       │   ├── (dashboard)
 │       │   │   ├── arsip_ijazah
-│       │   │   │   ├── page copy.jsx
 │       │   │   │   └── page.jsx
 │       │   │   ├── arsip_skl
-│       │   │   │   ├── page copy.jsx
 │       │   │   │   └── page.jsx
 │       │   │   ├── berkas_siswa
 │       │   │   │   ├── BerkasSiswaClientPage.jsx
@@ -315,14 +315,19 @@
 │       │   │   │   │       └── route.js
 │       │   │   │   ├── list
 │       │   │   │   │   └── route.js
+│       │   │   │   ├── permanent-delete
+│       │   │   │   │   └── [id]
+│       │   │   │   │       └── [type]
+│       │   │   │   │           └── route.js
 │       │   │   │   ├── status
 │       │   │   │   │   └── [id]
 │       │   │   │   │       └── route.js
 │       │   │   │   ├── upload_batch
 │       │   │   │   │   └── route.js
 │       │   │   │   └── upload_satuan
-│       │   │   │       └── [id]
-│       │   │   │           └── route.js
+│       │   │   │       ├── [id]
+│       │   │   │       │   └── route.js
+│       │   │   │       └── route.js
 │       │   │   ├── dashboard
 │       │   │   │   └── route.js
 │       │   │   ├── ijazah
@@ -467,14 +472,14 @@
 │       │   ├── ModalManager.jsx
 │       │   ├── Pagination.jsx
 │       │   ├── Sidebar.jsx
-│       │   ├── Sidebar_Copy.jsx
+│       │   ├── Sidebar_NoStyle_MenuAktif.jsx
 │       │   ├── StorageSelector.jsx
+│       │   ├── TutorialModal.jsx
+│       │   ├── ViewDropdown.txt
 │       │   ├── arsip_ijazah
 │       │   │   ├── ActionButtons.jsx
 │       │   │   ├── EditModal.jsx
-│       │   │   ├── Modal copy.jsx
 │       │   │   ├── ToolbarIjazahActions.jsx
-│       │   │   ├── UploadBatchForm copy.jsx
 │       │   │   ├── UploadBatchForm.jsx
 │       │   │   ├── UploadIjazahForm.jsx
 │       │   │   └── UploadIjazahForm_Force_Update.jsx
@@ -482,22 +487,15 @@
 │       │   │   ├── ActionButtonsSKL.jsx
 │       │   │   ├── EditModalSKL.jsx
 │       │   │   ├── ToolbarSKLAction.jsx
-│       │   │   ├── UploadBatchSKLForm copy.jsx
 │       │   │   ├── UploadBatchSKLForm.jsx
 │       │   │   ├── UploadSKLForm.jsx
 │       │   │   └── UploadSKLForm_Force_Update.jsx
 │       │   ├── berkas_siswa
-│       │   │   ├── ActionButtonsBerkasSiswa copy 2.jsx
-│       │   │   ├── ActionButtonsBerkasSiswa copy.jsx
 │       │   │   ├── ActionButtonsBerkasSiswa.jsx
 │       │   │   ├── BerkasSiswaContainer.jsx
-│       │   │   ├── ToolbarBerkasSiswaAction copy 2.jsx
-│       │   │   ├── ToolbarBerkasSiswaAction copy.jsx
 │       │   │   ├── ToolbarBerkasSiswaAction.jsx
-│       │   │   ├── UploadBatchBerkasSiswa copy.txt
 │       │   │   ├── UploadBatchBerkasSiswa.txt
 │       │   │   ├── UploadDataBerkasSiswaForm.txt
-│       │   │   ├── uploadBerkasSiswaFormModal copy.jsx
 │       │   │   └── uploadBerkasSiswaFormModal.jsx
 │       │   ├── logs
 │       │   │   ├── FilterLog.jsx
@@ -506,7 +504,6 @@
 │       │       └── ToolbarTrashActions.jsx
 │       ├── context
 │       │   ├── SidebarContext.jsx
-│       │   ├── UploadContext copy.jsx
 │       │   └── UploadContext.jsx
 │       ├── styles
 │       │   ├── arsip-ijazah.css
@@ -515,18 +512,19 @@
 │       │   │   ├── button.css
 │       │   │   ├── floating-progress.css
 │       │   │   ├── floating-progress_v2.css
+│       │   │   ├── modal-edit-berkas-siswa.css
 │       │   │   ├── modal-edit-ijazah.css
 │       │   │   ├── modal.css
 │       │   │   ├── pagination.css
 │       │   │   ├── spinner.css
-│       │   │   └── tab.css
+│       │   │   ├── tab.css
+│       │   │   └── tutorial-modal.css
 │       │   ├── form.css
 │       │   ├── layout
 │       │   │   ├── base.css
 │       │   │   ├── sidebar.css
 │       │   │   └── wrapper.css
 │       │   ├── login.css
-│       │   ├── print copy.css
 │       │   ├── print.css
 │       │   ├── settings.css
 │       │   ├── style.css
@@ -539,7 +537,6 @@
 │           ├── config.js
 │           ├── exportExcel.js
 │           ├── exportExcelSKL.js
-│           ├── exportLogExcel copy.js
 │           ├── exportLogExcel.js
 │           ├── filterAndSort.js
 │           ├── formatter.js
@@ -551,4 +548,4 @@
 ├── setup_venv.sh
 └── struktur_folder.txt
 
-146 directories, 406 files
+154 directories, 395 files

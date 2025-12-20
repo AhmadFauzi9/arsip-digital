@@ -326,7 +326,7 @@ export default function BerkasSiswaClientPage({
           />
           <div className="title">
             <h1 className="title-berkas-siswa">
-              Arsip Berkas Siswa {tingkat ? tingkat.replace("_", " ") : ""}
+              Berkas Siswa {tingkat ? tingkat.replace("_", " ") : ""}
             </h1>
           </div>
 
