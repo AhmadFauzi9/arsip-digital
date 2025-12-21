@@ -1,0 +1,8 @@
+{
+  "label": "routes",
+  "position": 9,
+  "link": {
+    "type": "generated-index",
+    "description": "Daftar rute API pada sistem Backend."
+  }
+}

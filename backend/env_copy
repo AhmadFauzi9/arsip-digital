@@ -5,7 +5,7 @@ DB_HOST=localhost
 DB_PORT=3306
 DB_USER=jipau
 DB_PASSWORD=J1pauG!ft123
-DB_NAME=arsip-digital
+DB_NAME=arsip_digital
 
 ############################################################
 # CONFIGURASI REDIS
@@ -16,6 +16,8 @@ REDIS_ADDR=localhost:6379
 # REDIS_PASSWORD=your_redis_password
 # Nomor database Redis (default: 0)
 # REDIS_DB=0
+# Jumlah koneksi maksimal dalam pool (default: 10)
+REDIS_POOL_SIZE=10
 
 ############################################################
 # STORAGE TYPE DEFAULT
