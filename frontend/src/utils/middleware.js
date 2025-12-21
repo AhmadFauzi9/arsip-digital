@@ -9,9 +9,10 @@ const protectedRoutes = [
   "/admin",
   "/api/user",
   "/berkas_siswa",
+  "/register",
 ];
 
-const publicOnlyRoutes = ["/login", "/register"];
+const publicOnlyRoutes = ["/login"];
 
 export function middleware(request) {
   const { pathname } = request.nextUrl;

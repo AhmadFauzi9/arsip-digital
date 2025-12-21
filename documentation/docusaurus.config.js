@@ -40,6 +40,14 @@ const config = {
     locales: ["en"],
   },
 
+  // Enable Mermaid for diagrams
+  markdown: {
+    mermaid: true,
+  },
+
+  // Add the Mermaid theme plugin
+  themes: ["@docusaurus/theme-mermaid"],
+
   presets: [
     [
       "classic",
@@ -79,6 +87,10 @@ const config = {
       image: "img/docusaurus-social-card.jpg",
       colorMode: {
         respectPrefersColorScheme: true,
+      },
+      // Mermaid configuration
+      mermaid: {
+        theme: { light: "neutral", dark: "forest" },
       },
       navbar: {
         title: "My Site",

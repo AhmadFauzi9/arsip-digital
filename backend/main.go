@@ -1,4 +1,4 @@
-// FILE: main.go
+// FILE: backend/main.go
 package main
 
 import (
@@ -13,7 +13,44 @@ import (
 	"os/exec"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/crypto/bcrypt"
 )
+
+// Fungsi untuk membuat Superuser otomatis jika belum ada
+func SeedSuperuser() {
+	var user models.User
+
+	// Tapi cek spesifik: Apakah user dengan nama "superuser" sudah ada?
+	err := config.DB.Where("name = ?", "superuser").First(&user).Error
+
+	// Jika terjadi error (biasanya karena record tidak ditemukan), maka buat akun baru
+	if err != nil {
+		// Data Superuser Default
+		password := "jipau123" // Password default
+		hashedPassword, _ := bcrypt.GenerateFromPassword([]byte(password), 14)
+
+		superuser := models.User{
+			Name:     "superuser",
+			Email:    "superuser@admin.com",
+			Password: string(hashedPassword),
+			Role:     "superuser",
+		}
+
+		if createErr := config.DB.Create(&superuser).Error; createErr != nil {
+			log.Printf("[INIT] Gagal membuat Superuser: %v", createErr)
+		} else {
+			log.Println("==============================================")
+			log.Println("[INIT] AKUN SUPERUSER BERHASIL DIBUAT")
+			log.Println("[INIT] Username : superuser")
+			log.Println("[INIT] Email    : superuser@admin.com")
+			log.Println("[INIT] Password : " + password)
+			log.Println("==============================================")
+		}
+	} else {
+		// Opsional: Beri tahu di log bahwa superuser sudah ada
+		log.Println("[INIT] Akun superuser sudah tersedia. Skip seeding.")
+	}
+}
 
 func main() {
 	// Mode khusus: OAuth Dropbox untuk setup awal refresh token
@@ -47,27 +84,25 @@ func main() {
 	// Koneksi ke Redis untuk caching
 	config.ConnectRedisClient()
 	if config.RedisClient == nil {
-		// Aplikasi akan berhenti jika koneksi Redis gagal,
-		// karena fungsi ConnectRedisClient menggunakan log.Fatalf
 		log.Println("Peringatan: Koneksi ke Redis gagal. Aplikasi akan berhenti.")
 	}
 
 	// === CHECK PACKAGE PYTHON ===
 	cmd := exec.Command("/home/jipau/arsip-digital/.venv/bin/python", "-m", "pip", "list")
-
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		fmt.Println("Error:", err)
-		return
+		fmt.Println("Error Python Check:", err)
+		// return // Opsional: return jika python wajib
 	}
-	// === CHECK PACKAGE PYTHON ===
-
 	fmt.Println("=== Package Python Terinstall ===")
 	fmt.Println(string(output))
 
 	// Migrasi model
 	allModels := []any{
 		&models.User{},
+		&models.Guru{},
+		&models.Siswa{},
+		&models.MasterJabatan{},
 		&models.ArsipIjazah{},
 		&models.LogPerubahanIjazah{},
 		&models.LogGagalUploadFileIjazah{},
@@ -88,11 +123,14 @@ func main() {
 		log.Println("Migrasi berhasil.")
 	}
 
-	// 🔹 Pastikan setting storage_type sudah ada (default = DROPBOX)
-	var count int64
+	// 🔹 SEED SUPERUSER (Jalankan setelah migrasi)
+	SeedSuperuser()
+
+	// 🔹 Pastikan setting storage_type sudah ada
+	var settingCount int64
 	if err := config.DB.Model(&models.Setting{}).
 		Where("setting_key = ?", "storage_type").
-		Count(&count).Error; err == nil && count == 0 {
+		Count(&settingCount).Error; err == nil && settingCount == 0 {
 		setting := models.Setting{Key: "storage_type", Value: "DROPBOX"}
 		if err := config.DB.Create(&setting).Error; err != nil {
 			log.Printf("[WARN] Gagal membuat default storage_type: %v\n", err)
@@ -103,8 +141,6 @@ func main() {
 
 	// Routing backend & frontend
 	r := gin.Default()
-
-	// Tambahkan setelah r := gin.Default()
 	r.Use(middleware.CORS())
 
 	routes.PublicRoutes(r)

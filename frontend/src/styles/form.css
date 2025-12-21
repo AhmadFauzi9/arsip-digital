@@ -37,6 +37,7 @@ form button {
   font-size: 0.8rem;
   cursor: pointer;
 }
+
 form button:disabled {
   opacity: 0.6;
   cursor: not-allowed;

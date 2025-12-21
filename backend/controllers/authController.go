@@ -11,41 +11,117 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// Struct Input diperbarui untuk mendukung Multi-Jabatan & Data Personal Guru
 type RegisterInput struct {
+	// Data Akun Dasar (User)
 	Name     string `json:"name" binding:"required"`
 	Email    string `json:"email"`
 	Password string `json:"password" binding:"required"`
 	Role     string `json:"role" binding:"required"`
+
+	// Data Profil Umum (Guru & Siswa)
+	NamaLengkap  string `json:"nama_lengkap"`
+	TempatLahir  string `json:"tempat_lahir"`
+	TanggalLahir string `json:"tanggal_lahir"`
+	JenisKelamin string `json:"jenis_kelamin"`
+
+	// Data Khusus Guru
+	// Jabatan string `json:"jabatan"` <-- INI DIHAPUS, diganti dengan ID
+	JabatanIDs []uint `json:"jabatan_ids"` // Menerima array ID, contoh: [1, 2]
+	NoHp       string `json:"no_hp"`
+	NipNiy     string `json:"nip_niy"`
+
+	// Data Khusus Siswa
+	NISN  string `json:"nisn"`
+	Induk string `json:"induk"`
 }
 
-// Register: Simpan user baru ke database //////////////////////////////////////////////////
+// Register: Logic Transaksional untuk membuat User + Profil (Guru/Siswa)
 func Register(c *gin.Context) {
 	var input RegisterInput
 	if err := c.ShouldBindJSON(&input); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Data input tidak valid: " + err.Error()})
 		return
 	}
 
+	// 1. Hash Password
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(input.Password), 14)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal hash password"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memproses password"})
 		return
 	}
 
+	// 2. Mulai Transaksi Database
+	tx := config.DB.Begin()
+
+	// 3. Buat Data User Dasar
 	user := models.User{
-		Name:     input.Name,
+		Name:     input.Name, // Username atau NISN
 		Email:    input.Email,
 		Password: string(hashedPassword),
 		Role:     input.Role,
 	}
 
-	result := config.DB.Create(&user)
-	if result.Error != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": result.Error.Error()})
+	if err := tx.Create(&user).Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuat akun user: " + err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"message": "User berhasil didaftarkan!"})
+	// 4. Cek Role dan Simpan Profil Tambahan
+	switch input.Role {
+	case "guru":
+		// Logic Multi-Jabatan: Ambil data jabatan dari tabel master
+		var jabatans []models.MasterJabatan
+		if len(input.JabatanIDs) > 0 {
+			if err := tx.Where("id IN ?", input.JabatanIDs).Find(&jabatans).Error; err != nil {
+				tx.Rollback()
+				c.JSON(http.StatusBadRequest, gin.H{"error": "ID Jabatan tidak valid"})
+				return
+			}
+		}
+
+		guru := models.Guru{
+			UserID:       user.ID,
+			NamaLengkap:  input.NamaLengkap,
+			TempatLahir:  input.TempatLahir,
+			TanggalLahir: input.TanggalLahir,
+			JenisKelamin: input.JenisKelamin,
+			NoHp:         input.NoHp,   // Baru
+			NipNiy:       input.NipNiy, // Baru
+			Jabatans:     jabatans,     // GORM otomatis isi tabel pivot guru_jabatans
+		}
+		if err := tx.Create(&guru).Error; err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan data guru: " + err.Error()})
+			return
+		}
+
+	case "siswa":
+		siswa := models.Siswa{
+			UserID:       user.ID,
+			NISN:         input.NISN,
+			Induk:        input.Induk,
+			NamaLengkap:  input.NamaLengkap,
+			TempatLahir:  input.TempatLahir,
+			TanggalLahir: input.TanggalLahir,
+			JenisKelamin: input.JenisKelamin,
+		}
+		if err := tx.Create(&siswa).Error; err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan data siswa: " + err.Error()})
+			return
+		}
+	}
+
+	// 5. Commit Transaksi
+	tx.Commit()
+
+	c.JSON(http.StatusCreated, gin.H{
+		"message": "User berhasil didaftarkan!",
+		"user_id": user.ID,
+		"role":    user.Role,
+	})
 }
 
 type LoginInput struct {

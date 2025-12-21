@@ -25,8 +25,7 @@ export async function POST(req) {
       password: body.password,
     };
 
-    // Teruskan request ke backend Anda
-    // --- PERBAIKAN: Ganti string literal dengan fungsi backendApi() ---
+    // Teruskan request ke backend
     const backendResponse = await fetch(backendApi("/login"), {
       method: "POST",
       headers: {
@@ -37,49 +36,46 @@ export async function POST(req) {
       body: JSON.stringify(forwardBody),
     });
 
-    // Cek apakah response berupa JSON sebelum mencoba parsing
+    // Cek konten non-JSON
     const contentType = backendResponse.headers.get("content-type");
     if (!contentType || !contentType.includes("application/json")) {
-      const textResponse = await backendResponse.text();
-      console.error("Backend login returned non-JSON:", textResponse);
       return NextResponse.json(
-        {
-          error: "Gagal koneksi atau response backend tidak valid (Non-JSON).",
-        },
-        { status: 502 } // Bad Gateway
+        { error: "Backend error: Response bukan JSON." },
+        { status: 502 }
       );
     }
 
     const result = await backendResponse.json();
 
-    // Jika backend mengembalikan error, teruskan error tersebut ke client
     if (!backendResponse.ok) {
       return NextResponse.json(result, { status: backendResponse.status });
     }
 
-    const { token, role, ...userData } = result;
+    // --- PERBAIKAN LOGIKA EKSTRAKSI ---
+    // Backend Go mengirim: { token: "...", user: { role: "...", ... } }
+    const { token, user } = result;
 
-    // Validasi: Pastikan backend benar-benar mengembalikan token
+    // Ambil role dari DALAM objek user
+    const role = user?.role;
+
     if (!token) {
       return NextResponse.json(
-        {
-          error:
-            "Terjadi kesalahan: Backend tidak mengembalikan token autentikasi.",
-        },
+        { error: "Backend tidak mengembalikan token." },
         { status: 500 }
       );
     }
 
-    // Buat response yang akan dikirim ke browser/client
+    // Buat response JSON untuk Client
+    // Kita kirimkan objek 'user' apa adanya agar strukturnya { user: { role: ... } } di frontend
     const response = NextResponse.json(
       {
         message: "Login berhasil",
-        user: userData,
+        user: user, // Pastikan ini mengirim objek user yang berisi role
       },
       { status: 200 }
     );
 
-    // Set token ke dalam HTTP-only Cookie
+    // 1. Set Token Cookie (HTTP Only - Aman)
     response.cookies.set("token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -88,7 +84,7 @@ export async function POST(req) {
       path: "/",
     });
 
-    // (Opsional) Jika role ada, simpan juga ke cookie
+    // 2. Set Role Cookie (HTTP Only - Opsional untuk Middleware)
     if (role) {
       response.cookies.set("role", role, {
         httpOnly: true,
@@ -99,11 +95,9 @@ export async function POST(req) {
       });
     }
 
-    // Kirim response yang sudah disisipi cookie ke client
     return response;
   } catch (err) {
     console.error("Error in /api/login:", err);
-    // Tambahkan error.message agar lebih jelas di log
     return NextResponse.json(
       {
         error: "Gagal memproses login di server Next.js",

@@ -26,7 +26,7 @@ DB_HOST=localhost
 DB_PORT=3306
 DB_USER=jipau
 DB_PASSWORD=J1pauG!ft123
-DB_NAME=arsip-digital
+DB_NAME=arsip_digital
 ```
 
 **Penjelasan Detail:**
@@ -37,7 +37,7 @@ DB_NAME=arsip-digital
 | `DB_PORT=`     | Port default MySQL.                         | `3306`                             |
 | `DB_USER=`     | Username database atau tabel MySQL          | `root` atau `admin_sekolah`        |
 | `DB_PASSWORD=` | Password database atau tabel MySQL          | `Rahasia!23`                       |
-| `DB_NAME=`     | Nama database atau tabel yang telah dibuat. | `arsip-digital`                    |
+| `DB_NAME=`     | Nama database atau tabel yang telah dibuat. | `arsip_digital`                    |
 
 ---
 

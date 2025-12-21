@@ -1,18 +1,17 @@
 // src/app/api/dashboard/route.js
 
 import { NextResponse } from "next/server";
+import { backendApi } from "@/utils/config";
 
 export const dynamic = "force-dynamic";
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8080";
 
 async function forward(req) {
   try {
-    const url = `${BACKEND_URL}/api/dashboard`;
+    const url = backendApi("/dashboard");
+
     const method = req.method || "GET";
 
-    // --- PERUBAHAN KRUSIAL ---
-    // Baca token dari cookie, bukan dari Authorization header.
-    // Browser akan otomatis mengirim cookie untuk request ke domain yang sama.
+    // Ambil token dari Cookie (ini yang paling aman & benar)
     const token = req.cookies.get("token")?.value;
 
     const response = await fetch(url, {
@@ -20,8 +19,7 @@ async function forward(req) {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        // Gunakan token dari cookie untuk membuat Authorization header baru
-        // untuk dikirim ke backend eksternal Anda.
+        // Sisipkan token ke header Authorization agar Backend Go mau menerima request
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body:
@@ -29,19 +27,24 @@ async function forward(req) {
       cache: "no-store",
     });
 
+    // Handle response text/json dengan aman
     const text = await response.text();
     let data;
     try {
       data = text ? JSON.parse(text) : {};
     } catch (e) {
-      data = text;
+      data = { message: text }; // Fallback jika response bukan JSON
     }
 
+    // Jika Backend Go menolak (misal 401 Unauthorized atau 500 Error)
     if (!response.ok) {
       const bodyForClient =
         typeof data === "object" && data !== null
           ? data
           : { error: String(data) || `HTTP ${response.status}` };
+
+      // Jika error 401 (Token Expired), teruskan status 401 ke frontend
+      // agar frontend tahu harus redirect ke login.
       return NextResponse.json(bodyForClient, { status: response.status });
     }
 
@@ -49,12 +52,13 @@ async function forward(req) {
   } catch (err) {
     console.error("Error in /api/dashboard proxy:", err);
     return NextResponse.json(
-      { error: "Gagal koneksi ke backend" },
+      { error: "Gagal koneksi ke backend", details: err.message },
       { status: 500 }
     );
   }
 }
 
+// Export method yang didukung
 export async function GET(req) {
   return forward(req);
 }

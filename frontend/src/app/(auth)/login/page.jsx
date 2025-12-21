@@ -16,15 +16,6 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
   const router = useRouter();
 
-  // --- HAPUS useEffect ini ---
-  // Middleware sekarang yang bertugas untuk redirect dari /login jika user sudah login.
-  // Pemeriksaan di sini tidak lagi efisien dan sudah digantikan oleh middleware.
-  /*
-  useEffect(() => {
-    redirectIfLoggedIn(router);
-  }, [router]);
-  */
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage(""); // Reset pesan error setiap kali mencoba login
@@ -41,8 +32,6 @@ export default function LoginPage() {
 
       const result = await res.json().catch(() => null);
 
-      // --- LOGIKA BARU ---
-      // Jika response status tidak OK (misal 400, 401, 500)
       if (!res.ok) {
         // Tampilkan pesan error yang dikirim dari API route
         const errMsg =
@@ -50,15 +39,19 @@ export default function LoginPage() {
           result?.message ||
           `Login gagal dengan status ${res.status}`;
         setMessage(errMsg);
-        return; // Hentikan eksekusi
+        return;
       }
 
-      // Jika kode sampai di sini, berarti `res.ok` adalah `true`.
-      // Login berhasil, dan server sudah menyimpan token ke HTTP-only Cookie.
-      // Kita tidak perlu lagi memeriksa `result.token` atau menyimpannya ke localStorage.
       console.log("Login berhasil:", result.message);
 
-      // Redirect ke halaman yang dituju (jika ada di query parameter) atau ke /home
+      if (typeof window !== "undefined" && result.user) {
+        // Simpan role agar halaman lain bisa membacanya tanpa request ke server
+        localStorage.setItem("role", result.user.role);
+
+        // (Opsional) Simpan nama user untuk ditampilkan di dashboard
+        localStorage.setItem("user_name", result.user.name);
+      }
+
       const redirectUrl =
         new URLSearchParams(window.location.search).get("redirect") || "/home";
       router.push(redirectUrl);
@@ -68,7 +61,6 @@ export default function LoginPage() {
       router.refresh();
     } catch (err) {
       console.error("Login error:", err);
-      // Tangani error jaringan atau error lainnya
       setMessage("Tidak dapat terhubung ke server. Periksa koneksi Anda.");
     }
   };
@@ -85,10 +77,10 @@ export default function LoginPage() {
             <p>
               Arsip-Digital adalah sebuah aplikasi berbasis web yang
               dikembangkan untuk mengelola data dan dokumen akademik secara
-              digital, terintegrasi, dan aman. Sistem ini dirancang untuk
-              memudahkan proses pengarsipan ijazah, pengelolaan data siswa,
-              hingga keperluan administrasi sekolah lainnya, dengan antarmuka
-              modern dan alur kerja yang efisien.
+              digital, dan aman dalam satu platform terintegrasi. Sistem ini
+              dirancang untuk memudahkan proses pengarsipan ijazah, pengelolaan
+              data siswa, hingga keperluan administrasi sekolah lainnya, dengan
+              antarmuka modern dan alur kerja yang efisien.
             </p>
             <p className="medsos">
               <Image

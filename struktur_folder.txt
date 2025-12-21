@@ -1,4 +1,5 @@
 .
+├── arsip_digital_backup.sql
 ├── backend
 │   ├── common
 │   │   └── dataSiswaExcel.go
@@ -84,16 +85,19 @@
 │   ├── models
 │   │   ├── arsip_ijazahs.go
 │   │   ├── berkas_siswa.go
+│   │   ├── guru.go
 │   │   ├── job_payload.go
 │   │   ├── log_gagal_upload_file_ijazah.go
 │   │   ├── log_gagal_upload_file_skl.go
 │   │   ├── log_perubahan_ijazahs.go
 │   │   ├── log_upload-batch_ijazah.go
 │   │   ├── log_upload_batch_skl.go
+│   │   ├── master_jabatan.go
 │   │   ├── master_kelas.go
 │   │   ├── master_tahun.go
 │   │   ├── ocr_result.go
 │   │   ├── settings.go
+│   │   ├── siswa.go
 │   │   ├── skl.go
 │   │   ├── users.go
 │   │   └── wali_kelas.go
@@ -142,6 +146,7 @@
 │   │   ├── globe.svg
 │   │   ├── icons
 │   │   │   ├── add-profile-blue.svg
+│   │   │   ├── add-profile-white.svg
 │   │   │   ├── app-folder-white.svg
 │   │   │   ├── archive-black.svg
 │   │   │   ├── archive-letter-white.svg
@@ -264,7 +269,9 @@
 │       ├── app
 │       │   ├── (auth)
 │       │   │   ├── layout.jsx
-│       │   │   └── login
+│       │   │   ├── login
+│       │   │   │   └── page.jsx
+│       │   │   └── register
 │       │   │       └── page.jsx
 │       │   ├── (dashboard)
 │       │   │   ├── arsip_ijazah
@@ -422,6 +429,8 @@
 │       │   │   ├── master
 │       │   │   │   └── tahun
 │       │   │   │       └── route.js
+│       │   │   ├── register
+│       │   │   │   └── route.js
 │       │   │   └── skl
 │       │   │       ├── batch_status
 │       │   │       │   └── [batch_id]
@@ -471,6 +480,7 @@
 │       │   ├── Modal.jsx
 │       │   ├── ModalManager.jsx
 │       │   ├── Pagination.jsx
+│       │   ├── RegisterModal.jsx
 │       │   ├── Sidebar.jsx
 │       │   ├── Sidebar_NoStyle_MenuAktif.jsx
 │       │   ├── StorageSelector.jsx
@@ -548,4 +558,4 @@
 ├── setup_venv.sh
 └── struktur_folder.txt
 
-154 directories, 395 files
+156 directories, 403 files

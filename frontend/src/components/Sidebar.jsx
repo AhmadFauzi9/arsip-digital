@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { useSidebar } from "@/context/SidebarContext";
 import Modal from "@/components/Modal";
+import RegisterModal from "@/components/RegisterModal";
 
 import "@/styles/layout/sidebar.css";
 
@@ -16,6 +17,7 @@ export default function Sidebar() {
   const toggleBtnRef = useRef(null);
 
   const { isCollapsed, toggleSidebar, hydrated } = useSidebar();
+  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
 
   const [openMenu, setOpenMenu] = useState(null);
   const [role, setRole] = useState(null);
@@ -355,11 +357,7 @@ export default function Sidebar() {
     >
       <div className="header">
         <div className="list-item">
-          <Link
-            href="#"
-            data-tooltip="Arsip Digital"
-            aria-label="Arsip Digital"
-          >
+          <Link href="/home" aria-label="Arsip Digital">
             <Image
               src="/icons/app-folder-white.svg"
               alt="Arsip Digital"
@@ -540,7 +538,7 @@ export default function Sidebar() {
               className="icon"
             />
             <>
-              <span className="description">Raport STS</span>
+              <span className="description">Raport</span>
               <span className="dropdown-arrow">»</span>
             </>
           </a>
@@ -953,6 +951,24 @@ export default function Sidebar() {
             </Link>
           </div>
 
+          {/* Register */}
+          <div className="list-item">
+            <a
+              href="#"
+              onClick={() => setIsRegisterOpen(true)}
+              data-tooltip="Tambah Akun"
+            >
+              <Image
+                src="/icons/add-profile-white.svg"
+                alt="Logout"
+                width={24}
+                height={24}
+                className="icon"
+              />
+              <span className="description">Tambah Akun</span>
+            </a>
+          </div>
+
           {/* Logout */}
           <div className="list-item">
             <a
@@ -997,6 +1013,17 @@ export default function Sidebar() {
           onConfirm={modal.onConfirm}
         />
       )}
+
+      {/* Komponen Modal */}
+      <RegisterModal
+        isOpen={isRegisterOpen}
+        onClose={() => setIsRegisterOpen(false)}
+        onSuccess={() => {
+          // Kode untuk refresh daftar user jika ada
+          console.log("User berhasil ditambahkan, refresh list...");
+          setIsRegisterOpen(false);
+        }}
+      />
     </div>
   );
 }

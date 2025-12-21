@@ -1,12 +1,16 @@
+// FILE: backend/models/users.go
 package models
 
 import "gorm.io/gorm"
 
-// tabel users
 type User struct {
-	gorm.Model        // ✅ Sudah menggunakan gorm.Model → otomatis ada ID, CreatedAt, dll.
-	Name       string `gorm:"type:varchar(100)" json:"name"` // ← konsisten dengan frontend (was: "username")
-	Email      string `gorm:"type:varchar(100);unique" json:"email"`
-	Role       string `gorm:"type:varchar(50)" json:"role"` // admin / guru / karyawan
-	Password   string `json:"-"`                            // disembunyikan saat di-encode JSON
+	gorm.Model
+	Name     string `gorm:"type:varchar(100);uniqueIndex" json:"name"` // Username / NISN
+	Email    string `gorm:"type:varchar(100)" json:"email"`            // Email (Boleh kosong untuk siswa)
+	Role     string `gorm:"type:varchar(50)" json:"role"`              // superuser / admin / guru / siswa
+	Password string `json:"-"`
+
+	// Relasi (Opsional, untuk memudahkan query preload)
+	Guru  *Guru  `gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"guru,omitempty"`
+	Siswa *Siswa `gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"siswa,omitempty"`
 }

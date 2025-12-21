@@ -3,30 +3,43 @@
 package middleware
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
 
-// RequireRoles hanya memperbolehkan role tertentu untuk mengakses endpoint
+// RequireRoles: Middleware Fleksibel untuk Cek Izin Bertingkat
+// Contoh penggunaan: RequireRoles("admin", "superuser")
 func RequireRoles(allowedRoles ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		roleVal, exists := c.Get("role")
+		// Ambil role user yang sudah diset oleh AuthMiddleware
+		userRole, exists := c.Get("role")
 		if !exists {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Role tidak ditemukan dalam token."})
-			c.Abort()
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Role user tidak terdeteksi."})
 			return
 		}
 
-		role := roleVal.(string)
+		roleStr := userRole.(string)
+
+		// Loop cek apakah role user ada dalam daftar yang diizinkan
+		isAllowed := false
 		for _, allowed := range allowedRoles {
-			if role == allowed {
-				c.Next()
-				return
+			if roleStr == allowed {
+				isAllowed = true
+				break
 			}
 		}
 
-		c.JSON(http.StatusForbidden, gin.H{"error": "Akses ditolak. Role tidak memiliki izin."})
-		c.Abort()
+		if !isAllowed {
+			// Mengembalikan 403 Forbidden (Dilarang) alih-alih 401 Unauthorized
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+				"error":   "Akses Ditolak: Anda tidak memiliki izin untuk fitur ini.",
+				"message": fmt.Sprintf("Role Anda '%s' tidak diizinkan.", roleStr),
+			})
+			return
+		}
+
+		c.Next()
 	}
 }

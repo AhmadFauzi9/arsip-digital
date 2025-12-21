@@ -77,6 +77,11 @@
   opacity: 1;
   transition: opacity 0.3s ease, height 0.3s ease;
 }
+.sidebar.collapsed .header .illustration {
+  display: none;
+  opacity: 0;
+  transition: opacity 0.3s ease, height 0.3s ease;
+}
 
 .line {
   width: 150px;
@@ -114,16 +119,20 @@
   padding: 0.8rem 0.8rem 0.8rem 0.6rem;
 }
 .sidebar.collapsed .list-item a:hover {
-  padding: 0.6rem 0.5rem 0.6rem 0.3rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.3rem;
 }
 
 .sidebar.collapsed .list-item a {
-  padding: 0.6rem 0.5rem;
+  padding: 0.5rem;
 }
 
 .sidebar .list-item a:hover {
   background-color: #004a9e;
   border-left: 3px solid #ffb700;
+}
+.sidebar .header > .list-item a:hover {
+  background-color: #002a5a;
+  border-left: 3px solid #002a5a;
 }
 
 .sidebar .icon {
@@ -167,6 +176,7 @@
 
 .submenu a {
   padding: 0.6rem 0.8rem !important;
+  margin: 2px 0;
 
   -webkit-font-smoothing: antialiased; /* Umumnya sudah ada, tapi konfirmasi */
   -moz-osx-font-smoothing: grayscale;
@@ -632,6 +642,7 @@
 .sidebar .list-item a.active {
   background-color: #004a9e;
   border-left: 3px solid #ffb700;
+  /* border-left: 3px solid #ffb70000; */
   color: #ffb700;
   font-weight: 500;
   /* Kompensasi border agar teks tidak geser */
@@ -651,7 +662,7 @@
   position: relative;
 }
 .sidebar.collapsed .list-item a.active:hover {
-  padding: 0.6rem 0.8rem !important;
+  padding: 0.5rem 0.5rem 0.5rem 0.3rem !important;
 }
 .submenu a:hover {
   padding: 0.6rem 0.8rem 0.6rem 0.6rem !important;
@@ -660,7 +671,7 @@
 /* 3. Active State untuk Submenu Item */
 .submenu a.active {
   color: #ffb700 !important;
-  background-color: #004a9e;
+  background-color: #004a9e80 !important;
   font-weight: 500;
   border-left: 3px solid #ffb700;
   padding-left: calc(0.8rem - 3px) !important;
@@ -668,7 +679,7 @@
 
 /* Active submenu saat di dalam Popout (Collapsed) */
 .sidebar.collapsed .parent-dropdown.open .submenu a.active {
-  background-color: #004a9e;
+  background-color: #004a9e !important;
   padding: 0.7rem 1rem 0.7rem 1rem !important;
   border-left: 3px solid #ffb700;
   color: #ffb700 !important;
@@ -684,14 +695,16 @@
 /* Biasanya parent menu tidak perlu background penuh, cukup teks/icon beda */
 .sidebar .list-item a.dropdown-toggle.active {
   color: #fff;
-  background-color: #004a9e;
-  border-left: 3px solid #ffb700;
+  /* background-color: #004a9e; */
+  /* border-left: 3px solid #ffb700; */
   padding-left: calc(0.8rem - 4px);
 }
 
 /* Saat collapsed, parent active harus jelas terlihat di icon utamanya */
 .sidebar.collapsed .list-item a.dropdown-toggle.active {
   background-color: #004a9e;
+  border-left: 3px solid #ffb700 !important;
+  padding: 0.5rem 0.5rem 0.5rem 0.3rem;
   border-left: none;
   border-radius: 8px;
 }

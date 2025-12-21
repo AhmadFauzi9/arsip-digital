@@ -1,4 +1,4 @@
-// FILE: backend/controllers/berkas_siswa/statusController.go
+// FILE: backend/controllers/statusController.go
 package controllers
 
 import (
