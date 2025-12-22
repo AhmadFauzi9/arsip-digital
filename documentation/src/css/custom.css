@@ -5,7 +5,7 @@
  */
 
 /* You can override the default Infima variables here. */
-:root {
+/* :root {
   --ifm-color-primary: #2e8555;
   --ifm-color-primary-dark: #29784c;
   --ifm-color-primary-darker: #277148;
@@ -15,10 +15,10 @@
   --ifm-color-primary-lightest: #3cad6e;
   --ifm-code-font-size: 95%;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
-}
+} */
 
 /* For readability concerns, you should choose a lighter palette in dark mode. */
-[data-theme='dark'] {
+/* [data-theme="dark"] {
   --ifm-color-primary: #25c2a0;
   --ifm-color-primary-dark: #21af90;
   --ifm-color-primary-darker: #1fa588;
@@ -27,4 +27,40 @@
   --ifm-color-primary-lighter: #32d8b4;
   --ifm-color-primary-lightest: #4fddbf;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+} */
+
+/**
+ * Any CSS included here will be global. The classic template
+ * bundles Infima by default. Infima is a CSS framework designed to
+ * work well for content-centric websites.
+ */
+
+/* You can override the default Infima variables here. */
+:root {
+  /* Skema Biru Program (#004a9e) sebagai warna utama */
+  --ifm-color-primary: #004a9e;
+  --ifm-color-primary-dark: #00438e;
+  --ifm-color-primary-darker: #003f86;
+  --ifm-color-primary-darkest: #00346f;
+  --ifm-color-primary-light: #0051ae;
+  --ifm-color-primary-lighter: #0055b6;
+  --ifm-color-primary-lightest: #0061d0;
+
+  --ifm-code-font-size: 95%;
+  /* Highlight baris kode menggunakan aksen emas #ffb700 dengan transparansi rendah */
+  --docusaurus-highlighted-code-line-bg: rgba(255, 183, 0, 0.1);
+}
+
+/* Penyesuaian untuk Dark Mode agar tetap kontras dan nyaman di mata */
+[data-theme="dark"] {
+  /* Menggunakan versi biru yang sedikit lebih terang agar mudah dibaca di latar gelap */
+  --ifm-color-primary: #3385ff;
+  --ifm-color-primary-dark: #1a75ff;
+  --ifm-color-primary-darker: #0d6eff;
+  --ifm-color-primary-darkest: #005ce6;
+  --ifm-color-primary-light: #4d94ff;
+  --ifm-color-primary-lighter: #599bff;
+  --ifm-color-primary-lightest: #80b3ff;
+
+  --docusaurus-highlighted-code-line-bg: rgba(255, 183, 0, 0.2);
 }

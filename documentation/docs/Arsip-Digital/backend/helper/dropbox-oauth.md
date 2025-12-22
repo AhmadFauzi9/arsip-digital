@@ -1,12 +1,12 @@
 ---
-sidebar_position: 3
+sidebar_position: 19
 title: Dropbox OAuth Helper
 sidebar_label: dropbox_oauth.go
 ---
 
 # 🔐 Dropbox OAuth Helper
 
-<Highlight color="#1a846dff">**File Path:** `backend/helper/dropbox_oauth.go`</Highlight>
+<Highlight>**File Path:** `backend/helper/dropbox_oauth.go`</Highlight>
 
 Modul ini adalah "Asisten Khusus" yang bertugas mengurus izin akses ke Dropbox. Karena kita membutuhkan akses jangka panjang (agar server bisa upload file kapan saja tanpa login ulang), kita tidak bisa hanya menggunakan username/password biasa. Kita membutuhkan **Refresh Token**.
 

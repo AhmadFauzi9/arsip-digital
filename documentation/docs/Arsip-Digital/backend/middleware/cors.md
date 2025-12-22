@@ -1,5 +1,5 @@
 ---
-sidebar_position: 6
+sidebar_position: 12
 title: "Middleware: CORS Handler"
 sidebar_label: cors.go
 description: "Mekanisme Cross-Origin Resource Sharing (CORS) untuk mengizinkan komunikasi antara Frontend (Next.js) dan Backend (Go)."
@@ -7,7 +7,7 @@ description: "Mekanisme Cross-Origin Resource Sharing (CORS) untuk mengizinkan k
 
 # Middleware CORS (Izin Lintas Origin)
 
-<Highlight color="#1a846dff">**Lokasi File:** `backend/middleware/cors.go`</Highlight>
+<Highlight>**Lokasi File:** `backend/middleware/cors.go`</Highlight>
 
 ## 1. Pengantar Konsep: Analogi “Petugas Imigrasi”
 

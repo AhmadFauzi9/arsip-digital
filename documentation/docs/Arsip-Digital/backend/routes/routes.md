@@ -2,11 +2,12 @@
 sidebar_position: 10
 title: Routing Publik & Gerbang Awal Backend
 sidebar_label: routes.go
+slug: Arsip-Digital/backend/routes/routes
 ---
 
 # 🧭 Routing Publik & Gerbang Awal Backend
 
-<Highlight color="#1a846dff">**File Path:** `backend/routes/routes.go`</Highlight>
+<Highlight>**File Path:** `backend/routes/routes.go`</Highlight>
 
 ## Gambaran Umum
 

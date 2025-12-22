@@ -1,12 +1,12 @@
 ---
-sidebar_position: 4
+sidebar_position: 1
 title: Environment Helper
 sidebar_label: env.go
 ---
 
 # 🛠️ Environment Helper
 
-<Highlight color="#1a846dff">**File Path:** `backend/config/env.go`</Highlight>
+<Highlight>**File Path:** `backend/config/env.go`</Highlight>
 
 Modul ini adalah "Asisten Pribadi" yang bertugas membaca buku resep konfigurasi (`.env`). Ia memastikan bahwa setiap komponen aplikasi (seperti Database atau Dropbox) mendapatkan kredensial yang tepat tanpa harus menebak-nebak.
 

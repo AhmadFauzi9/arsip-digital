@@ -142,128 +142,8 @@
 │   ├── package-lock.json
 │   ├── package.json
 │   ├── public
-│   │   ├── file.svg
-│   │   ├── globe.svg
 │   │   ├── icons
-│   │   │   ├── add-profile-blue.svg
-│   │   │   ├── add-profile-white.svg
-│   │   │   ├── app-folder-white.svg
-│   │   │   ├── archive-black.svg
-│   │   │   ├── archive-letter-white.svg
-│   │   │   ├── archive-white.svg
-│   │   │   ├── book-white.svg
-│   │   │   ├── certificate-2-black.svg
-│   │   │   ├── certificate-2-white.svg
-│   │   │   ├── certificate-3-black.svg
-│   │   │   ├── certificate-3-white.svg
-│   │   │   ├── certificate-black.svg
-│   │   │   ├── certificate-white.svg
-│   │   │   ├── certificate.png
-│   │   │   ├── certificates-black.svg
-│   │   │   ├── certificates-white.svg
-│   │   │   ├── check-gray-bold.svg
-│   │   │   ├── check-green-bold.svg
-│   │   │   ├── check-green.svg
-│   │   │   ├── check-orange.svg
-│   │   │   ├── close-black.svg
-│   │   │   ├── close-white.svg
-│   │   │   ├── dashboard-black.svg
-│   │   │   ├── dashboard-white.svg
-│   │   │   ├── dashboard2-black.svg
-│   │   │   ├── dashboard2-white.svg
-│   │   │   ├── delete-file-red.svg
-│   │   │   ├── delete-red.svg
-│   │   │   ├── delete-white.svg
-│   │   │   ├── disable-delete-file.svg
-│   │   │   ├── document-black.svg
-│   │   │   ├── document-white.svg
-│   │   │   ├── double-document-black.svg
-│   │   │   ├── double-document-white.svg
-│   │   │   ├── download-green.svg
-│   │   │   ├── download-white.svg
-│   │   │   ├── edit-2-blue.svg
-│   │   │   ├── edit-blue.svg
-│   │   │   ├── edit-list.svg
-│   │   │   ├── edit-white.svg
-│   │   │   ├── edit.svg
-│   │   │   ├── eror-red-bold.svg
-│   │   │   ├── error-red.svg
-│   │   │   ├── excel-document.svg
-│   │   │   ├── excel2.svg
-│   │   │   ├── eye-view-hide.svg
-│   │   │   ├── file-certificate-black.svg
-│   │   │   ├── file-certificate-white.svg
-│   │   │   ├── file-download-black.svg
-│   │   │   ├── file-download-white.svg
-│   │   │   ├── file-upload-black.svg
-│   │   │   ├── file-upload-white.svg
-│   │   │   ├── layout-4-black.svg
-│   │   │   ├── layout-4-white.svg
-│   │   │   ├── letter-2-opened-black.svg
-│   │   │   ├── letter-2-opened-white.svg
-│   │   │   ├── letter-opened-white.svg
-│   │   │   ├── list-check-2-black.svg
-│   │   │   ├── list-check-2-white.svg
-│   │   │   ├── log-black.svg
-│   │   │   ├── log-white.svg
-│   │   │   ├── logout-black.svg
-│   │   │   ├── logout-white.svg
-│   │   │   ├── mail-send-black.svg
-│   │   │   ├── mail-send-white.svg
-│   │   │   ├── medsos.svg
-│   │   │   ├── mrengut-kaget.svg
-│   │   │   ├── mrengut-males.svg
-│   │   │   ├── number-7-black.svg
-│   │   │   ├── number-7-white.svg
-│   │   │   ├── number-8-black.svg
-│   │   │   ├── number-8-white.svg
-│   │   │   ├── number-9-black.svg
-│   │   │   ├── number-9-white.svg
-│   │   │   ├── number-eight-black.svg
-│   │   │   ├── number-eight-white.svg
-│   │   │   ├── number-nine-black.svg
-│   │   │   ├── number-nine-white.svg
-│   │   │   ├── number-seven-black.svg
-│   │   │   ├── number-seven-white.svg
-│   │   │   ├── pencil-2-black.svg
-│   │   │   ├── pencil-2-white.svg
-│   │   │   ├── picture-black.svg
-│   │   │   ├── picture-white.svg
-│   │   │   ├── print-black.svg
-│   │   │   ├── print-white.svg
-│   │   │   ├── restore-green.svg
-│   │   │   ├── restore-white.svg
-│   │   │   ├── senyum-lebar.svg
-│   │   │   ├── senyum-senang.svg
-│   │   │   ├── settings-black.svg
-│   │   │   ├── settings-white.svg
-│   │   │   ├── trash-black.svg
-│   │   │   ├── trash-list.svg
-│   │   │   ├── trash-white.svg
-│   │   │   ├── undo-arrow-green.svg
-│   │   │   ├── undo-green.svg
-│   │   │   ├── upload-batch-black.svg
-│   │   │   ├── upload-batch-white.svg
-│   │   │   ├── upload-black.svg
-│   │   │   ├── upload-cloud-black.svg
-│   │   │   ├── upload-cloud-white.svg
-│   │   │   ├── upload-white.svg
-│   │   │   ├── view-eye-black.svg
-│   │   │   ├── view-eye-blue.svg
-│   │   │   ├── white-archive-bookfile.svg
-│   │   │   ├── zip-file-purple.svg
-│   │   │   └── zip-file.svg
-│   │   ├── illustration-2.png
-│   │   ├── illustration-3.png
-│   │   ├── illustration.png
-│   │   ├── illustration1.png
-│   │   ├── illustration2.png
-│   │   ├── logos
-│   │   │   ├── mtsa.png
-│   │   │   └── yayasan.png
-│   │   ├── next.svg
-│   │   ├── vercel.svg
-│   │   └── window.svg
+│   │   └── logos
 │   └── src
 │       ├── all_my_scripts.txt
 │       ├── app
@@ -282,6 +162,9 @@
 │       │   │   │   ├── BerkasSiswaClientPage.jsx
 │       │   │   │   ├── [tingkat]
 │       │   │   │   │   └── page.jsx
+│       │   │   │   ├── arsip
+│       │   │   │   │   └── [tahun]
+│       │   │   │   │       └── page.jsx
 │       │   │   │   └── page.jsx
 │       │   │   ├── home
 │       │   │   │   └── page.jsx
@@ -558,4 +441,4 @@
 ├── setup_venv.sh
 └── struktur_folder.txt
 
-156 directories, 403 files
+158 directories, 284 files

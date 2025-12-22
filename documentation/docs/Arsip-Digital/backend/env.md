@@ -6,7 +6,7 @@ sidebar_label: .env
 
 # 🛠️ Konfigurasi Environment
 
-<Highlight color="#1a846dff">**File Path:** `backend/.env`</Highlight>
+<Highlight>**File Path:** `backend/.env`</Highlight>
 
 Dokumen ini menjelaskan secara detail setiap variabel lingkungan (_environment variables_) yang digunakan dalam file `.env`. File ini mengatur koneksi database, integrasi penyimpanan cloud (Dropbox/Google Drive), keamanan, dan pengaturan OCR.
 

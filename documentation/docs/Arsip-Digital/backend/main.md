@@ -1,12 +1,12 @@
 ---
-sidebar_position: 1
+sidebar_position: 4
 title: Entry Point Aplikasi Backend Arsip Digital
 sidebar_label: main.go
 ---
 
 # 🚪 Entry Point Server Backend (Gin Framework)
 
-<Highlight color="#1a846dff">**File Path:** `backend/main.go`</Highlight>
+<Highlight>**File Path:** `backend/main.go`</Highlight>
 
 Dokumen ini menjelaskan **titik masuk utama (entry point)** aplikasi backend Arsip Digital berbasis **Go + Gin**.  
 Seluruh alur sistem backend—mulai dari pemuatan konfigurasi, koneksi database, _seeding_ data awal, hingga pendaftaran _routing_—bermula dari file ini.

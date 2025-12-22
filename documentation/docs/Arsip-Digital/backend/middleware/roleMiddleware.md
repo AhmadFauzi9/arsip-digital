@@ -1,5 +1,5 @@
 ---
-sidebar_position: 8
+sidebar_position: 14
 title: "Middleware: Role Access Control"
 sidebar_label: roleMiddleware.go
 description: "Membatasi akses fitur berdasarkan peran pengguna (Siswa, Guru, Admin, Superuser)."
@@ -7,7 +7,7 @@ description: "Membatasi akses fitur berdasarkan peran pengguna (Siswa, Guru, Adm
 
 # Role Middleware (Akses Ruangan Khusus)
 
-<Highlight color="#1a846dff">**Lokasi File:** `backend/middleware/roleMiddleware.go`</Highlight>
+<Highlight>**Lokasi File:** `backend/middleware/roleMiddleware.go`</Highlight>
 
 ## 1. Pengantar Konsep: Analogi “Kunci Master vs Kunci Biasa”
 

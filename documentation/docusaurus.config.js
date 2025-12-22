@@ -90,7 +90,29 @@ const config = {
       },
       // Mermaid configuration
       mermaid: {
-        theme: { light: "neutral", dark: "forest" },
+        theme: { light: "neutral", dark: "dark" },
+        options: {
+          themeVariables: {
+            // Pengaturan agar teks di dark mode berwarna terang
+            primaryTextColor: "#ffffff",
+            secondaryTextColor: "#ffffff",
+            tertiaryTextColor: "#ffffff",
+
+            // Warna teks pada garis panah (Sequence Diagram)
+            signalTextColor: "#ffffff",
+
+            // Warna teks pada aktor (kotak atas/bawah)
+            actorTextColor: "#ffffff",
+
+            // Warna garis panah
+            signalColor: "#555555",
+            actorLineColor: "#555555",
+
+            // Warna background aktor
+            actorBkg: "#004a9e",
+            actorBorder: "#ffffffff",
+          },
+        },
       },
       navbar: {
         title: "My Site",

@@ -19,7 +19,6 @@ func AuthRoutes(r *gin.Engine) {
 	// 1. PUBLIC ROUTES (Tanpa Login)
 	// ==========================================
 	{
-		api.POST("/register", controllers.Register) // Note: Sebaiknya register dibatasi jika aplikasi internal
 		api.POST("/login", controllers.Login)
 	}
 
@@ -43,6 +42,9 @@ func AuthRoutes(r *gin.Engine) {
 	adminZone := protected.Group("/")
 	adminZone.Use(middleware.RequireRoles("superuser", "admin"))
 	{
+		api := adminZone.Group("/api")
+		api.POST("/register", controllers.Register)
+
 		// --- Settings ---
 		settings := adminZone.Group("/settings")
 		settings.GET("/", controllers.GetSettings)

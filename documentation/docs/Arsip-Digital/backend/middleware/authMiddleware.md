@@ -1,5 +1,5 @@
 ---
-sidebar_position: 7
+sidebar_position: 13
 title: "Middleware: Authentication"
 sidebar_label: authMiddleware.go
 description: "Sistem keamanan utama: Validasi JWT Token dan verifikasi pengguna aktif melalui Database."
@@ -7,9 +7,9 @@ description: "Sistem keamanan utama: Validasi JWT Token dan verifikasi pengguna 
 
 # Authentication Middleware (Satpam Identitas)
 
-<Highlight color="#1a846dff">**Lokasi File:** `backend/middleware/authMiddleware.go`</Highlight>
+<Highlight>**Lokasi File:** `backend/middleware/authMiddleware.go`</Highlight>
 
-## 1. Pengantar Konsep: Analogi “Pos Pemeriksaan Identitas”
+## 1. Pengantar Konsep
 
 Authentication Middleware merupakan **lapisan keamanan utama** dalam sistem Arsip Digital.  
 Setiap request yang masuk **wajib melewati pos pemeriksaan ini** sebelum diizinkan mengakses controller.
@@ -79,7 +79,7 @@ sequenceDiagram
 
 ---
 
-## 3. Pembahasan Kode: Langkah demi Langkah
+## 3. Pembahasan Kode
 
 ### A. Strategi Pengambilan Token
 

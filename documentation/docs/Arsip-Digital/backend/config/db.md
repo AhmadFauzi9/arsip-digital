@@ -6,7 +6,7 @@ sidebar_label: db.go
 
 # 🔌 Koneksi Database
 
-<Highlight color="#1a846dff">**File Path:** `backend/config/db.go`</Highlight>
+<Highlight>**File Path:** `backend/config/db.go`</Highlight>
 
 Modul ini berfungsi sebagai jembatan utama antara aplikasi Backend (Go) dengan Server Database MySQL menggunakan library ORM **GORM**.
 
@@ -35,7 +35,7 @@ var DB *gorm.DB
 
 Bagian ini bertugas membaca bahan baku konfigurasi yang telah kita definisikan di file `.env`, yaitu: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_NAME`, dan `DB_NAME`.
 
-- Jika Anda ingin mengetahui detail fungsi setiap variabel tersebut atau cara mengisinya, silakan pelajari kembali modul **[Environment Setup - Konfigurasi Database](../../env#1-konfigurasi-database-mysql)**.
+- Jika Anda ingin mengetahui detail fungsi setiap variabel tersebut atau cara mengisinya, silakan pelajari kembali modul **[Environment Setup - Konfigurasi Database](../env#1-konfigurasi-database-mysql)**.
 
 ```go
 func ConnectDB() {

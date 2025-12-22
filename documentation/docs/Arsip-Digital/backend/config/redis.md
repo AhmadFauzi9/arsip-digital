@@ -1,12 +1,12 @@
 ---
-sidebar_position: 5
+sidebar_position: 3
 title: Redis Connection
 sidebar_label: redis.go
 ---
 
 # 🚀 Koneksi Redis (Caching)
 
-<Highlight color="#1a846dff">**File Path:** `backend/config/redis.go`</Highlight>
+<Highlight>**File Path:** `backend/config/redis.go`</Highlight>
 
 Jika MySQL adalah "Gudang Arsip Besar" yang menyimpan data selamanya namun butuh waktu untuk mencarinya, maka **Redis** adalah "Meja Kerja" atau "Ingatan Jangka Pendek" (RAM) yang super cepat.
 
@@ -48,7 +48,7 @@ var (
 Bagian ini bertugas membaca bahan baku konfigurasi yang telah kita definisikan di file `.env`, yaitu: `REDIS_ADDR`, `REDIS_PASSWORD`, `REDIS_DB`, dan `REDIS_POOL_SIZE`.
 
 :::info Referensi Konfigurasi
-Jika Anda ingin mengetahui detail fungsi setiap variabel tersebut atau cara mengisinya, silakan pelajari kembali modul **[Environment Setup - Konfigurasi Redis](../../env#2-konfigurasi-redis-caching)**.
+Jika Anda ingin mengetahui detail fungsi setiap variabel tersebut atau cara mengisinya, silakan pelajari kembali modul **[Environment Setup - Konfigurasi Redis](../env#2-konfigurasi-redis-caching)**.
 :::
 
 Tantangan Teknis: Perbedaan Tipe Data\

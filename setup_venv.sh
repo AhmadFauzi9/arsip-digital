@@ -14,7 +14,7 @@
 ## tree -I 'node_modules|.venv|.next|docs' > struktur_folder.txt
 
 # Menggunakan tree ke File TXT dengan Pengecualian dan Filter Copy
-## tree -I 'node_modules|.venv|.next|docs|*copy*' > struktur_folder.txt
+## tree -I 'node_modules|.venv|.next|docs|documentation|*copy*|*.svg|*.png' > struktur_folder.txt
 
 set -e
 

@@ -1,12 +1,12 @@
 ---
-sidebar_position: 2
+sidebar_position: 11
 title: Routing Autentikasi & Otorisasi API
 sidebar_label: authRoutes.go
 ---
 
 # 🔐 Routing Autentikasi & Otorisasi Backend
 
-<Highlight color="#1a846dff">**File Path:** `backend/routes/authRoutes.go`</Highlight>
+<Highlight>**File Path:** `backend/routes/authRoutes.go`</Highlight>
 
 ## Gambaran Umum
 
