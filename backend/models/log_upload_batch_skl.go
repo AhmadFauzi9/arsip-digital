@@ -1,9 +1,14 @@
+// backend/models/log_upload_batch_skl
 package models
 
-import "time"
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
 
 type LogUploadBatchSKL struct {
-	ID             uint       `gorm:"primaryKey" json:"id"`
+	gorm.Model
 	BatchID        string     `gorm:"type:varchar(100);uniqueIndex" json:"batch_id"`
 	Status         string     `gorm:"type:varchar(50)" json:"status"`
 	TotalFiles     int        `json:"total_files"`

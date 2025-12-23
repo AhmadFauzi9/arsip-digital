@@ -13,14 +13,16 @@ import {
   safeCloseModal,
   buatPesanModal,
 } from "@/components/Modal";
+import { useUser } from "@/context/UserContext";
 
 export default function ToolbarSKLAction({
   selectedItems = [],
   onBulkEdit,
   onClearSelection,
-  onOpenModal, // 👈 DIUBAH DARI openModal MENJADI onOpenModal
+  onOpenModal,
   onActionSuccess = () => {},
 }) {
+  const { user, role, loaing } = useUser();
   return (
     <div className="container-filters">
       <div className="toolbar-button">
@@ -108,62 +110,64 @@ export default function ToolbarSKLAction({
         </button>
 
         {/* === DELETE BATCH === */}
-        <button
-          id="deleteSelectedBtn"
-          onClick={() => {
-            if (!selectedItems.length) {
-              safeOpenModal(
-                "info",
-                "Tidak ada data yang dipilih.",
-                "Peringatan"
-              );
-              return;
-            }
-
-            safeOpenModal(
-              "confirm",
-              buatPesanModal(
-                "Yakin hapus",
-                selectedItems.length,
-                " data yang dipilih?"
-              ),
-              "Konfirmasi",
-              async () => {
-                safeOpenModal("loading", "Memindahkan ke trash...");
-                try {
-                  await handleBulkDeleteSKL(selectedItems);
-                  safeCloseModal();
-                  resetFiltersAndDom();
-                  onActionSuccess?.();
-                  onClearSelection?.();
-                  safeOpenModal(
-                    "info",
-                    buatPesanModal(
-                      selectedItems.length,
-                      "Data ",
-                      "berhasil dihapus."
-                    ),
-                    "Berhasil"
-                  );
-                } catch (error) {
-                  safeCloseModal();
-                  safeOpenModal(
-                    "error",
-                    error?.message ||
-                      buatPesanModal(
-                        "Gagal menghapus ",
-                        selectedItems.length,
-                        " data."
-                      ),
-                    "Peringatan"
-                  );
-                }
+        {(role === "superuser" || role === "admin") && (
+          <button
+            id="deleteSelectedBtn"
+            onClick={() => {
+              if (!selectedItems.length) {
+                safeOpenModal(
+                  "info",
+                  "Tidak ada data yang dipilih.",
+                  "Peringatan"
+                );
+                return;
               }
-            );
-          }}
-        >
-          <img src="/icons/trash-list.svg" alt="" className="icons" />
-        </button>
+
+              safeOpenModal(
+                "confirm",
+                buatPesanModal(
+                  "Yakin hapus",
+                  selectedItems.length,
+                  " data yang dipilih?"
+                ),
+                "Konfirmasi",
+                async () => {
+                  safeOpenModal("loading", "Memindahkan ke trash...");
+                  try {
+                    await handleBulkDeleteSKL(selectedItems);
+                    safeCloseModal();
+                    resetFiltersAndDom();
+                    onActionSuccess?.();
+                    onClearSelection?.();
+                    safeOpenModal(
+                      "info",
+                      buatPesanModal(
+                        selectedItems.length,
+                        "Data ",
+                        "berhasil dihapus."
+                      ),
+                      "Berhasil"
+                    );
+                  } catch (error) {
+                    safeCloseModal();
+                    safeOpenModal(
+                      "error",
+                      error?.message ||
+                        buatPesanModal(
+                          "Gagal menghapus ",
+                          selectedItems.length,
+                          " data."
+                        ),
+                      "Peringatan"
+                    );
+                  }
+                }
+              );
+            }}
+          >
+            <img src="/icons/trash-list.svg" alt="" className="icons" />
+          </button>
+        )}
       </div>
     </div>
   );

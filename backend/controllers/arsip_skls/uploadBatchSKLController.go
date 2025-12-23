@@ -309,6 +309,8 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 			goto HandleError
 		}
 
+		helper.LogUploadFileSKL(batchID, namaFileBaru, "SUKSES", "Berhasil diproses via Batch", userID, now)
+
 		// SUKSES
 		sukses = append(sukses, namaFileBaru)
 		os.Remove(newPath)
@@ -318,29 +320,34 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 	HandleError:
 		// GAGAL
 		gagal = append(gagal, f.Name()+" ("+errorReason+")")
-		_ = config.DB.Create(&models.LogGagalUploadFileSKL{
-			BatchID:       batchID,
-			NamaFileGagal: f.Name(),
-			AlasanGagal:   errorReason,
-			UploadedBy:    userID,
-			StartTime:     now,
-		})
+		helper.LogUploadFileSKL(batchID, f.Name(), "GAGAL", errorReason, userID, now)
 		updateRedisProgressSKL(batchID, "processing", i+1, totalFiles, len(sukses), len(gagal))
 	}
 
 	// Finalisasi Status
 	updateRedisProgressSKL(batchID, "completed", totalFiles, totalFiles, len(sukses), len(gagal))
 
+	finalStatus := "selesai"
+	if len(gagal) > 0 {
+		if len(sukses) == 0 {
+			finalStatus = "gagal total"
+		} else {
+			finalStatus = "gagal sebagian"
+		}
+	}
+
 	_ = config.DB.Create(&models.LogUploadBatchSKL{
 		BatchID:        batchID,
-		Status:         "selesai",
+		Status:         finalStatus,
 		TotalFiles:     totalFiles,
 		FilesProcessed: len(sukses) + len(gagal),
 		FilesSukses:    len(sukses),
 		FilesGagal:     len(gagal),
+		Message:        fmt.Sprintf("Batch SKL selesai. Sukses: %d, Gagal: %d", len(sukses), len(gagal)),
 		StartTime:      now,
 		FinishTime:     &now,
 		UploadedBy:     userID,
+		CreatedAt:      time.Now(),
 	})
 }
 

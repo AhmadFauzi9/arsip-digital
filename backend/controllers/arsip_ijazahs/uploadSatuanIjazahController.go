@@ -253,7 +253,9 @@ func UploadSatuanIjazah(c *gin.Context) {
 	// Cek Duplikat NISN
 	var existingIjazah models.ArsipIjazah
 	if config.DB.Where("nisn = ?", finalNISN).First(&existingIjazah).RowsAffected > 0 {
-		helper.LogGagalUpload(batchID, fileHeader.Filename, fmt.Sprintf("NISN %s sudah ada", finalNISN), userID, startTotal)
+		// PERUBAHAN DISINI: Menggunakan helper baru dengan status "GAGAL"
+		helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "GAGAL", fmt.Sprintf("NISN %s sudah ada", finalNISN), userID, startTotal)
+
 		c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("Data Ijazah dengan NISN %s sudah ada.", finalNISN)})
 		return
 	}
@@ -275,7 +277,9 @@ func UploadSatuanIjazah(c *gin.Context) {
 		// Cek Unik HANYA jika No Ijazah valid (bukan null)
 		var existingNo models.ArsipIjazah
 		if config.DB.Where("no_ijazah = ?", sanitized).First(&existingNo).RowsAffected > 0 {
-			helper.LogGagalUpload(batchID, fileHeader.Filename, fmt.Sprintf("No Ijazah %s duplikat", sanitized), userID, startTotal)
+			// PERUBAHAN DISINI: Menggunakan helper baru dengan status "GAGAL"
+			helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "GAGAL", fmt.Sprintf("No Ijazah %s duplikat", sanitized), userID, startTotal)
+
 			c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("Nomor ijazah %s sudah digunakan.", sanitized)})
 			return
 		}
@@ -333,6 +337,9 @@ func UploadSatuanIjazah(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "DB Error: " + err.Error()})
 		return
 	}
+
+	// Tambahkan pencatatan log SUKSES
+	helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "SUKSES", "Berhasil diupload dan disimpan", userID, startTotal)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Berhasil mengunggah dan menyimpan ijazah",

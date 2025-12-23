@@ -43,12 +43,12 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 	}
 
 	if matchedSiswa == nil {
-		_ = config.DB.Create(&models.LogGagalUploadFileIjazah{
-			BatchID:       batchID,
-			NamaFileGagal: namaFileAsli,
-			AlasanGagal:   "Tidak cocok dengan data Excel",
-			UploadedBy:    userID,
-			StartTime:     helper.GetStartTimeFromBatchID(batchID),
+		_ = config.DB.Create(&models.LogUploadFileIjazah{
+			BatchID:    batchID,
+			NamaFile:   namaFileAsli,
+			Keterangan: "Tidak cocok dengan data Excel",
+			UploadedBy: userID,
+			StartTime:  helper.GetStartTimeFromBatchID(batchID),
 		})
 		_ = os.Remove(filePath)
 		return fmt.Errorf("tidak cocok dengan data Excel")
@@ -60,12 +60,12 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 	newPath := filepath.Join(filepath.Dir(filePath), namaFileBaru)
 
 	if err := os.Rename(filePath, newPath); err != nil {
-		_ = config.DB.Create(&models.LogGagalUploadFileIjazah{
-			BatchID:       batchID,
-			NamaFileGagal: namaFileAsli,
-			AlasanGagal:   fmt.Sprintf("Gagal rename file: %v", err),
-			UploadedBy:    userID,
-			StartTime:     helper.GetStartTimeFromBatchID(batchID),
+		_ = config.DB.Create(&models.LogUploadFileIjazah{
+			BatchID:    batchID,
+			NamaFile:   namaFileAsli,
+			Keterangan: fmt.Sprintf("Gagal rename file: %v", err),
+			UploadedBy: userID,
+			StartTime:  helper.GetStartTimeFromBatchID(batchID),
 		})
 		return fmt.Errorf("gagal rename file: %w", err)
 	}
@@ -73,12 +73,12 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 	// Step 4: Upload ke Cloud (Modular Helper)
 	filePDF, err := os.Open(newPath)
 	if err != nil {
-		_ = config.DB.Create(&models.LogGagalUploadFileIjazah{
-			BatchID:       batchID,
-			NamaFileGagal: namaFileBaru,
-			AlasanGagal:   "Gagal membuka file PDF",
-			UploadedBy:    userID,
-			StartTime:     helper.GetStartTimeFromBatchID(batchID),
+		_ = config.DB.Create(&models.LogUploadFileIjazah{
+			BatchID:    batchID,
+			NamaFile:   namaFileBaru,
+			Keterangan: "Gagal membuka file PDF",
+			UploadedBy: userID,
+			StartTime:  helper.GetStartTimeFromBatchID(batchID),
 		})
 		return fmt.Errorf("gagal buka file PDF: %w", err)
 	}
@@ -89,12 +89,12 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 
 	uploadResult, err := helper.UploadFile(storageType, filePDF, namaFileBaru, "")
 	if err != nil {
-		_ = config.DB.Create(&models.LogGagalUploadFileIjazah{
-			BatchID:       batchID,
-			NamaFileGagal: namaFileBaru,
-			AlasanGagal:   fmt.Sprintf("Gagal upload ke Cloud: %v", err),
-			UploadedBy:    userID,
-			StartTime:     helper.GetStartTimeFromBatchID(batchID),
+		_ = config.DB.Create(&models.LogUploadFileIjazah{
+			BatchID:    batchID,
+			NamaFile:   namaFileBaru,
+			Keterangan: fmt.Sprintf("Gagal upload ke Cloud: %v", err),
+			UploadedBy: userID,
+			StartTime:  helper.GetStartTimeFromBatchID(batchID),
 		})
 		return fmt.Errorf("gagal upload ke Cloud: %w", err)
 	}
@@ -148,12 +148,12 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 		config.DB.Model(&existing).Updates(save)
 	} else {
 		if err := config.DB.Create(&save).Error; err != nil {
-			_ = config.DB.Create(&models.LogGagalUploadFileIjazah{
-				BatchID:       batchID,
-				NamaFileGagal: namaFileBaru,
-				AlasanGagal:   fmt.Sprintf("Gagal simpan ke database: %v", err),
-				UploadedBy:    userID,
-				StartTime:     helper.GetStartTimeFromBatchID(batchID),
+			_ = config.DB.Create(&models.LogUploadFileIjazah{
+				BatchID:    batchID,
+				NamaFile:   namaFileBaru,
+				Keterangan: fmt.Sprintf("Gagal simpan ke database: %v", err),
+				UploadedBy: userID,
+				StartTime:  helper.GetStartTimeFromBatchID(batchID),
 			})
 			return fmt.Errorf("gagal simpan ke database: %w", err)
 		}

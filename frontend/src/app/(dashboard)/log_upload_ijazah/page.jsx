@@ -5,7 +5,7 @@ import { useEffect, useState, useRef } from "react";
 import Modal, { safeOpenModal, safeCloseModal } from "@/components/Modal";
 import { makeAuthenticatedRequest } from "@/utils/auth";
 import { convertDateToDDMMYYYY } from "@/utils/formatter";
-import { exportLogToExcel } from "@/utils/exportLogExcel"; // Pastikan path ini benar
+import { exportLogToExcel } from "@/utils/exportLogExcel";
 import Pagination from "@/components/Pagination";
 import ToolbarLogActions from "@/components/logs/ToolbarLogActions";
 import ItemsPerPageSelector from "@/components/ItemsPerPageSelector";
@@ -127,10 +127,10 @@ export default function LogUploadedPage() {
         const b = (safeGet(it, "BatchID", "BatchId") || "")
           .toString()
           .toLowerCase();
-        const n = (safeGet(it, "NamaFileGagal", "nama_file_gagal") || "")
+        const n = (safeGet(it, "NamaFile", "nama_file") || "")
           .toString()
           .toLowerCase();
-        const a = (safeGet(it, "AlasanGagal", "alasan_gagal") || "")
+        const a = (safeGet(it, "Keterangan", "keterangan") || "")
           .toString()
           .toLowerCase();
         return b.includes(kw) || n.includes(kw) || a.includes(kw);
@@ -139,7 +139,7 @@ export default function LogUploadedPage() {
 
     if (alasanKw) {
       arr = arr.filter((it) =>
-        (safeGet(it, "AlasanGagal", "alasan_gagal") || "")
+        (safeGet(it, "Keterangan", "keterangan") || "")
           .toString()
           .toLowerCase()
           .includes(alasanKw)
@@ -165,15 +165,11 @@ export default function LogUploadedPage() {
       });
     }
 
-    if (sortBy === "NamaFileGagalAsc" || sortBy === "NamaFileGagalDesc") {
+    if (sortBy === "NamaFileAsc" || sortBy === "NamaFileDesc") {
       arr.sort((a, b) => {
-        const ma = (
-          safeGet(a, "NamaFileGagal", "nama_file_gagal") || ""
-        ).toString();
-        const mb = (
-          safeGet(b, "NamaFileGagal", "nama_file_gagal") || ""
-        ).toString();
-        return sortBy === "NamaFileGagalAsc"
+        const ma = (safeGet(a, "NamaFile", "nama_file") || "").toString();
+        const mb = (safeGet(b, "NamaFile", "nama_file") || "").toString();
+        return sortBy === "NamaFileAsc"
           ? ma.localeCompare(mb)
           : mb.localeCompare(ma);
       });
@@ -262,13 +258,16 @@ export default function LogUploadedPage() {
         : filtered;
 
     if (dataToMap.length === 0) {
-      safeOpenModal("info", "Tidak ada data untuk diekspor.", "Info");
+      safeOpenModal(
+        "info",
+        "Tidak ada data yang dapat diekspor. Pilih data atau hapus filter.",
+        "Peringatan"
+      );
       return;
     }
 
     // 2. Mapping Data agar SAMA PERSIS dengan Tampilan Tabel
     const excelData = dataToMap.map((item, index) => {
-      // Ambil Uploader (samakan logika dengan tabel: 1 -> admin)
       const uploaderRaw = safeGet(item, "UploadedBy");
       const uploaderText = uploaderRaw === 1 ? "admin" : uploaderRaw || "-";
 
@@ -287,8 +286,8 @@ export default function LogUploadedPage() {
       return {
         No: index + 1, // Nomor urut baru untuk Excel
         "Batch ID": safeGet(item, "BatchID", "BatchId") || "-",
-        "Nama File": safeGet(item, "NamaFileGagal", "nama_file_gagal") || "-",
-        "Alasan Gagal": safeGet(item, "AlasanGagal", "alasan_gagal") || "-",
+        "Nama File": safeGet(item, "NamaFile", "nama_file") || "-",
+        Keterangan: safeGet(item, "Keterangan", "keterangan") || "-",
         "Tanggal Upload": formattedDate,
         Uploader: uploaderText,
       };
@@ -365,10 +364,10 @@ export default function LogUploadedPage() {
           </td>
           <td style={{ textAlign: "center" }}>{displayIndex}</td>
           <td>{safeGet(item, "BatchID", "BatchId")}</td>
-          <td>{safeGet(item, "NamaFileGagal", "nama_file_gagal")}</td>
+          <td>{safeGet(item, "NamaFile", "nama_file")}</td>
           <td className="keterangan">
             <div className="scrollbar-ket">
-              {safeGet(item, "AlasanGagal", "alasan_gagal") || "-"}
+              {safeGet(item, "Keterangan", "keterangan") || "-"}
             </div>
           </td>
           <td style={{ textAlign: "center" }}>
@@ -481,7 +480,7 @@ export default function LogUploadedPage() {
                     <th>No</th>
                     <th>Batch Id</th>
                     <th>Nama File</th>
-                    <th>Alasan Gagal</th>
+                    <th>Keterangan</th>
                     <th>Tanggal Upload</th>
                     <th>Uploader</th>
                     <th>Aksi</th>

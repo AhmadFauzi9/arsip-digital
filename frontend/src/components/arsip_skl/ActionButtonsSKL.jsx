@@ -9,12 +9,14 @@ import {
   safeCloseModal,
   buatPesanModal,
 } from "@/components/Modal";
+import { useUser } from "@/context/UserContext";
 
 export default function ActionButtonsSKL({
   item,
   context = "archive",
   onActionSuccess = () => {},
 }) {
+  const { user, role, loading } = useUser();
   const storageTypeVal = item.StorageType || item.storage_type || "";
 
   const handleDetail = async (it) => {
@@ -207,75 +209,7 @@ export default function ActionButtonsSKL({
   // default archive actions
   return (
     <td className="btn-action">
-      <button
-        title="Delete"
-        className="btn-delete"
-        onClick={() =>
-          safeOpenModal(
-            "confirm",
-            buatPesanModal("Yakin hapus data", item.NamaSiswa, " ?"),
-            "Konfirmasi",
-            async () => {
-              try {
-                safeOpenModal("loading", "Memindahkan ke trash...");
-                await handleTrash(item);
-                resetFiltersAndDom();
-                onActionSuccess();
-                safeOpenModal(
-                  "info",
-                  buatPesanModal("Data", item.NamaSiswa, " berhasil dihapus."),
-                  "Berhasil"
-                );
-              } catch (err) {
-                safeOpenModal(
-                  "error",
-                  err?.message || "Gagal memindahkan arsip.",
-                  "Peringatan"
-                );
-              }
-            }
-          )
-        }
-        data-id={item.ID}
-        data-file={item.DriveFileID}
-        data-storage={storageTypeVal}
-        data-link={item.LinkDrive || ""}
-      >
-        <img src="/icons/delete-red.svg" alt="Delete" />
-      </button>
-
-      <button
-        title="Edit"
-        className="btn-edit"
-        onClick={() => handleEdit(item)}
-        data-id={item.ID}
-      >
-        <img src="/icons/edit-blue.svg" alt="Edit" />
-      </button>
-
-      <button
-        title="Download"
-        className="btn-download"
-        onClick={async () => {
-          try {
-            await handleAsyncAction(
-              "Sedang menyiapkan file.",
-              handleDownload(item),
-              { message: "File berhasil diunduh.", title: "Berhasil" },
-              false
-            );
-          } catch (err) {
-            /* handled inside wrapper */
-          }
-        }}
-        data-id={item.ID}
-        data-file={item.DriveFileID}
-        data-storage={storageTypeVal}
-        data-link={item.LinkDrive || ""}
-      >
-        <img src="/icons/download-green.svg" alt="Download" />
-      </button>
-
+      {/* VIEW */}
       <button
         title="View"
         className="btn-view"
@@ -300,6 +234,84 @@ export default function ActionButtonsSKL({
       >
         <img src="/icons/view-eye-black.svg" alt="View" />
       </button>
+
+      {/* EDIT */}
+      <button
+        title="Edit"
+        className="btn-edit"
+        onClick={() => handleEdit(item)}
+        data-id={item.ID}
+      >
+        <img src="/icons/edit-blue.svg" alt="Edit" />
+      </button>
+
+      {/* DOWNLOAD */}
+      <button
+        title="Download"
+        className="btn-download"
+        onClick={async () => {
+          try {
+            await handleAsyncAction(
+              "Sedang menyiapkan file.",
+              handleDownload(item),
+              { message: "File berhasil diunduh.", title: "Berhasil" },
+              false
+            );
+          } catch (err) {
+            /* handled inside wrapper */
+          }
+        }}
+        data-id={item.ID}
+        data-file={item.DriveFileID}
+        data-storage={storageTypeVal}
+        data-link={item.LinkDrive || ""}
+      >
+        <img src="/icons/download-green.svg" alt="Download" />
+      </button>
+
+      {/* DELETE */}
+      {(role === "superuser" || role === "admin") && (
+        <button
+          title="Delete"
+          className="btn-delete"
+          onClick={() =>
+            safeOpenModal(
+              "confirm",
+              buatPesanModal("Yakin hapus data", item.NamaSiswa, " ?"),
+              "Konfirmasi",
+              async () => {
+                try {
+                  safeOpenModal("loading", "Memindahkan ke trash...");
+                  await handleTrash(item);
+                  resetFiltersAndDom();
+                  onActionSuccess();
+                  safeOpenModal(
+                    "info",
+                    buatPesanModal(
+                      "Data",
+                      item.NamaSiswa,
+                      " berhasil dihapus."
+                    ),
+                    "Berhasil"
+                  );
+                } catch (err) {
+                  safeOpenModal(
+                    "error",
+                    err?.message || "Gagal memindahkan arsip.",
+                    "Peringatan"
+                  );
+                }
+              }
+            )
+          }
+          data-id={item.ID}
+          data-file={item.DriveFileID}
+          data-storage={storageTypeVal}
+          data-link={item.LinkDrive || ""}
+        >
+          <img src="/icons/delete-red.svg" alt="Delete" />
+        </button>
+      )}
     </td>
   );
 }

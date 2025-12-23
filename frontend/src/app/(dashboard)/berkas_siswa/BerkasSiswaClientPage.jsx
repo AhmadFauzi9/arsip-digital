@@ -418,9 +418,7 @@ export default function BerkasSiswaClientPage({
                     <th colSpan={2}>Ijazah</th>
                     <th rowSpan={2}>KK</th>
                     <th rowSpan={2}>Keterangan</th>
-                    <th rowSpan={2} width="180">
-                      Aksi
-                    </th>
+                    <th rowSpan={2}>Aksi</th>
                   </tr>
                   <tr>
                     <th>Depan</th>

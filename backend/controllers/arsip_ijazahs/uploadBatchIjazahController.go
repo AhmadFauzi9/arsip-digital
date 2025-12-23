@@ -332,6 +332,8 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			})
 		}
 
+		helper.LogUploadFileIjazah(batchID, namaFileBaru, "SUKSES", "Berhasil diproses via Batch", userID, now)
+
 		sukses = append(sukses, namaFileBaru)
 		os.Remove(newPath)
 		updateRedisProgress(batchID, "processing", i+1, totalFiles, len(sukses), len(gagal))
@@ -339,25 +341,29 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 
 	HandleError:
 		gagal = append(gagal, f.Name()+" ("+errorReason+")")
-		_ = config.DB.Create(&models.LogGagalUploadFileIjazah{
-			BatchID:       batchID,
-			NamaFileGagal: f.Name(),
-			AlasanGagal:   errorReason,
-			UploadedBy:    userID,
-			StartTime:     now,
-		})
+		helper.LogUploadFileIjazah(batchID, f.Name(), "GAGAL", errorReason, userID, now)
 		updateRedisProgress(batchID, "processing", i+1, totalFiles, len(sukses), len(gagal))
 	}
 
 	updateRedisProgress(batchID, "completed", totalFiles, totalFiles, len(sukses), len(gagal))
 
+	finalStatus := "selesai"
+	if len(gagal) > 0 {
+		if len(sukses) == 0 {
+			finalStatus = "gagal total"
+		} else {
+			finalStatus = "gagal sebagian"
+		}
+	}
+
 	_ = config.DB.Create(&models.LogUploadBatchIjazah{
 		BatchID:        batchID,
-		Status:         "selesai",
+		Status:         finalStatus,
 		TotalFiles:     totalFiles,
 		FilesProcessed: len(sukses) + len(gagal),
 		FilesSukses:    len(sukses),
 		FilesGagal:     len(gagal),
+		Message:        fmt.Sprintf("Batch selesai. Sukses: %d, Gagal: %d", len(sukses), len(gagal)),
 		StartTime:      now,
 		FinishTime:     &now,
 		UploadedBy:     userID,

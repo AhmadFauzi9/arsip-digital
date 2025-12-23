@@ -16,7 +16,7 @@ import (
 
 // Log Upload File Ijazah
 func GetListLogUploadedIjazah(c *gin.Context) {
-	var logUploadedIjazahs []models.LogGagalUploadFileIjazah
+	var logUploadedIjazahs []models.LogUploadFileIjazah
 
 	if err := config.DB.Find(&logUploadedIjazahs).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data"})
@@ -28,7 +28,7 @@ func GetListLogUploadedIjazah(c *gin.Context) {
 
 // Log Upload File SKL
 func GetListLogUploadedSKL(c *gin.Context) {
-	var logUploadedSKL []models.LogGagalUploadFileSKL
+	var logUploadedSKL []models.LogUploadFileSKL
 
 	if err := config.DB.Find(&logUploadedSKL).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data"})

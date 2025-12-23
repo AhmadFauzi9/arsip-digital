@@ -168,7 +168,7 @@ export default function LogUploadedPage() {
         const b = (safeGet(it, "batch_id", "BatchId", "BatchID") || "")
           .toString()
           .toLowerCase();
-        const m = (safeGet(it, "message", "Message", "AlasanGagal") || "")
+        const m = (safeGet(it, "message", "Message", "Keterangan") || "")
           .toString()
           .toLowerCase();
         const s = (safeGet(it, "status", "Status") || "")
@@ -180,7 +180,7 @@ export default function LogUploadedPage() {
 
     if (alasanKw) {
       arr = arr.filter((it) =>
-        (safeGet(it, "message", "Message", "AlasanGagal") || "")
+        (safeGet(it, "message", "Message", "Keterangan") || "")
           .toString()
           .toLowerCase()
           .includes(alasanKw)
@@ -210,10 +210,10 @@ export default function LogUploadedPage() {
     if (sortBy === "NamaFileGagalAsc" || sortBy === "NamaFileGagalDesc") {
       arr.sort((a, b) => {
         const ma = (
-          safeGet(a, "message", "Message", "AlasanGagal") || ""
+          safeGet(a, "message", "Message", "Keterangan") || ""
         ).toString();
         const mb = (
-          safeGet(b, "message", "Message", "AlasanGagal") || ""
+          safeGet(b, "message", "Message", "Keterangan") || ""
         ).toString();
         return sortBy === "NamaFileGagalAsc"
           ? ma.localeCompare(mb)
@@ -328,7 +328,7 @@ export default function LogUploadedPage() {
       "File Diproses": safeGet(item, "FilesProcessed", "files_processed") || 0,
       "File Sukses": safeGet(item, "FilesSukses", "files_sukses") || 0,
       "File Gagal": safeGet(item, "FilesGagal", "files_gagal") || 0,
-      Alasan: safeGet(item, "AlasanGagal", "message") || "",
+      Keterangan: safeGet(item, "Keterangan", "message") || "",
       "Tanggal Upload": convertDateToDDMMYYYY(
         safeGet(item, "StartTime", "start_time", "CreatedAt", "created_at") ||
           "",
@@ -418,7 +418,7 @@ export default function LogUploadedPage() {
           <td>{safeGet(item, "files_gagal", "FilesGagal")}</td>
           <td className="keterangan">
             <div className="scrollbar-ket">
-              {safeGet(item, "message", "Message", "AlasanGagal") || "-"}
+              {safeGet(item, "message", "Message", "Keterangan") || "-"}
             </div>
           </td>
           <td style={{ textAlign: "center" }}>
@@ -535,7 +535,7 @@ export default function LogUploadedPage() {
                     <th>File Diproses</th>
                     <th>File Sukses</th>
                     <th>File Gagal</th>
-                    <th>Alasan</th>
+                    <th>Keterangan</th>
                     <th>Tanggal Upload</th>
                     <th>Uploader</th>
                     <th>Aksi</th>

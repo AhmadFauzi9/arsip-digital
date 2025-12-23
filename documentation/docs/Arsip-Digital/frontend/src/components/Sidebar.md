@@ -10,15 +10,15 @@ sidebar_label: Sidebar.jsx
 
 Jika halaman `home/page.jsx` adalah "layar monitor" yang menampilkan informasi, maka komponen `Sidebar.jsx` ini adalah **remote control** dari seluruh aplikasi. Ini adalah panel navigasi utama yang memungkinkan pengguna untuk berpindah dari satu fitur ke fitur lain dengan mudah.
 
-Komponen ini tidak hanya sekadar daftar tautan, tetapi juga memiliki logika yang cukup kompleks untuk meningkatkan pengalaman pengguna (UX), seperti kemampuan untuk dikecilkan (_collapsed_), menampilkan menu dropdown, dan memberikan indikator visual halaman mana yang sedang aktif.
+Komponen ini tidak hanya sekadar daftar tautan, tetapi juga memiliki logika yang cukup kompleks untuk meningkatkan pengalaman pengguna (UX), seperti kemampuan untuk dikecilkan (_collapsed_), menampilkan menu dropdown, memberikan indikator visual halaman mana yang sedang aktif, dan menampilkan informasi profil pengguna secara dinamis.
 
 ## ✨ Fitur Utama
 
 - **Navigasi Dinamis:** Secara otomatis menandai menu yang sedang aktif berdasarkan URL halaman yang sedang dibuka, memberikan umpan balik visual yang jelas kepada pengguna.
 - **Menu Dropdown Terstruktur:** Mengelompokkan beberapa fitur terkait ke dalam menu dropdown (misalnya, menu "Ijazah" berisi "Upload", "Arsip", "Sampah", dll.), membuat navigasi tetap rapi dan terorganisir.
 - **Mode Collapse dengan Tooltip:** Sidebar dapat dikecilkan untuk memberikan lebih banyak ruang pada area konten. Saat dalam mode collapse, _tooltip_ akan muncul saat pengguna mengarahkan kursor ke ikon menu.
-- **Integrasi Autentikasi:** Menampilkan menu yang berbeda atau menyembunyikan fitur berdasarkan peran (`role`) pengguna yang sedang login (diambil dari `localStorage`).
-- **Penanganan Aksi Kritis:** Menyediakan dialog konfirmasi untuk aksi penting seperti logout, mencegah pengguna keluar secara tidak sengaja.
+- **Integrasi Profil & Autentikasi Real-time:** Menampilkan avatar dan nama pengguna secara dinamis yang diambil dari `UserContext`. Sembunyikan atau tampilkan menu secara spesifik berdasarkan peran (`role`) pengguna yang sedang login.
+- **Penanganan Aksi Kritis:** Menyediakan dialog konfirmasi untuk aksi penting seperti logout dan menambahkan akun pengguna baru, mencegah kesalahan operasional.
 - **Animasi yang Halus:** Menggunakan transisi CSS dan logika JavaScript untuk menciptakan animasi pembukaan/penutupan sidebar dan dropdown yang terasa halus dan profesional.
 
 ---
@@ -58,18 +58,16 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { useSidebar } from "@/context/SidebarContext";
-// ... import lainnya
+import { useUser } from "@/context/UserContext"; // Import baru
+import Modal from "@/components/Modal";
+import RegisterModal from "@/components/RegisterModal";
+// ...
 ```
 
-- `"use client";`: Menandakan ini adalah Client Component yang interaktif.
-- **Hooks React:** Mengimpor `useState` (untuk state komponen), `useEffect` (untuk efek samping), `useRef` (untuk referensi DOM), dan `useCallback` (untuk mengoptimalkan fungsi).
-- **Hooks Next.js:** Mengimpor `Link` (untuk navigasi antar halaman), `useRouter` (untuk navigasi programmatically), dan `usePathname` (untuk mendapatkan URL saat ini).
-- **Context & Komponen:** Mengimpor `useSidebar` untuk mengakses state global sidebar, `Modal` dan `RegisterModal` untuk menampilkan dialog.
+- **`useUser` Context:** Pembaruan penting ada pada penggunaan `useUser`. Sebelumnya, data pengguna (seperti `role`) diambil langsung dari `localStorage`. Sekarang, dengan `useUser`, komponen menjadi lebih reaktif. Jika data pengguna berubah di tempat lain (misalnya setelah update profil), sidebar akan otomatis diperbarui tanpa perlu me-reload halaman.
 - **Inisialisasi State:**
-  - `const [openMenu, setOpenMenu] = useState(null);`: Melacak menu dropdown mana yang sedang terbuka.
-  - `const [role, setRole] = useState(null);`: Menyimpan peran pengguna (misalnya, 'admin', 'user').
-  - `const [isMobile, setIsMobile] = useState(false);`: Mendeteksi apakah tampilan sedang di layar mobile.
-  - `const [modal, setModal] = useState(...)`: Mengelola status dan konten dialog modal (logout, konfirmasi).
+  - `const { user, role, loading } = useUser();`: Mengambil data `user`, `role`, dan status `loading` dari context global. Ini menggantikan `localStorage.getItem("role")`.
+  - `const [isReady, setIsReady] = useState(false);`: State baru untuk memastikan semua animasi dan transisi hanya berjalan setelah komponen benar-benar siap, mencegah "glitch" saat halaman dimuat.
 
 ---
 
@@ -81,9 +79,10 @@ const isActive = (path) => pathname === path;
 const isParentActive = (keyword) => pathname.includes(keyword);
 ```
 
-- `const pathname = usePathname();`: Mendapatkan URL path saat ini (misalnya `/arsip_ijazah`).
-- `isActive(path)`: Fungsi ini mengembalikan `true` jika `path` yang diberikan **sama persis** dengan `pathname`. Ini digunakan untuk menandai link seperti Dashboard atau Settings.
-- `isParentActive(keyword)`: Fungsi ini mengembalikan `true` jika `pathname` **mengandung** `keyword`. Ini digunakan untuk menandai menu _parent_ (induk) sebagai aktif jika salah satu anaknya sedang dibuka. Contoh: jika URL adalah `/arsip_ijazah`, maka menu "Ijazah" akan ditandai aktif karena `pathname` mengandung kata "ijazah".
+Logika ini tetap sama dan menjadi fondasi untuk memberikan umpan balik visual yang tepat kepada pengguna.
+
+- `isActive(path)`: Mengembalikan `true` jika URL saat ini sama persis dengan `path`.
+- `isParentActive(keyword)`: Mengembalikan `true` jika URL saat ini mengandung `keyword`. Ini membuat menu induk (parent) tetap terlihat aktif saat salah satu sub-menunya dibuka.
 
 ---
 
@@ -110,57 +109,54 @@ const toggleDropdown = useCallback(
 2.  Menutup menu dropdown lain yang mungkin sedang terbuka.
 3.  Memeriksa apakah menu yang diklik sudah terbuka. Jika ya, maka tutup. Jika tidak, buka.
 4.  Jika sidebar dalam mode _collapse_, ia akan menghitung posisi dan menampilkan submenu sebagai _popout_ di luar sidebar.
-5.  Jika sidebar dalam mode normal, ia akan menampilkan submenu di bawah menu induk.
-6.  Memperbarui state `openMenu` dengan menu yang baru saja dibuka (atau `null` jika ditutup).
+5.  Memperbarui state `openMenu` dengan menu yang baru saja dibuka (atau `null` jika ditutup).
 
-**`useCallback`**: Fungsi ini dibungkus dengan `useCallback` untuk mencegah pembuatan ulang fungsi pada setiap render, yang mengoptimalkan performa.
+**Penambahan:** Terdapat `useEffect` baru yang menangani penutupan popout menu saat pengguna mengklik di luar area sidebar, meningkatkan UX.
 
 ---
 
-### 4. Handler `handleLogout`
+### 4. Rendering JSX Kondisional & Profil Pengguna
+
+#### A. Menampilkan Profil Pengguna
+
+Komponen kini menampilkan bagian profil di header sidebar.
 
 ```jsx
-const handleLogout = (e) => {
-  e.preventDefault();
-  setModal({
-    isOpen: true,
-    type: "confirm",
-    title: "Konfirmasi Logout",
-    message: "Apakah Anda yakin ingin keluar dari aplikasi?",
-    onConfirm: () => {
-      localStorage.clear();
-      router.push("/login");
-      setModal((prev) => ({ ...prev, isOpen: false }));
-    },
-  });
-};
+<div className="profile-section">
+  <Image
+    src={`https://ui-avatars.com/api/?name=${
+      user?.username || "User"
+    }&background=0D8ABC&color=fff&size=128`}
+    alt="Profile"
+    // ...
+  />
+  <div className="profile-name">
+    Hi, {(user?.username || user?.name || "Guest").toUpperCase()}
+  </div>
+</div>
 ```
 
 **Logika:**
 
-Saat link logout diklik, fungsi ini tidak langsung mengeluarkan pengguna. Sebaliknya, ia membuka sebuah `Modal` konfirmasi. Jika pengguna mengklik "Ya" (`onConfirm`), maka:
+- Avatar dihasilkan secara dinamis dari `user?.username` menggunakan layanan pihak ketiga (UI Avatars).
+- Nama pengguna yang ditampilkan diambil dari objek `user` yang berasal dari `useUser` context, dengan fallback ke "Guest" jika data belum tersedia.
 
-1.  `localStorage.clear()`: Menghapus semua data yang tersimpan di browser, termasuk token autentikasi.
-2.  `router.push("/login")`: Mengarahkan pengguna kembali ke halaman login.
+#### B. Menyembunyikan Menu Berdasarkan Role
 
----
-
-### 5. Rendering JSX Kondisional
+Logika otorisasi menjadi lebih bersih dan reaktif.
 
 ```jsx
-<Link
-  href="/home"
-  data-tooltip="Dashboard"
-  className={isActive("/home") ? "active" : ""}
->
-  {/* ... ikon dan teks ... */}
-</Link>
+{
+  (role === "superuser" || role === "admin") && (
+    <div /* ... Menu Ijazah ... */>{/* ... sub-menu Ijazah ... */}</div>
+  );
+}
 ```
 
 **Logika:**
-Ini adalah contoh bagaimana kelas CSS ditambahkan secara dinamis.
 
-- `className={isActive("/home") ? "active" : ""}`: Jika fungsi `isActive("/home")` mengembalikan `true`, maka kelas `active` akan ditambahkan ke link. Jika tidak, kelasnya kosong. Kelas `active` inilah yang memberikan gaya visual (misalnya, warna atau background berbeda) pada menu yang sedang aktif.
+- Menu "Ijazah" dan sub-menu di dalamnya (seperti "Log Upload SKL") hanya akan dirender jika `role` pengguna adalah `"superuser"` atau `"admin"`.
+- Karena `role` diambil dari `useUser` context, perubahan peran pengguna akan langsung tercermin di tampilan sidebar tanpa perlu refresh.
 
 ---
 
@@ -172,18 +168,19 @@ Berikut adalah kode sumber lengkap dari file `frontend/src/components/Sidebar.js
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import Link from "next/link";
-import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { useSidebar } from "@/context/SidebarContext";
+import Link from "next/link";
+import Image from "next/image";
 import Modal from "@/components/Modal";
 import RegisterModal from "@/components/RegisterModal";
+import { useUser } from "@/context/UserContext";
 
 import "@/styles/layout/sidebar.css";
 
 export default function Sidebar() {
   const router = useRouter();
-  const pathname = usePathname(); // Hook untuk mendapatkan URL aktif
+  const pathname = usePathname();
   const sidebarRef = useRef(null);
   const toggleBtnRef = useRef(null);
 
@@ -191,7 +188,10 @@ export default function Sidebar() {
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
 
   const [openMenu, setOpenMenu] = useState(null);
-  const [role, setRole] = useState(null);
+
+  // State untuk data user dari context
+  const { user, role, loading } = useUser();
+
   const [isMobile, setIsMobile] = useState(false);
   const [initialized, setInitialized] = useState(false);
 
@@ -204,29 +204,28 @@ export default function Sidebar() {
   });
 
   // --- HELPER UNTUK ACTIVE STATE ---
-  // Cek apakah link sama persis dengan URL saat ini
   const isActive = (path) => pathname === path;
-
-  // Cek apakah Parent aktif (jika URL mengandung kata kunci tertentu)
-  // Contoh: jika buka /berkas_siswa/kelas_7, maka menu "Berkas Siswa" juga aktif
   const isParentActive = (keyword) => pathname.includes(keyword);
-  // ---------------------------------
 
+  // HANYA mengurus UI (Resize & Timer)
   useEffect(() => {
-    setRole(localStorage.getItem("role") || null);
     const checkMobile = () => setIsMobile(window.innerWidth <= 768);
     checkMobile();
+
     window.addEventListener("resize", checkMobile);
+
+    // Timer animasi/loading UI
     const timer = setTimeout(() => {
       setInitialized(true);
     }, 120);
+
     return () => {
       window.removeEventListener("resize", checkMobile);
       clearTimeout(timer);
     };
   }, []);
 
-  // Effect Popout Menu (Saat sidebar collapsed) - Tetap sama
+  // Effect Popout Menu - Tetap sama
   useEffect(() => {
     if (isCollapsed) {
       if (openMenu && sidebarRef.current) {
@@ -296,7 +295,6 @@ export default function Sidebar() {
     };
   }, [hydrated, isCollapsed]);
 
-  // Helper Reset Submenu - Tetap sama
   const resetSubmenuStyle = useCallback((parentEl) => {
     if (!parentEl) return;
     const submenu = parentEl.querySelector(".submenu");
@@ -319,7 +317,6 @@ export default function Sidebar() {
     }, delay + 50);
   }, []);
 
-  // Toggle Dropdown Logic - Tetap sama
   const toggleDropdown = useCallback(
     (menu, e) => {
       e?.preventDefault();
@@ -378,6 +375,7 @@ export default function Sidebar() {
       title: "Konfirmasi Logout",
       message: "Apakah Anda yakin ingin keluar dari aplikasi?",
       onConfirm: () => {
+        // Hapus local storage & cookie (cookie dihapus oleh server/utils auth biasanya)
         localStorage.clear();
         router.push("/login");
         setModal((prev) => ({ ...prev, isOpen: false }));
@@ -385,7 +383,6 @@ export default function Sidebar() {
     });
   };
 
-  // Handle toggle sidebar - Tetap sama
   const handleToggleSidebar = () => {
     const sidebarEl = sidebarRef.current;
     const toggleBtnEl = toggleBtnRef.current;
@@ -538,14 +535,24 @@ export default function Sidebar() {
             <span className="description-header">Arsip Digital</span>
           </Link>
         </div>
-        <Image
-          src="/illustration2.png"
-          alt="Ilustrasi"
-          width={150}
-          height={150}
-          className="illustration"
-          priority
-        />
+
+        {/* --- PROFILE SECTION (STYLE DIPINDAH KE CSS) --- */}
+        <div className="profile-section">
+          <Image
+            src={`https://ui-avatars.com/api/?name=${
+              user?.username || "User"
+            }&background=0D8ABC&color=fff&size=128`}
+            alt="Profile"
+            width={90}
+            height={90}
+            className="profile-avatar"
+            priority
+            unoptimized // Bypass next/image config untuk URL eksternal dinamis ini
+          />
+          <div className="profile-name">
+            Hi, {(user?.username || user?.name || "Guest").toUpperCase()}
+          </div>
+        </div>
       </div>
 
       <div className="line" />
@@ -770,135 +777,137 @@ export default function Sidebar() {
         </div>
 
         {/* IJAZAH */}
-        <div
-          className={`list-item parent-dropdown ${
-            openMenu === "ijazah" ? "open" : ""
-          }`}
-          data-menu="ijazah"
-        >
-          <a
-            href="#"
-            className={`dropdown-toggle ${
-              isParentActive("ijazah") ? "active" : ""
+        {(role === "superuser" || role === "admin") && (
+          <div
+            className={`list-item parent-dropdown ${
+              openMenu === "ijazah" ? "open" : ""
             }`}
-            onClick={(e) => toggleDropdown("ijazah", e)}
-            data-tooltip="Ijazah"
+            data-menu="ijazah"
           >
-            <Image
-              src="/icons/certificate-3-white.svg"
-              alt="Ijazah"
-              width={24}
-              height={24}
-              className="icon"
-            />
-            <>
-              <span className="description">Ijazah</span>
-              <span className="dropdown-arrow">»</span>
-            </>
-          </a>
-          <ul
-            className={`submenu ${openMenu === "ijazah" ? "show" : ""} ${
-              initialized ? "" : "no-transition"
-            }`}
-          >
-            <li>
-              <Link
-                href="/upload_ijazah"
-                className={isActive("/upload_ijazah") ? "active" : ""}
-                data-tooltip="Upload Ijazah"
-              >
-                <Image
-                  src="/icons/upload-white.svg"
-                  alt="Upload"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Upload Ijazah</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/arsip_ijazah"
-                className={isActive("/arsip_ijazah") ? "active" : ""}
-                data-tooltip="Arsip Ijazah"
-              >
-                <Image
-                  src="/icons/file-certificate-white.svg"
-                  alt="Arsip"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Arsip Ijazah</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/trash_ijazah"
-                className={isActive("/trash_ijazah") ? "active" : ""}
-                data-tooltip="Sampah"
-              >
-                <Image
-                  src="/icons/trash-white.svg"
-                  alt="Sampah"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Sampah</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/riwayat_ijazah"
-                className={isActive("/riwayat_ijazah") ? "active" : ""}
-                data-tooltip="Riwayat Ijazah"
-              >
-                <Image
-                  src="/icons/layout-4-white.svg"
-                  alt="Riwayat"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Riwayat Ijazah</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/log_upload_ijazah"
-                className={isActive("/log_upload_ijazah") ? "active" : ""}
-                data-tooltip="Log Upload Ijazah"
-              >
-                <Image
-                  src="/icons/double-document-white.svg"
-                  alt="Log"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Log Upload Ijazah</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/log_batch_ijazah"
-                className={isActive("/log_batch_ijazah") ? "active" : ""}
-                data-tooltip="Log Batch Ijazah"
-              >
-                <Image
-                  src="/icons/upload-batch-white.svg"
-                  alt="Batch"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Log Batch Ijazah</span>
-              </Link>
-            </li>
-          </ul>
-        </div>
+            <a
+              href="#"
+              className={`dropdown-toggle ${
+                isParentActive("ijazah") ? "active" : ""
+              }`}
+              onClick={(e) => toggleDropdown("ijazah", e)}
+              data-tooltip="Ijazah"
+            >
+              <Image
+                src="/icons/certificate-3-white.svg"
+                alt="Ijazah"
+                width={24}
+                height={24}
+                className="icon"
+              />
+              <>
+                <span className="description">Ijazah</span>
+                <span className="dropdown-arrow">»</span>
+              </>
+            </a>
+            <ul
+              className={`submenu ${openMenu === "ijazah" ? "show" : ""} ${
+                initialized ? "" : "no-transition"
+              }`}
+            >
+              <li>
+                <Link
+                  href="/upload_ijazah"
+                  className={isActive("/upload_ijazah") ? "active" : ""}
+                  data-tooltip="Upload Ijazah"
+                >
+                  <Image
+                    src="/icons/upload-white.svg"
+                    alt="Upload"
+                    width={20}
+                    height={20}
+                    className="icon"
+                  />
+                  <span className="description">Upload Ijazah</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/arsip_ijazah"
+                  className={isActive("/arsip_ijazah") ? "active" : ""}
+                  data-tooltip="Arsip Ijazah"
+                >
+                  <Image
+                    src="/icons/file-certificate-white.svg"
+                    alt="Arsip"
+                    width={20}
+                    height={20}
+                    className="icon"
+                  />
+                  <span className="description">Arsip Ijazah</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/trash_ijazah"
+                  className={isActive("/trash_ijazah") ? "active" : ""}
+                  data-tooltip="Sampah"
+                >
+                  <Image
+                    src="/icons/trash-white.svg"
+                    alt="Sampah"
+                    width={20}
+                    height={20}
+                    className="icon"
+                  />
+                  <span className="description">Sampah</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/riwayat_ijazah"
+                  className={isActive("/riwayat_ijazah") ? "active" : ""}
+                  data-tooltip="Riwayat Ijazah"
+                >
+                  <Image
+                    src="/icons/layout-4-white.svg"
+                    alt="Riwayat"
+                    width={20}
+                    height={20}
+                    className="icon"
+                  />
+                  <span className="description">Riwayat Ijazah</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/log_upload_ijazah"
+                  className={isActive("/log_upload_ijazah") ? "active" : ""}
+                  data-tooltip="Log Upload Ijazah"
+                >
+                  <Image
+                    src="/icons/double-document-white.svg"
+                    alt="Log"
+                    width={20}
+                    height={20}
+                    className="icon"
+                  />
+                  <span className="description">Log Upload Ijazah</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/log_batch_ijazah"
+                  className={isActive("/log_batch_ijazah") ? "active" : ""}
+                  data-tooltip="Log Batch Ijazah"
+                >
+                  <Image
+                    src="/icons/upload-batch-white.svg"
+                    alt="Batch"
+                    width={20}
+                    height={20}
+                    className="icon"
+                  />
+                  <span className="description">Log Batch Ijazah</span>
+                </Link>
+              </li>
+            </ul>
+          </div>
+        )}
 
         {/* SKL */}
         <div
@@ -964,181 +973,189 @@ export default function Sidebar() {
                 <span className="description">List SKL</span>
               </Link>
             </li>
-            <li>
-              <Link
-                href="/log_upload_skl"
-                className={isActive("/log_upload_skl") ? "active" : ""}
-                data-tooltip="Log Upload SKL"
-              >
-                <Image
-                  src="/icons/copy-document-white.svg"
-                  alt="Log"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Log Upload SKL</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/log_batch_skl"
-                className={isActive("/log_batch_skl") ? "active" : ""}
-                data-tooltip="Log Batch SKL"
-              >
-                <Image
-                  src="/icons/upload-white.svg"
-                  alt="Batch"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Log Batch SKL</span>
-              </Link>
-            </li>
+            {(role === "superuser" || role === "admin") && (
+              <>
+                <li>
+                  <Link
+                    href="/log_upload_skl"
+                    className={isActive("/log_upload_skl") ? "active" : ""}
+                    data-tooltip="Log Upload SKL"
+                  >
+                    <Image
+                      src="/icons/copy-document-white.svg"
+                      alt="Log"
+                      width={20}
+                      height={20}
+                      className="icon"
+                    />
+                    <span className="description">Log Upload SKL</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/log_batch_skl"
+                    className={isActive("/log_batch_skl") ? "active" : ""}
+                    data-tooltip="Log Batch SKL"
+                  >
+                    <Image
+                      src="/icons/upload-white.svg"
+                      alt="Batch"
+                      width={20}
+                      height={20}
+                      className="icon"
+                    />
+                    <span className="description">Log Batch SKL</span>
+                  </Link>
+                </li>
+              </>
+            )}
           </ul>
         </div>
 
         {/* BUKU INDUK */}
-        <div
-          className={`list-item parent-dropdown ${
-            openMenu === "induk siswa" ? "open" : ""
-          }`}
-          data-menu="induk siswa"
-        >
-          <a
-            href="#"
-            className={`dropdown-toggle ${isParentActive(
-              "induk_siswa" ? "active" : ""
-            )}`}
-            onClick={(e) => toggleDropdown("induk siswa", e)}
-            data-tooltip="Buku Induk Siswa"
-          >
-            <Image
-              src="/icons/book-white.svg"
-              alt="Buku Induk"
-              width={24}
-              height={24}
-              className="icon"
-            />
-            <>
-              <span className="description">Buku Induk Siswa</span>
-              <span className="dropdown-arrow">»</span>
-            </>
-          </a>
-          <ul
-            className={`submenu ${openMenu === "induk siswa" ? "show" : ""} ${
-              initialized ? "" : "no-transition"
+        {(role === "superuser" || role === "admin") && (
+          <div
+            className={`list-item parent-dropdown ${
+              openMenu === "induk siswa" ? "open" : ""
             }`}
+            data-menu="induk siswa"
           >
-            <li>
-              <Link
-                href="#"
-                className={isActive("/buku_induk") ? "active" : ""}
-                data-tooltip="Buku Induk"
-              >
-                <Image
-                  src="/icons/number-seven-white.svg"
-                  alt="7"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Buku Induk</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="#"
-                className={isActive("/buku_kleper") ? "active" : ""}
-                data-tooltip="Kleper"
-              >
-                <Image
-                  src="/icons/number-eight-white.svg"
-                  alt="8"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Kleper</span>
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="#"
-                className={isActive("/buku_leger") ? "active" : ""}
-                data-tooltip="Leger"
-              >
-                <Image
-                  src="/icons/number-nine-white.svg"
-                  alt="9"
-                  width={20}
-                  height={20}
-                  className="icon"
-                />
-                <span className="description">Leger</span>
-              </Link>
-            </li>
-          </ul>
-        </div>
+            <a
+              href="#"
+              className={`dropdown-toggle ${isParentActive(
+                "induk_siswa" ? "active" : ""
+              )}`}
+              onClick={(e) => toggleDropdown("induk siswa", e)}
+              data-tooltip="Buku Induk Siswa"
+            >
+              <Image
+                src="/icons/book-white.svg"
+                alt="Buku Induk"
+                width={24}
+                height={24}
+                className="icon"
+              />
+              <>
+                <span className="description">Buku Induk Siswa</span>
+                <span className="dropdown-arrow">»</span>
+              </>
+            </a>
+            <ul
+              className={`submenu ${openMenu === "induk siswa" ? "show" : ""} ${
+                initialized ? "" : "no-transition"
+              }`}
+            >
+              <li>
+                <Link
+                  href="#"
+                  className={isActive("/buku_induk") ? "active" : ""}
+                  data-tooltip="Buku Induk"
+                >
+                  <Image
+                    src="/icons/number-seven-white.svg"
+                    alt="7"
+                    width={20}
+                    height={20}
+                    className="icon"
+                  />
+                  <span className="description">Buku Induk</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="#"
+                  className={isActive("/buku_kleper") ? "active" : ""}
+                  data-tooltip="Kleper"
+                >
+                  <Image
+                    src="/icons/number-eight-white.svg"
+                    alt="8"
+                    width={20}
+                    height={20}
+                    className="icon"
+                  />
+                  <span className="description">Kleper</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="#"
+                  className={isActive("/buku_leger") ? "active" : ""}
+                  data-tooltip="Leger"
+                >
+                  <Image
+                    src="/icons/number-nine-white.svg"
+                    alt="9"
+                    width={20}
+                    height={20}
+                    className="icon"
+                  />
+                  <span className="description">Leger</span>
+                </Link>
+              </li>
+            </ul>
+          </div>
+        )}
 
         {/* MENU BAWAH */}
         <div style={{ marginTop: "auto", paddingTop: "20px" }}>
           <div className="line" />
 
-          {/* Backup & Restore */}
-          <div className="list-item">
-            <Link
-              href="/backup_restore"
-              className={isActive("/backup_restore") ? "active" : ""}
-              data-tooltip="Backup & Restore"
-            >
-              <Image
-                src="/icons/archive-white.svg"
-                alt="Backup"
-                width={24}
-                height={24}
-                className="icon"
-              />
-              <span className="description">Backup & Restore</span>
-            </Link>
-          </div>
-
-          {/* Settings */}
-          <div className="list-item">
-            <Link
-              href="/settings"
-              className={isActive("/settings") ? "active" : ""}
-              data-tooltip="Pengaturan"
-            >
-              <Image
-                src="/icons/settings-white.svg"
-                alt="Settings"
-                width={24}
-                height={24}
-                className="icon"
-              />
-              <span className="description">Pengaturan</span>
-            </Link>
-          </div>
-
-          {/* Register */}
-          <div className="list-item">
-            <a
-              href="#"
-              onClick={() => setIsRegisterOpen(true)}
-              data-tooltip="Tambah Akun"
-            >
-              <Image
-                src="/icons/add-profile-white.svg"
-                alt="Logout"
-                width={24}
-                height={24}
-                className="icon"
-              />
-              <span className="description">Tambah Akun</span>
-            </a>
-          </div>
+          {(role === "admin" || role === "superuser") && (
+            <>
+              {/* Backup & Restore */}
+              <div className="list-item">
+                <Link
+                  href="/backup_restore"
+                  className={isActive("/backup_restore") ? "active" : ""}
+                  data-tooltip="Backup & Restore"
+                >
+                  <Image
+                    src="/icons/archive-white.svg"
+                    alt="Backup"
+                    width={24}
+                    height={24}
+                    className="icon"
+                  />
+                  <span className="description">Backup & Restore</span>
+                </Link>
+              </div>
+              {/* Settings */}
+              <div className="list-item">
+                <Link
+                  href="/settings"
+                  className={isActive("/settings") ? "active" : ""}
+                  data-tooltip="Pengaturan"
+                >
+                  <Image
+                    src="/icons/settings-white.svg"
+                    alt="Settings"
+                    width={24}
+                    height={24}
+                    className="icon"
+                  />
+                  <span className="description">Pengaturan</span>
+                </Link>
+              </div>
+              {/* REGISTER */}
+              <div className="list-item">
+                <a
+                  href="#"
+                  onClick={() => setIsRegisterOpen(true)}
+                  data-tooltip="Tambah Akun"
+                >
+                  <Image
+                    src="/icons/add-profile-white.svg"
+                    alt="Tambah Akun"
+                    width={24}
+                    height={24}
+                    className="icon"
+                  />
+                  <span className="description">Tambah Akun</span>
+                </a>
+              </div>
+            </>
+          )}
 
           {/* Logout */}
           <div className="list-item">

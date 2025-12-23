@@ -143,14 +143,14 @@ export default function LogUploadedPage() {
 
     if (kw) {
       arr = arr.filter((it) => {
-        // Cari di ID/BatchID, NamaFileGagal, atau AlasanGagal
+        // Cari di ID/BatchID, NamaFile, atau Keterangan
         const b = (safeGet(it, "BatchID", "batch_id") || "")
           .toString()
           .toLowerCase();
-        const n = (safeGet(it, "NamaFileGagal", "nama_file_gagal") || "")
+        const n = (safeGet(it, "NamaFile", "nama_file") || "")
           .toString()
           .toLowerCase();
-        const a = (safeGet(it, "AlasanGagal", "alasan_gagal") || "")
+        const a = (safeGet(it, "Keterangan", "keterangan") || "")
           .toString()
           .toLowerCase();
 
@@ -160,7 +160,7 @@ export default function LogUploadedPage() {
 
     if (alasanKw) {
       arr = arr.filter((it) =>
-        (safeGet(it, "AlasanGagal", "alasan_gagal") || "")
+        (safeGet(it, "Keterangan", "keterangan") || "")
           .toString()
           .toLowerCase()
           .includes(alasanKw)
@@ -187,15 +187,11 @@ export default function LogUploadedPage() {
     }
 
     // sort
-    if (sortBy === "NamaFileGagalAsc" || sortBy === "NamaFileGagalDesc") {
+    if (sortBy === "NamaFileAsc" || sortBy === "NamaFileDesc") {
       arr.sort((a, b) => {
-        const ma = (
-          safeGet(a, "NamaFileGagal", "nama_file_gagal") || ""
-        ).toString();
-        const mb = (
-          safeGet(b, "NamaFileGagal", "nama_file_gagal") || ""
-        ).toString();
-        return sortBy === "NamaFileGagalAsc"
+        const ma = (safeGet(a, "NamaFile", "nama_file") || "").toString();
+        const mb = (safeGet(b, "NamaFile", "nama_file") || "").toString();
+        return sortBy === "NamaFileAsc"
           ? ma.localeCompare(mb)
           : mb.localeCompare(ma);
       });
@@ -287,10 +283,11 @@ export default function LogUploadedPage() {
     } // Ketergantungan: selectedIds (untuk count), dataToDisplay (untuk item yang terlihat)
   }, [selectedIds, dataToDisplay]);
 
-  // === ACTION HANDLERS (Export - DIPERBAIKI) ===
+  // === 🔥 EXPORT EXCEL HANDLER (DIPERBAIKI) ===
   const handleExport = async (itemsToExport) => {
+    // 1. Tentukan data mana yang mau diexport (Selected atau All Filtered)
     const dataToMap =
-      Array.isArray(itemsToExport) && itemsToExport.length
+      Array.isArray(itemsToExport) && itemsToExport.length > 0
         ? itemsToExport
         : filtered;
 
@@ -303,21 +300,41 @@ export default function LogUploadedPage() {
       return;
     }
 
-    // Map data agar sesuai dengan kolom di tabel
-    // Header Excel: Batch Id, Nama File, Alasan Gagal, Tanggal Upload, Uploader
-    const data = dataToMap.map((item) => ({
-      "Batch Id": safeGet(item, "BatchID", "batch_id") || "",
-      "Nama File": safeGet(item, "NamaFileGagal", "nama_file_gagal") || "",
-      "Alasan Gagal": safeGet(item, "AlasanGagal", "alasan_gagal") || "",
-      "Tanggal Upload": convertDateToDDMMYYYY(
-        safeGet(item, "StartTime", "start_time", "CreatedAt", "created_at") ||
-          "",
-        true
-      ),
-      Uploader: safeGet(item, "UploadedBy", "uploaded_by") === 1 ? "admin" : "",
-    }));
+    // 2. Mapping Data agar SAMA PERSIS dengan Tampilan Tabel
+    const excelData = dataToMap.map((item, index) => {
+      const uploaderRaw = safeGet(item, "UploadedBy");
+      const uploaderText = uploaderRaw === 1 ? "admin" : uploaderRaw || "-";
 
-    await exportLogToExcel(data, "log_upload_skl.xlsx");
+      // Ambil Tanggal
+      const rawDate = safeGet(
+        item,
+        "StartTime",
+        "start_time",
+        "CreatedAt",
+        "created_at"
+      );
+      const formattedDate = rawDate
+        ? convertDateToDDMMYYYY(rawDate, true)
+        : "-";
+
+      return {
+        No: index + 1, // Nomor urut baru untuk Excel
+        "Batch ID": safeGet(item, "BatchID", "BatchId") || "-",
+        "Nama File": safeGet(item, "NamaFile", "nama_file") || "-",
+        Keterangan: safeGet(item, "Keterangan", "keterangan") || "-",
+        "Tanggal Upload": formattedDate,
+        Uploader: uploaderText,
+      };
+    });
+
+    // 3. Eksekusi Export
+    try {
+      await exportLogToExcel(excelData, "Log_Upload_SKL.xlsx");
+      safeOpenModal("info", "Data berhasil diekspor ke Excel.", "Berhasil");
+    } catch (e) {
+      console.error("Export error:", e);
+      safeOpenModal("error", "Gagal membuat file Excel.", "Error");
+    }
   };
 
   // Fungsi handleDeleteSingle diperbarui untuk menggunakan safeOpenModal dan endpoint SKL
@@ -368,7 +385,7 @@ export default function LogUploadedPage() {
     if (!filtered.length) {
       return (
         <tr>
-          <td colSpan={8}>Tidak ada data log.</td>{" "}
+          <td colSpan={8}>Tidak ada data log.</td>
           {/* Diperbarui colSpan menjadi 8 */}
         </tr>
       );
@@ -401,10 +418,10 @@ export default function LogUploadedPage() {
           <td style={{ textAlign: "center" }}>{startIndex + idx + 1}</td>
           {/* Menggunakan safeGet untuk mengakses properti dengan fleksibel */}
           <td>{safeGet(item, "BatchID", "batch_id")}</td>
-          <td>{safeGet(item, "NamaFileGagal", "nama_file_gagal")}</td>
+          <td>{safeGet(item, "NamaFile", "nama_file")}</td>
           <td className="keterangan">
             <div className="scrollbar-ket">
-              {safeGet(item, "AlasanGagal", "alasan_gagal") || "-"}
+              {safeGet(item, "Keterangan", "keterangan") || "-"}
             </div>
           </td>
           <td style={{ textAlign: "center" }}>
@@ -419,7 +436,7 @@ export default function LogUploadedPage() {
             )}
           </td>
           <td style={{ textAlign: "center" }}>
-            {safeGet(item, "UploadedBy", "uploaded_by") === 1 ? "admin" : ""}
+            {safeGet(item, "UploadedBy") === 1 ? "admin" : ""}
           </td>
           <td className="btn-action">
             <button
@@ -522,7 +539,7 @@ export default function LogUploadedPage() {
                     {/* Header disesuaikan */}
                     <th>Batch Id</th>
                     <th>Nama File</th>
-                    <th>Alasan Gagal</th>
+                    <th>Keterangan</th>
                     <th>Tanggal Upload</th>
                     <th>Uploader</th>
                     <th>Aksi</th>

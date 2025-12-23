@@ -39,8 +39,60 @@
   animation: none !important;
 }
 
-.no-transition {
-  transition: none !important;
+/* 2️⃣ HEADER & PROFILE SECTION (UPDATED) */
+/* ========================================================== */
+.sidebar .header {
+  padding: 1.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sidebar .header .list-item a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+.sidebar .header .description-header {
+  white-space: nowrap;
+  padding-left: 12px;
+}
+
+/* --- LOGIKA STYLING BARU UNTUK PROFIL USER --- */
+.profile-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* margin-top: 1rem; */
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.profile-avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  width: 100px;
+  height: 100px;
+  transition: width 0.3s ease, height 0.3s ease, border-color 0.3s ease;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.profile-name {
+  margin-top: 12px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #e2e8f0;
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 1;
+  transition: opacity 0.3s ease, margin 0.3s ease;
 }
 
 /* 2️⃣ HEADER & GARIS PEMISAH */
@@ -256,6 +308,29 @@
   padding: 1.5rem 0;
 }
 
+.sidebar.collapsed .header .description-header {
+  display: none;
+}
+
+.sidebar.collapsed .profile-section {
+  margin-top: 0.8rem;
+}
+
+.sidebar.collapsed .profile-avatar {
+  width: 40px !important;
+  height: 40px !important;
+  border-width: 2px;
+}
+
+.sidebar.collapsed .profile-name {
+  opacity: 0;
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* --- END PROFILE SECTION --- */
+
 .sidebar.collapsed .illustration {
   opacity: 0;
   height: 0;
@@ -327,7 +402,7 @@
 /* Penyesuaian Style Item Popout */
 .sidebar.collapsed .parent-dropdown.open .submenu a {
   justify-content: flex-start;
-  padding: 0.7rem 1rem !important;
+  padding: 0.5rem 1rem !important;
 
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -451,6 +526,15 @@
   transform: translateY(0);
 }
 
+/* JS helper: fixed popout placement via CSS variables (replaces inline top/left/position) */
+.sidebar.collapsed .parent-dropdown.open .submenu.show {
+  position: fixed;
+  top: var(--popout-top, 0px);
+  left: var(--popout-left, 0px);
+  width: max-content;
+  z-index: 3000;
+}
+
 /* 8️⃣ TOOLTIP (UMUM & COLLAPSED) */
 /* ========================================================== */
 
@@ -464,6 +548,9 @@
   border-radius: 4px;
   white-space: nowrap;
   pointer-events: none;
+  z-index: 4000;
+  left: var(--tooltip-left, 0px);
+  top: var(--tooltip-top, 0px);
   transition: opacity 0.3s ease, transform 0.3s ease, top 0.3s ease,
     left 0.3s ease;
   opacity: 0;
@@ -473,6 +560,12 @@
 .global-tooltip.show {
   opacity: 1;
   transform: translateY(-50%) translateX(0);
+}
+
+/* JS helper: match previous inline transform (no translateX animation) */
+.global-tooltip.no-x,
+.global-tooltip.no-x.show {
+  transform: translateY(-50%);
 }
 
 /* Z-Index Tooltip */
@@ -499,31 +592,27 @@
 
 /* 9️⃣ TOMBOL TOGGLE SIDEBAR */
 /* ========================================================== */
-.toggle-btn {
-  pointer-events: auto;
-  z-index: 1200;
-}
-
 /* Aturan Utama Toggle Button (Fixed) */
 .toggle-btn {
   position: fixed;
+  pointer-events: auto;
   top: 1.5rem;
-  left: 250px;
+  left: 235px;
   z-index: 1200;
-  background: #002a5a;
-  color: #fff;
-  padding: 0.5rem 0.8rem;
+  background: #f7f9fc;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  color: #002a5a;
+  padding: 0.5rem 0.6rem;
   border: none;
-  border-top-right-radius: 6px;
-  border-bottom-right-radius: 6px;
+  border-radius: 25px;
+  /* border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px; */
   cursor: pointer;
+
+  transform: scale(1);
 
   transition: left 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s ease,
     opacity 0.3s ease;
-}
-
-.sidebar.collapsed .toggle-btn {
-  left: 80px;
 }
 
 .toggle-btn.animating {
@@ -531,11 +620,29 @@
 }
 
 .toggle-btn:hover {
-  background: #004a9e;
+  background: #fff;
 }
 
 .toggle-btn.collapsed-position {
-  left: 80px;
+  left: 65px;
+  padding: 0.5rem 0.65rem;
+}
+
+/* JS helper classes (replaces inline .style.* on toggle button) */
+.toggle-btn.js-left-expanded {
+  left: 235px !important;
+}
+.toggle-btn.js-left-collapsed {
+  left: 65px !important;
+}
+.toggle-btn.js-transition-expand {
+  transition: left 0.38s cubic-bezier(0.3, 0.9, 0.3, 1) !important;
+}
+.toggle-btn.js-transition-collapse {
+  transition: left 0.38s ease-in-out !important;
+}
+.toggle-btn.js-scale-up {
+  transform: scale(1.05) !important;
 }
 
 /* 🔟 PENYESUAIAN KONTEN UTAMA (Content) */
@@ -658,6 +765,8 @@
 .sidebar.collapsed .list-item a.active {
   border-left: none;
   background-color: #004a9e;
+  border-left: 3px solid #ffb700;
+  padding: 0.5rem 0.5rem 0.5rem 0.3rem;
   border-radius: 8px;
   position: relative;
 }
@@ -680,15 +789,15 @@
 /* Active submenu saat di dalam Popout (Collapsed) */
 .sidebar.collapsed .parent-dropdown.open .submenu a.active {
   background-color: #004a9e !important;
-  padding: 0.7rem 1rem 0.7rem 1rem !important;
+  padding: 0.5rem 1rem !important;
   border-left: 3px solid #ffb700;
   color: #ffb700 !important;
 }
 .sidebar.collapsed .parent-dropdown.open .submenu a.active:hover {
-  padding: 0.7rem 1rem !important;
+  padding: 0.5rem 1rem !important;
 }
 .sidebar.collapsed .parent-dropdown.open .submenu a:hover {
-  padding: 0.7rem 1rem 0.7rem 0.8rem !important;
+  padding: 0.5rem 1rem 0.5rem 0.8rem !important;
 }
 
 /* 4. Parent Menu Active State (Jika anak menu aktif) */
@@ -707,5 +816,10 @@
   padding: 0.5rem 0.5rem 0.5rem 0.3rem;
   border-left: none;
   border-radius: 8px;
+}
+
+.sidebar.no-transition + .content,
+.sidebar.no-transition ~ .content {
+  transition: none !important;
 }
 /* ================== END OF FILE =================== */

@@ -12,9 +12,9 @@ import {
   handlePermanentDeleteIjazah,
   handlePermanentDeleteKK,
 } from "@/utils/berkasSiswaActionHandler";
+import { useUser } from "@/context/UserContext";
 
 // --- KOMPONEN INTERNAL PINTAR (Smart Wrapper) ---
-// Komponen ini mendeteksi sisa ruang di layar
 const SmartDropdownWrapper = ({
   iconSrc,
   altText,
@@ -75,6 +75,9 @@ export default function ActionButtonsBerkasSiswa({
     }
   };
 
+  // Ambil role
+  const { user, role, loading } = useUser();
+
   const triggerDeleteFile = (type) => {
     if (type === "ijazah") {
       handlePermanentDeleteIjazah(item, onActionSuccess);
@@ -115,7 +118,6 @@ export default function ActionButtonsBerkasSiswa({
   const hasIjazahDepan = item.has_ijazah_depan;
   const hasIjazahBelakang = item.has_ijazah_belakang;
   const hasKK = item.has_kk;
-
   // Untuk tombol delete & download, kita cek apakah salah satu ijazah ada
   const hasAnyIjazah = hasIjazahDepan || hasIjazahBelakang;
 
@@ -197,43 +199,47 @@ export default function ActionButtonsBerkasSiswa({
         </button>
 
         {/* === 4. DELETE FILE (TETAP SAMA) === */}
-        <SmartDropdownWrapper
-          iconSrc="/icons/delete-file-red.svg"
-          altText="Delete File"
-          btnClass="btn-delete"
-          title="Hapus File Spesifik"
-        >
-          <button
-            className={`dropdown-item ${!hasAnyIjazah ? "disabled" : ""}`}
-            onClick={() => hasAnyIjazah && triggerDeleteFile("ijazah")}
-          >
-            <span
-              className={`dot-indicator ${
-                hasAnyIjazah ? "dot-green" : "dot-red"
-              }`}
-            ></span>
-            Hapus Ijazah
-          </button>
-          <div className="dropdown-divider"></div>
-          <button
-            className={`dropdown-item ${!hasKK ? "disabled" : ""}`}
-            onClick={() => hasKK && triggerDeleteFile("kk")}
-          >
-            <span
-              className={`dot-indicator ${hasKK ? "dot-green" : "dot-red"}`}
-            ></span>
-            Hapus KK
-          </button>
-        </SmartDropdownWrapper>
+        {(role === "superuser" || role === "admin") && (
+          <>
+            <SmartDropdownWrapper
+              iconSrc="/icons/delete-file-red.svg"
+              altText="Delete File"
+              btnClass="btn-delete"
+              title="Hapus File Spesifik"
+            >
+              <button
+                className={`dropdown-item ${!hasAnyIjazah ? "disabled" : ""}`}
+                onClick={() => hasAnyIjazah && triggerDeleteFile("ijazah")}
+              >
+                <span
+                  className={`dot-indicator ${
+                    hasAnyIjazah ? "dot-green" : "dot-red"
+                  }`}
+                ></span>
+                Hapus Ijazah
+              </button>
+              <div className="dropdown-divider"></div>
+              <button
+                className={`dropdown-item ${!hasKK ? "disabled" : ""}`}
+                onClick={() => hasKK && triggerDeleteFile("kk")}
+              >
+                <span
+                  className={`dot-indicator ${hasKK ? "dot-green" : "dot-red"}`}
+                ></span>
+                Hapus KK
+              </button>
+            </SmartDropdownWrapper>
 
-        {/* === 5. DELETE SISWA === */}
-        <button
-          className="btn-delete"
-          title="Hapus Data Siswa"
-          onClick={handleDeleteStudent}
-        >
-          <img src="/icons/delete-red.svg" alt="Delete" />
-        </button>
+            {/* === 5. DELETE DATA SISWA === */}
+            <button
+              className="btn-delete"
+              title="Hapus Data Siswa"
+              onClick={handleDeleteStudent}
+            >
+              <img src="/icons/delete-red.svg" alt="Delete" />
+            </button>
+          </>
+        )}
       </div>
     </td>
   );

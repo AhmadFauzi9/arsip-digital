@@ -6,7 +6,6 @@ import EditModalSkl from "@/components/arsip_skl/EditModalSKL";
 import Pagination from "@/components/Pagination";
 import Modal, { safeOpenModal, safeCloseModal } from "@/components/Modal";
 import { makeAuthenticatedRequest, getAuthToken } from "@/utils/auth";
-import { api } from "@/utils/config";
 import { applyFiltersAndSort, setFilter, setSort } from "@/utils/filterAndSort";
 import ActionButtonsSKL from "@/components/arsip_skl/ActionButtonsSKL";
 import Filters from "@/components/Filters";

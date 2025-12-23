@@ -16,7 +16,7 @@ import (
 // Delete - Log Uploaded File Ijazah + permanen
 func DeleteLogUploadedIjazah(c *gin.Context) {
 	id := c.Param("id")
-	var log_ijazahs models.LogGagalUploadFileIjazah
+	var log_ijazahs models.LogUploadFileIjazah
 
 	// Cari data Ijazah
 	if err := config.DB.First(&log_ijazahs, id).Error; err != nil {
@@ -43,7 +43,7 @@ func DeleteLogUploadedBatchFileIjazah(c *gin.Context) {
 		return
 	}
 
-	var rows []models.LogGagalUploadFileIjazah
+	var rows []models.LogUploadFileIjazah
 	config.DB.Where("id IN ?", req.IDs).Find(&rows)
 
 	deleted := 0
@@ -63,7 +63,7 @@ func DeleteLogUploadedBatchFileIjazah(c *gin.Context) {
 // Delete - Log Uploaded File SKL + permanen
 func DeleteLogUploadedSKL(c *gin.Context) {
 	id := c.Param("id")
-	var log_skl models.LogGagalUploadFileSKL
+	var log_skl models.LogUploadFileSKL
 
 	// Cari data SKL
 	if err := config.DB.First(&log_skl, id).Error; err != nil {
@@ -90,7 +90,7 @@ func DeleteLogUploadedBatchFileSKL(c *gin.Context) {
 		return
 	}
 
-	var rows []models.LogGagalUploadFileSKL
+	var rows []models.LogUploadFileSKL
 	config.DB.Where("id IN ?", req.IDs).Find(&rows)
 
 	deleted := 0

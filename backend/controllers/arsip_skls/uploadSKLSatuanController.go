@@ -80,18 +80,20 @@ func UploadSKL(c *gin.Context) {
 	startTotal := time.Now()
 	batchID := "skl_" + time.Now().Format("20060102150405")
 
-	// 1. Ambil User ID
+	/// 1. Ambil User ID
 	var userID uint
 	if id, exists := c.Get("user_id"); exists {
 		if parsedID, ok := id.(uint); ok {
 			userID = parsedID
 		} else {
-			helper.LogGagalUploadSKL(batchID, "(unknown)", "ID pengguna tidak valid", userID, startTotal)
+			// PERUBAHAN: Status GAGAL
+			helper.LogUploadFileSKL(batchID, "(unknown)", "GAGAL", "ID pengguna tidak valid", userID, startTotal)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Kesalahan internal server: ID pengguna tidak valid."})
 			return
 		}
 	} else {
-		helper.LogGagalUploadSKL(batchID, "(unknown)", "ID pengguna tidak ditemukan di konteks", userID, startTotal)
+		// PERUBAHAN: Status GAGAL
+		helper.LogUploadFileSKL(batchID, "(unknown)", "GAGAL", "ID pengguna tidak ditemukan di konteks", userID, startTotal)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Autentikasi gagal."})
 		return
 	}
@@ -259,7 +261,9 @@ func UploadSKL(c *gin.Context) {
 	// Cek Duplikat
 	var existing models.SKL
 	if config.DB.Where("nisn = ?", finalNISN).First(&existing).RowsAffected > 0 {
-		helper.LogGagalUploadSKL(batchID, fileHeader.Filename, fmt.Sprintf("NISN %s sudah ada", finalNISN), userID, startTotal)
+		// PERUBAHAN DISINI: Menggunakan helper baru dengan status "GAGAL"
+		helper.LogUploadFileSKL(batchID, fileHeader.Filename, "GAGAL", fmt.Sprintf("NISN %s sudah ada", finalNISN), userID, startTotal)
+
 		c.JSON(http.StatusConflict, gin.H{
 			"error": fmt.Sprintf("Data SKL dengan NISN %s sudah ada.", finalNISN),
 		})
@@ -335,6 +339,9 @@ func UploadSKL(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan ke database: " + err.Error()})
 		return
 	}
+
+	// Tambahkan pencatatan log SUKSES
+	helper.LogUploadFileSKL(batchID, fileHeader.Filename, "SUKSES", "SKL berhasil diupload dan disimpan", userID, startTotal)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "SKL berhasil diunggah",

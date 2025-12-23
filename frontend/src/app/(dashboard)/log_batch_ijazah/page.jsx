@@ -119,13 +119,13 @@ export default function LogBatchIjazahPage() {
 
     if (kw) {
       arr = arr.filter((it) => {
-        const b = (safeGet(it, "BatchID", "BatchId") || "")
+        const b = (safeGet(it, "BatchID", "batch_id") || "")
           .toString()
           .toLowerCase();
-        const m = (safeGet(it, "Message", "message", "AlasanGagal") || "")
+        const m = (safeGet(it, "Message", "message", "Keterangan") || "")
           .toString()
           .toLowerCase();
-        const s = (safeGet(it, "Status", "status") || "")
+        const s = (safeGet(it, "status", "status") || "")
           .toString()
           .toLowerCase();
         return b.includes(kw) || m.includes(kw) || s.includes(kw);
@@ -134,7 +134,7 @@ export default function LogBatchIjazahPage() {
 
     if (alasanKw) {
       arr = arr.filter((it) =>
-        (safeGet(it, "Message", "message", "AlasanGagal") || "")
+        (safeGet(it, "Message", "message", "Keterangan") || "")
           .toString()
           .toLowerCase()
           .includes(alasanKw)
@@ -160,15 +160,15 @@ export default function LogBatchIjazahPage() {
       });
     }
 
-    if (sortBy === "NamaFileGagalAsc" || sortBy === "NamaFileGagalDesc") {
+    if (sortBy === "NamaFileAsc" || sortBy === "NamaFileDesc") {
       arr.sort((a, b) => {
         const ma = (
-          safeGet(a, "Message", "message", "AlasanGagal") || ""
+          safeGet(a, "Message", "message", "Keterangan") || ""
         ).toString();
         const mb = (
-          safeGet(b, "Message", "message", "AlasanGagal") || ""
+          safeGet(b, "Message", "message", "Keterangan") || ""
         ).toString();
-        return sortBy === "NamaFileGagalAsc"
+        return sortBy === "NamaFileAsc"
           ? ma.localeCompare(mb)
           : mb.localeCompare(ma);
       });
@@ -263,7 +263,7 @@ export default function LogBatchIjazahPage() {
 
     // 2. Mapping Data (Sama persis dengan kolom tabel)
     const excelData = dataToMap.map((item, index) => {
-      const uploaderRaw = safeGet(item, "UploadedBy");
+      const uploaderRaw = safeGet(item, "uploaded_by");
       const uploaderText = uploaderRaw === 1 ? "admin" : uploaderRaw || "-";
 
       const rawDate = safeGet(
@@ -279,14 +279,14 @@ export default function LogBatchIjazahPage() {
 
       return {
         No: index + 1,
-        "Batch Id": safeGet(item, "BatchID", "BatchId") || "-",
-        Status: safeGet(item, "Status", "status") || "-",
+        "Batch Id": safeGet(item, "BatchID", "batch_id") || "-",
+        status: safeGet(item, "status", "status") || "-",
         "Total File": safeGet(item, "TotalFiles", "total_files") || "0",
         "File Diproses":
           safeGet(item, "FilesProcessed", "files_processed") || "0",
         "File Sukses": safeGet(item, "FilesSukses", "files_sukses") || "0",
         "File Gagal": safeGet(item, "FilesGagal", "files_gagal") || "0",
-        Alasan: safeGet(item, "Message", "message", "AlasanGagal") || "-",
+        message: safeGet(item, "message", "message", "keterangan") || "-",
         "Tanggal Upload": formattedDate,
         Uploader: uploaderText,
       };
@@ -363,8 +363,10 @@ export default function LogBatchIjazahPage() {
             />
           </td>
           <td style={{ textAlign: "center" }}>{displayIndex}</td>
-          <td>{safeGet(item, "BatchID", "BatchId")}</td>
-          <td>{safeGet(item, "Status", "status")}</td>
+          <td>{safeGet(item, "BatchID", "batch_id")}</td>
+          <td style={{ textAlign: "center" }}>
+            {safeGet(item, "status", "status")}
+          </td>
           <td style={{ textAlign: "center" }}>
             {safeGet(item, "TotalFiles", "total_files")}
           </td>
@@ -379,7 +381,7 @@ export default function LogBatchIjazahPage() {
           </td>
           <td className="keterangan">
             <div className="scrollbar-ket">
-              {safeGet(item, "Message", "message", "AlasanGagal") || "-"}
+              {safeGet(item, "message", "message", "Keterangan") || "-"}
             </div>
           </td>
           <td style={{ textAlign: "center" }}>
@@ -394,7 +396,7 @@ export default function LogBatchIjazahPage() {
             )}
           </td>
           <td style={{ textAlign: "center" }}>
-            {safeGet(item, "UploadedBy") === 1 ? "admin" : ""}
+            {safeGet(item, "uploaded_by") === 1 ? "admin" : ""}
           </td>
           <td className="btn-action">
             <button
@@ -495,7 +497,7 @@ export default function LogBatchIjazahPage() {
                     <th>Diproses</th>
                     <th>Sukses</th>
                     <th>Gagal</th>
-                    <th>Alasan</th>
+                    <th>Keterangan</th>
                     <th>Tanggal Upload</th>
                     <th>Uploader</th>
                     <th>Aksi</th>

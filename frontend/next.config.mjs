@@ -12,6 +12,15 @@ const nextConfig = {
   //     },
   //   ];
   // },
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "avatar.iran.liara.run",
+        pathname: "/public/**", // Opsional: untuk lebih spesifik
+      },
+    ],
+  },
 };
 
 export default nextConfig;

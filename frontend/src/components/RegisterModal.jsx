@@ -374,7 +374,7 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                         * Bisa pilih lebih dari satu
                       </small>
                       {AVAILABLE_POSITIONS.map((pos) => (
-                        <label>
+                        <label key={pos.id} className="checkbox-label">
                           <input
                             type="checkbox"
                             checked={formData.jabatan_ids.includes(pos.id)}
@@ -397,6 +397,19 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                       style={{ display: "flex", gap: "10px" }}
                     >
                       <div style={{ flex: 1 }}>
+                        <label>No. Induk</label>
+                        <input
+                          type="text"
+                          placeholder="Nomor Induk"
+                          value={formData.induk}
+                          onChange={(e) =>
+                            handleChange("induk", e.target.value)
+                          }
+                          required
+                          disabled={loading}
+                        />
+                      </div>
+                      <div style={{ flex: 1 }}>
                         <label>NISN (Untuk Login)</label>
                         <input
                           type="text"
@@ -409,19 +422,6 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                             )
                           }
                           maxLength={10}
-                          required
-                          disabled={loading}
-                        />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <label>No. Induk</label>
-                        <input
-                          type="text"
-                          placeholder="Nomor Induk"
-                          value={formData.induk}
-                          onChange={(e) =>
-                            handleChange("induk", e.target.value)
-                          }
                           required
                           disabled={loading}
                         />

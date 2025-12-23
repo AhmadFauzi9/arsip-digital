@@ -1,41 +1,11 @@
 // src/app/(dashboard)/home/page.jsx
-
 "use client";
 
 import { useEffect, useState } from "react";
-import { makeAuthenticatedRequest } from "@/utils/auth";
-import { api } from "@/utils/config";
+import { useUser } from "@/context/UserContext";
 
 export default function DashboardPage() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-    async function fetchData() {
-      setLoading(true);
-      try {
-        // makeAuthenticatedRequest tetap digunakan sebagai wrapper yang baik
-        // untuk menangani error dan parsing JSON.
-        // Meskipun untuk request ke API internal Next.js, token dikirim via cookie
-        // secara otomatis, fungsi ini tetap berguna.
-        const result = await makeAuthenticatedRequest(api("/dashboard"), {
-          method: "GET",
-        });
-        if (!mounted) return;
-        setData(result || null);
-      } catch (err) {
-        console.error("Gagal load dashboard:", err);
-        setData(null);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    fetchData();
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const { user, role, loading } = useUser();
 
   // --- Bagian JSX (UI) tidak berubah ---
   return (
@@ -53,19 +23,19 @@ export default function DashboardPage() {
         <div className="card" id="dashboardContent">
           {loading ? (
             <p>Memuat data...</p>
-          ) : data ? (
+          ) : user ? (
             <>
               <h2>
                 Selamat Datang,{" "}
-                {(data?.user?.name || data?.username || data?.email || "")
+                {(user?.user?.name || user?.username || user?.email || "")
                   .toString()
                   .toUpperCase()}
                 !
               </h2>
-              {data?.role && <p>Role Anda: {data.role}</p>}
-              {data.stats && (
+              {user?.role && <p>Role Anda: {user.role}</p>}
+              {user.stats && (
                 <div className="dashboard-stats">
-                  {Object.entries(data.stats).map(([k, v]) => (
+                  {Object.entries(user.stats).map(([k, v]) => (
                     <div key={k} className="badge">
                       {k}: {v}
                     </div>

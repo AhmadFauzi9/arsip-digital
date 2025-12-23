@@ -1,18 +1,21 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import Link from "next/link";
-import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { useSidebar } from "@/context/SidebarContext";
-import Modal from "@/components/Modal";
 import RegisterModal from "@/components/RegisterModal";
+import { makeAuthenticatedRequest } from "@/utils/auth";
+import { useUser } from "@/context/UserContext";
+import Modal from "@/components/Modal";
+import { api } from "@/utils/config";
+import Link from "next/link";
+import Image from "next/image";
 
 import "@/styles/layout/sidebar.css";
 
 export default function Sidebar() {
   const router = useRouter();
-  const pathname = usePathname(); // Hook untuk mendapatkan URL aktif
+  const pathname = usePathname();
   const sidebarRef = useRef(null);
   const toggleBtnRef = useRef(null);
 
@@ -20,7 +23,11 @@ export default function Sidebar() {
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
 
   const [openMenu, setOpenMenu] = useState(null);
-  const [role, setRole] = useState(null);
+  const [transitionsReady, setTransitionsReady] = useState(false);
+
+  // State untuk data user
+  const { user, role, loading } = useUser();
+
   const [isMobile, setIsMobile] = useState(false);
   const [initialized, setInitialized] = useState(false);
 
@@ -33,29 +40,36 @@ export default function Sidebar() {
   });
 
   // --- HELPER UNTUK ACTIVE STATE ---
-  // Cek apakah link sama persis dengan URL saat ini
   const isActive = (path) => pathname === path;
-
-  // Cek apakah Parent aktif (jika URL mengandung kata kunci tertentu)
-  // Contoh: jika buka /berkas_siswa/kelas_7, maka menu "Berkas Siswa" juga aktif
   const isParentActive = (keyword) => pathname.includes(keyword);
-  // ---------------------------------
 
+  // HANYA mengurus UI (Resize & Timer)
   useEffect(() => {
-    setRole(localStorage.getItem("role") || null);
     const checkMobile = () => setIsMobile(window.innerWidth <= 768);
     checkMobile();
+
     window.addEventListener("resize", checkMobile);
+
+    // Timer animasi/loading UI
     const timer = setTimeout(() => {
       setInitialized(true);
     }, 120);
+
     return () => {
       window.removeEventListener("resize", checkMobile);
       clearTimeout(timer);
     };
   }, []);
 
-  // Effect Popout Menu (Saat sidebar collapsed) - Tetap sama
+  useEffect(() => {
+    if (!hydrated) return;
+    const raf = requestAnimationFrame(() => {
+      setTransitionsReady(true);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [hydrated]);
+
+  // Effect Popout Menu - Tetap sama
   useEffect(() => {
     if (isCollapsed) {
       if (openMenu && sidebarRef.current) {
@@ -69,7 +83,6 @@ export default function Sidebar() {
           setTimeout(() => {
             if (submenu) {
               submenu.classList.remove("fixed-popout", "fade-out");
-              submenu.style.cssText = "";
             }
           }, 250);
         }
@@ -84,7 +97,7 @@ export default function Sidebar() {
     const existingTooltip = document.querySelector(".global-tooltip");
     if (existingTooltip) existingTooltip.remove();
     const tooltipEl = document.createElement("div");
-    tooltipEl.className = "global-tooltip";
+    tooltipEl.className = "global-tooltip no-x";
     document.body.appendChild(tooltipEl);
 
     const handleMouseEnter = (e) => {
@@ -96,11 +109,11 @@ export default function Sidebar() {
       if (isOpen) return;
       const rect = el.getBoundingClientRect();
       tooltipEl.textContent = text;
-      tooltipEl.style.position = "fixed";
-      tooltipEl.style.zIndex = "4000";
-      tooltipEl.style.left = `${rect.right + 12}px`;
-      tooltipEl.style.top = `${rect.top + rect.height / 2}px`;
-      tooltipEl.style.transform = "translateY(-50%)";
+      tooltipEl.style.setProperty("--tooltip-left", `${rect.right + 12}px`);
+      tooltipEl.style.setProperty(
+        "--tooltip-top",
+        `${rect.top + rect.height / 2}px`
+      );
       setTimeout(() => {
         tooltipEl.classList.add("show");
       }, 50);
@@ -125,13 +138,11 @@ export default function Sidebar() {
     };
   }, [hydrated, isCollapsed]);
 
-  // Helper Reset Submenu - Tetap sama
   const resetSubmenuStyle = useCallback((parentEl) => {
     if (!parentEl) return;
     const submenu = parentEl.querySelector(".submenu");
     if (!submenu) return;
     submenu.classList.remove("fixed-popout", "show");
-    submenu.style.cssText = "";
     submenu.ontransitionend = null;
   }, []);
 
@@ -139,7 +150,6 @@ export default function Sidebar() {
     if (!submenu) return;
     const tidy = () => {
       submenu.classList.remove("fixed-popout");
-      submenu.style.cssText = "";
       submenu.ontransitionend = null;
     };
     submenu.ontransitionend = () => tidy();
@@ -148,7 +158,6 @@ export default function Sidebar() {
     }, delay + 50);
   }, []);
 
-  // Toggle Dropdown Logic - Tetap sama
   const toggleDropdown = useCallback(
     (menu, e) => {
       e?.preventDefault();
@@ -183,11 +192,11 @@ export default function Sidebar() {
         if (submenu) {
           const rect = anchor.getBoundingClientRect();
           const sidebarRect = sidebarRef.current.getBoundingClientRect();
-          submenu.style.position = "fixed";
-          submenu.style.top = `${rect.top}px`;
-          submenu.style.left = `${sidebarRect.right + 8}px`;
-          submenu.style.width = "max-content";
-          submenu.style.zIndex = "3000";
+          submenu.style.setProperty("--popout-top", `${rect.top}px`);
+          submenu.style.setProperty(
+            "--popout-left",
+            `${sidebarRect.right + 8}px`
+          );
           submenu.classList.add("fixed-popout");
           requestAnimationFrame(() => {
             submenu.classList.add("show");
@@ -207,6 +216,7 @@ export default function Sidebar() {
       title: "Konfirmasi Logout",
       message: "Apakah Anda yakin ingin keluar dari aplikasi?",
       onConfirm: () => {
+        // Hapus local storage & cookie (cookie dihapus oleh server/utils auth biasanya)
         localStorage.clear();
         router.push("/login");
         setModal((prev) => ({ ...prev, isOpen: false }));
@@ -214,7 +224,6 @@ export default function Sidebar() {
     });
   };
 
-  // Handle toggle sidebar - Tetap sama
   const handleToggleSidebar = () => {
     const sidebarEl = sidebarRef.current;
     const toggleBtnEl = toggleBtnRef.current;
@@ -241,30 +250,30 @@ export default function Sidebar() {
       popouts.forEach((submenu) => {
         submenu.classList.remove("show");
         submenu.classList.add("fade-out");
-        submenu.style.pointerEvents = "none";
       });
       if (openMenu) setOpenMenu(null);
       setTimeout(() => {
         popouts.forEach((submenu) => {
           submenu.classList.remove("fixed-popout", "fade-out");
-          submenu.style.cssText = "";
         });
         if (toggleBtnEl) {
-          toggleBtnEl.style.transition =
-            "left 0.38s cubic-bezier(0.3, 0.9, 0.3, 1)";
-          toggleBtnEl.style.left = "250px";
+          toggleBtnEl.classList.add("js-transition-expand", "js-left-expanded");
+          toggleBtnEl.classList.remove(
+            "js-transition-collapse",
+            "js-left-collapsed"
+          );
         }
         if (isCollapsed) {
-          setTimeout(() => toggleSidebar(), 70);
+          setTimeout(() => toggleSidebar(), 65);
         } else {
           toggleSidebar();
         }
         setTimeout(() => {
           toggleSidebar();
           if (toggleBtnEl) {
-            toggleBtnEl.style.transform = "scale(1.05)";
+            toggleBtnEl.classList.add("js-scale-up");
             setTimeout(() => {
-              toggleBtnEl.style.transform = "scale(1)";
+              toggleBtnEl.classList.remove("js-scale-up");
             }, 300);
           }
         }, 60);
@@ -283,7 +292,11 @@ export default function Sidebar() {
               "animating-expand",
               "animating-collapse"
             );
-          if (toggleBtnEl) toggleBtnEl.style.transition = "";
+          if (toggleBtnEl)
+            toggleBtnEl.classList.remove(
+              "js-transition-expand",
+              "js-transition-collapse"
+            );
         }, TRANSITION_MS + 100);
       }, SUBMENU_FADE_DELAY);
       return;
@@ -300,14 +313,14 @@ export default function Sidebar() {
       setOpenMenu(null);
     }
     if (toggleBtnEl) {
-      toggleBtnEl.style.transition = "left 0.38s ease-in-out";
-      toggleBtnEl.style.left = "80px";
+      toggleBtnEl.classList.add("js-transition-collapse", "js-left-collapsed");
+      toggleBtnEl.classList.remove("js-transition-expand", "js-left-expanded");
     }
     toggleSidebar();
     if (toggleBtnEl) {
-      toggleBtnEl.style.transform = "scale(1.05)";
+      toggleBtnEl.classList.add("js-scale-up");
       setTimeout(() => {
-        toggleBtnEl.style.transform = "scale(1)";
+        toggleBtnEl.classList.remove("js-scale-up");
       }, 300);
     }
     setTimeout(() => {
@@ -325,9 +338,33 @@ export default function Sidebar() {
           "animating-expand",
           "animating-collapse"
         );
-      if (toggleBtnEl) toggleBtnEl.style.transition = "";
+      if (toggleBtnEl)
+        toggleBtnEl.classList.remove(
+          "js-transition-expand",
+          "js-transition-collapse"
+        );
     }, TRANSITION_MS + 100);
   };
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const toggleBtnEl = toggleBtnRef.current;
+    if (!toggleBtnEl) return;
+
+    // jangan ganggu layout mobile (CSS mobile pakai left: 1rem)
+    if (isMobile) {
+      toggleBtnEl.classList.remove("js-left-expanded", "js-left-collapsed");
+      return;
+    }
+
+    if (isCollapsed) {
+      toggleBtnEl.classList.add("js-left-collapsed");
+      toggleBtnEl.classList.remove("js-left-expanded");
+    } else {
+      toggleBtnEl.classList.add("js-left-expanded");
+      toggleBtnEl.classList.remove("js-left-collapsed");
+    }
+  }, [hydrated, isCollapsed, isMobile]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -344,7 +381,7 @@ export default function Sidebar() {
     return () => document.removeEventListener("click", handleClickOutside);
   }, [openMenu, isCollapsed]);
 
-  const isReady = initialized && hydrated;
+  const isReady = initialized && hydrated && transitionsReady;
 
   return (
     <div
@@ -367,14 +404,24 @@ export default function Sidebar() {
             <span className="description-header">Arsip Digital</span>
           </Link>
         </div>
-        <Image
-          src="/illustration2.png"
-          alt="Ilustrasi"
-          width={150}
-          height={150}
-          className="illustration"
-          priority
-        />
+
+        {/* --- PROFILE SECTION (STYLE DIPINDAH KE CSS) --- */}
+        <div className="profile-section">
+          <Image
+            src={`https://ui-avatars.com/api/?name=${
+              user?.username || "User"
+            }&background=0D8ABC&color=fff&size=128`}
+            alt="Profile"
+            width={90}
+            height={90}
+            className="profile-avatar"
+            priority
+            unoptimized // Bypass next/image config untuk URL eksternal dinamis ini
+          />
+          <div className="profile-name">
+            Hi, {(user?.username || user?.name || "Guest").toUpperCase()}
+          </div>
+        </div>
       </div>
 
       <div className="line" />
@@ -407,7 +454,7 @@ export default function Sidebar() {
           >
             <Image
               src="/icons/letter-2-opened-white.svg"
-              alt="Backup"
+              alt="Surat Menyurat"
               width={24}
               height={24}
               className="icon"
@@ -915,30 +962,20 @@ export default function Sidebar() {
         <div style={{ marginTop: "auto", paddingTop: "20px" }}>
           <div className="line" />
 
-          {/* Backup & Restore */}
-          <div className="list-item">
-            <Link
-              href="/backup_restore"
-              className={isActive("/backup_restore") ? "active" : ""}
-              data-tooltip="Backup & Restore"
-            >
-              <Image
-                src="/icons/archive-white.svg"
-                alt="Backup"
-                width={24}
-                height={24}
-                className="icon"
-              />
-              <span className="description">Backup & Restore</span>
-            </Link>
-          </div>
-
           {/* Settings */}
-          <div className="list-item">
-            <Link
-              href="/settings"
-              className={isActive("/settings") ? "active" : ""}
-              data-tooltip="Pengaturan"
+          <div
+            className={`list-item parent-dropdown ${
+              openMenu === "settings" ? "open" : ""
+            }`}
+            data-menu="settings"
+          >
+            <a
+              href="#"
+              className={`dropdown-toggle ${isParentActive(
+                "settings" ? "active" : ""
+              )}`}
+              onClick={(e) => toggleDropdown("settings", e)}
+              data-tooltip="Settings"
             >
               <Image
                 src="/icons/settings-white.svg"
@@ -947,27 +984,71 @@ export default function Sidebar() {
                 height={24}
                 className="icon"
               />
-              <span className="description">Pengaturan</span>
-            </Link>
+              <>
+                <span className="description">Settings</span>
+                <span className="dropdown-arrow">»</span>
+              </>
+            </a>
+            <ul
+              className={`submenu ${openMenu === "settings" ? "show" : ""} ${
+                initialized ? "" : "no-transition"
+              }`}
+            >
+              <li>
+                <Link
+                  href="#"
+                  className={isActive("/setting") ? "active" : ""}
+                  data-tooltip="Setting"
+                >
+                  <Image
+                    src="/icons/settings-white.svg"
+                    alt="Settings"
+                    width={24}
+                    height={24}
+                    className="icon"
+                  />
+                  <span className="description">Setting</span>
+                </Link>
+              </li>
+              {/* Backup & Restore */}
+              <li>
+                <Link
+                  href="/backup_restore"
+                  className={isActive("/backup_restore") ? "active" : ""}
+                  data-tooltip="Backup & Restore"
+                >
+                  <Image
+                    src="/icons/archive-white.svg"
+                    alt="Backup"
+                    width={24}
+                    height={24}
+                    className="icon"
+                  />
+                  <span className="description">Backup & Restore</span>
+                </Link>
+              </li>
+            </ul>
           </div>
 
-          {/* Register */}
-          <div className="list-item">
-            <a
-              href="#"
-              onClick={() => setIsRegisterOpen(true)}
-              data-tooltip="Tambah Akun"
-            >
-              <Image
-                src="/icons/add-profile-white.svg"
-                alt="Logout"
-                width={24}
-                height={24}
-                className="icon"
-              />
-              <span className="description">Tambah Akun</span>
-            </a>
-          </div>
+          {/* Register: HANYA TAMPIL JIKA ADMIN ATAU SUPERUSER */}
+          {(role === "admin" || role === "superuser") && (
+            <div className="list-item">
+              <a
+                href="#"
+                onClick={() => setIsRegisterOpen(true)}
+                data-tooltip="Tambah Akun"
+              >
+                <Image
+                  src="/icons/add-profile-white.svg"
+                  alt="Tambah Akun"
+                  width={24}
+                  height={24}
+                  className="icon"
+                />
+                <span className="description">Tambah Akun</span>
+              </a>
+            </div>
+          )}
 
           {/* Logout */}
           <div className="list-item">

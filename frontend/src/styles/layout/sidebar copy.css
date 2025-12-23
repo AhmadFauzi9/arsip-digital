@@ -1,0 +1,792 @@
+/* =========== frontend/src/styles/layout/sidebar.css =========== */
+
+/* 1️⃣ BASE & UTILITY */
+/* ========================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700&display=swap");
+
+.sidebar {
+  position: fixed;
+  font-size: 14px !important;
+  top: 0;
+  left: 0;
+  width: 250px;
+  height: 100vh;
+  background-color: #002a5a;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  /* Transisi awal yang lebih spesifik */
+  transition: width 0.34s cubic-bezier(0.3, 0.9, 0.3, 1);
+  overflow-y: auto;
+  z-index: 1000;
+}
+
+/* Transisi Width/Background yang lebih umum (Mendefinisikan ulang/menimpa yang atas) */
+.sidebar {
+  transition: width 0.34s ease, background 0.34s ease;
+}
+
+/* Utilitas */
+.sidebar.animating {
+  pointer-events: none;
+}
+
+/* Tambahan ini sudah ada, tapi untuk konfirmasi: .no-transition apply ke semua child */
+.no-transition,
+.no-transition * {
+  transition: none !important;
+  animation: none !important;
+}
+
+.no-transition {
+  transition: none !important;
+}
+
+/* 2️⃣ HEADER & PROFILE SECTION (UPDATED) */
+/* ========================================================== */
+.sidebar .header {
+  padding: 1.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sidebar .header .list-item a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+.sidebar .header .description-header {
+  white-space: nowrap;
+  padding-left: 12px;
+}
+
+/* --- LOGIKA STYLING BARU UNTUK PROFIL USER --- */
+.profile-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* margin-top: 1rem; */
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.profile-avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  width: 100px;
+  height: 100px;
+  transition: width 0.3s ease, height 0.3s ease, border-color 0.3s ease;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.profile-name {
+  margin-top: 12px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #e2e8f0;
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 1;
+  transition: opacity 0.3s ease, margin 0.3s ease;
+}
+
+/* 2️⃣ HEADER & GARIS PEMISAH */
+/* ========================================================== */
+.sidebar .header {
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.sidebar .header .list-item a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+.sidebar.collapsed .header .list-item a {
+  width: 60%;
+  height: 50px;
+  margin: auto;
+}
+
+.sidebar .header .description-header {
+  white-space: nowrap;
+  padding-left: 12px;
+}
+
+.sidebar .header .illustration {
+  width: 95%;
+  max-width: 150px;
+  margin-top: 0.8rem;
+  height: auto;
+  opacity: 1;
+  transition: opacity 0.3s ease, height 0.3s ease;
+}
+.sidebar.collapsed .header .illustration {
+  display: none;
+  opacity: 0;
+  transition: opacity 0.3s ease, height 0.3s ease;
+}
+
+.line {
+  width: 150px;
+  margin: 0 auto 15px;
+  border-top: solid 1px #f4f7fa;
+  transition: width 0.3s ease;
+}
+
+.sidebar.collapsed .line {
+  width: 40px;
+}
+
+/* 3️⃣ MAIN MENU ITEMS (NON-COLLAPSED) */
+/* ========================================================== */
+.sidebar .main-header {
+  flex-grow: 1;
+  padding: 0 1rem;
+}
+
+.sidebar .list-item {
+  position: relative;
+  margin: 2px 0;
+}
+
+.sidebar .list-item a {
+  display: flex;
+  align-items: center;
+  padding: 0.8rem;
+  color: #fff;
+  border-radius: 6px;
+  transition: background-color 0.3s ease;
+}
+
+.sidebar .list-item a:hover {
+  padding: 0.8rem 0.8rem 0.8rem 0.6rem;
+}
+.sidebar.collapsed .list-item a:hover {
+  padding: 0.5rem 0.5rem 0.5rem 0.3rem;
+}
+
+.sidebar.collapsed .list-item a {
+  padding: 0.5rem;
+}
+
+.sidebar .list-item a:hover {
+  background-color: #004a9e;
+  border-left: 3px solid #ffb700;
+}
+.sidebar .header > .list-item a:hover {
+  background-color: #002a5a;
+  border-left: 3px solid #002a5a;
+}
+
+.sidebar .icon {
+  width: 24px;
+  height: 24px;
+  margin-right: 15px;
+  flex-shrink: 0;
+}
+
+.sidebar.collapsed .list-item .icon {
+  margin: 0;
+}
+
+/* 4️⃣ SUBMENU (NORMAL MODE) */
+/* ========================================================== */
+.submenu {
+  font-size: 13px !important;
+  list-style: none;
+  padding-left: 20px;
+  margin: 0;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  /* Transisi sebelumnya */
+  /* transition: opacity 0.15s ease, transform 0.15s ease; */
+  transition: max-height 0.3s ease, opacity 0.3s ease;
+
+  -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
+  transform: translateZ(0);
+  -moz-osx-font-smoothing: grayscale;
+  backface-visibility: hidden;
+}
+
+/* Definisi submenu yang muncul (Mode Normal/Expanded) */
+.parent-dropdown.open .submenu,
+.submenu.show {
+  display: block;
+  max-height: 500px; /* cukup besar supaya semua item muat */
+  opacity: 1;
+}
+
+.submenu a {
+  padding: 0.6rem 0.8rem !important;
+  margin: 2px 0;
+
+  -webkit-font-smoothing: antialiased; /* Umumnya sudah ada, tapi konfirmasi */
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.submenu .icon {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+.dropdown-arrow {
+  margin-left: auto;
+  font-size: 1em;
+  transition: transform 0.3s ease;
+}
+
+.parent-dropdown.open .dropdown-arrow {
+  transform: rotate(90deg);
+}
+
+/* --- Submenu Umum (Diulang dari bawah untuk memastikan aturan transisi) --- */
+.submenu {
+  list-style: none;
+  margin: 0;
+  padding-left: 1.2rem;
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(-6px);
+
+  -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
+  transform: translateZ(0);
+  -moz-osx-font-smoothing: grayscale;
+  backface-visibility: hidden;
+
+  overflow: hidden;
+  pointer-events: none;
+  transition: max-height 0.35s cubic-bezier(0.3, 0.1, 0.3, 1), opacity 0.3s ease,
+    transform 0.3s ease;
+  will-change: opacity, transform, max-height;
+}
+
+.submenu.show {
+  max-height: 600px; /* cukup besar agar semua item muat */
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* Efek lembut antar item submenu */
+.submenu.show li {
+  animation: fadeInSubitem 0.3s ease forwards;
+}
+
+@keyframes fadeInSubitem {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* 5️⃣ SIDEBAR COLLAPSED (Tampilan Dasar) */
+/* ========================================================== */
+.sidebar.collapsed {
+  width: 80px;
+}
+.sidebar.collapsed .description,
+.sidebar.collapsed .description-header,
+.sidebar.collapsed .dropdown-arrow {
+  display: none;
+}
+
+.sidebar.collapsed .header {
+  padding: 1.5rem 0;
+}
+
+.sidebar.collapsed .header .description-header {
+  display: none;
+}
+
+.sidebar.collapsed .profile-section {
+  margin-top: 0.8rem;
+}
+
+.sidebar.collapsed .profile-avatar {
+  width: 40px !important;
+  height: 40px !important;
+  border-width: 2px;
+}
+
+.sidebar.collapsed .profile-name {
+  opacity: 0;
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* --- END PROFILE SECTION --- */
+
+.sidebar.collapsed .illustration {
+  opacity: 0;
+  height: 0;
+}
+
+.sidebar.collapsed .list-item a {
+  justify-content: center;
+}
+
+.sidebar.collapsed .header .list-item a {
+  width: 60%;
+  height: 50px;
+  margin: auto;
+}
+
+/* 6️⃣ SUBMENU (COLLAPSED POPOUT MODE) */
+/* ========================================================== */
+
+/* Aturan Submenu Popout (Dasar) */
+.submenu {
+  font-size: 13px !important;
+  opacity: 0;
+  transform: translateX(-8px);
+  max-height: 0;
+  overflow: hidden;
+  transition: opacity 0.3s ease, transform 0.3s ease, max-height 0.3s ease;
+  pointer-events: none;
+
+  -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
+  transform: translateZ(0);
+  -moz-osx-font-smoothing: grayscale;
+  backface-visibility: hidden;
+}
+
+.submenu.show {
+  opacity: 1;
+  transform: translateX(0);
+  max-height: 500px; /* cukup besar agar semua item muat */
+  pointer-events: auto;
+}
+
+/* Sedikit delay agar terasa lembut */
+.submenu.show li {
+  animation: fadeInItem 0.3s ease forwards;
+}
+
+/* Aturan Popout CSS (Posisi, Background, Shadow) */
+.sidebar.collapsed .parent-dropdown.open .submenu {
+  opacity: 1;
+  transform: translateY(0) translateX(0);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  position: absolute;
+  top: 5px;
+  left: 70px;
+  background-color: #003c80;
+  border-top: 3px solid #ffb700;
+  border-radius: 0 6px 6px 0;
+  box-shadow: 3px 0 10px rgba(0, 0, 0, 0.3);
+  padding: 0.5rem;
+  width: max-content;
+  z-index: 3000;
+
+  -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
+  transform: translateZ(0);
+  -moz-osx-font-smoothing: grayscale;
+  backface-visibility: hidden;
+}
+
+/* Penyesuaian Style Item Popout */
+.sidebar.collapsed .parent-dropdown.open .submenu a {
+  justify-content: flex-start;
+  padding: 0.5rem 1rem !important;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.sidebar.collapsed .parent-dropdown.open .submenu .icon {
+  margin-right: 15px;
+}
+
+.sidebar.collapsed .parent-dropdown.open .submenu .description {
+  display: inline-block;
+}
+
+/* Z-Index Popout */
+.sidebar.collapsed .parent-dropdown.open .submenu,
+.sidebar.collapsed .parent-dropdown .submenu {
+  z-index: 3000;
+
+  -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
+  transform: translateZ(0);
+  -moz-osx-font-smoothing: grayscale;
+  backface-visibility: hidden;
+}
+
+/* Fallback/Popout Positioning */
+.sidebar.collapsed .parent-dropdown.open .submenu {
+  /* remove absolute position here — JS will set fixed if needed */
+  position: absolute; /* default fallback for non-JS cases */
+  top: 5px;
+  left: 70px;
+
+  -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
+  transform: translateZ(0);
+  -moz-osx-font-smoothing: grayscale;
+  backface-visibility: hidden;
+}
+
+/* Transisi Popout */
+.sidebar.collapsed .parent-dropdown.open .submenu {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+
+  -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
+  transform: translateZ(0);
+  -moz-osx-font-smoothing: grayscale;
+  backface-visibility: hidden;
+}
+
+/* Aturan Transisi Popout Saat Collapsed */
+.sidebar.collapsed .submenu {
+  opacity: 0;
+  transform: translateX(-10px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+
+  -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
+  transform: translateZ(0);
+  -moz-osx-font-smoothing: grayscale;
+  backface-visibility: hidden;
+}
+
+.sidebar.collapsed .submenu.no-animate-on-close {
+  transition: none !important;
+}
+
+/* Transisi penutupan popout */
+.sidebar.collapsed .parent-dropdown .submenu:not(.show) {
+  opacity: 0;
+  transform: translateY(-4px) translateX(-6px);
+}
+
+/* 7️⃣ ANIMASI TRANSISI & CLEANUP (UTILITAS POPUP) */
+/* ========================================================== */
+
+/* Paksa sembunyikan submenu popout saat sidebar mulai expand */
+.sidebar.animating .submenu.fixed-popout {
+  opacity: 0 !important;
+  transform: translateY(-6px) !important;
+  pointer-events: none !important;
+}
+
+/* Transisi Popout */
+.submenu.fixed-popout {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* Utilitas: sembunyikan popout segera */
+.submenu.hide-now {
+  opacity: 0 !important;
+  transform: translateY(-6px) !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Transisi yang relevan untuk popout */
+.submenu.fixed-popout,
+.submenu.fixed-popout.show {
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.01s linear;
+}
+
+/* Fade-out animasi lembut untuk submenu (saat expand dari collapsed) */
+.submenu.fade-out {
+  opacity: 0 !important;
+  transform: translateY(-6px) !important;
+  pointer-events: none !important;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.submenu.fade-out li,
+.submenu.fade-out a {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+/* Transisi Popout (Diulang dari bawah) */
+.fixed-popout {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.fixed-popout.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 8️⃣ TOOLTIP (UMUM & COLLAPSED) */
+/* ========================================================== */
+
+/* Tooltip Umum */
+.global-tooltip {
+  position: fixed;
+  padding: 5px 10px;
+  font-size: 0.7rem;
+  background-color: #ffb700;
+  color: #002a5a;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease, top 0.3s ease,
+    left 0.3s ease;
+  opacity: 0;
+  transform: translateY(-50%) translateX(-10px);
+}
+
+.global-tooltip.show {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* Z-Index Tooltip */
+[data-tooltip]::after {
+  z-index: 4000;
+}
+
+/* Tooltip Collapsed */
+.sidebar.collapsed .list-item > a {
+  --tooltip-top: 50%;
+}
+
+.sidebar.collapsed .list-item > a {
+  position: relative;
+}
+
+.sidebar.collapsed .list-item > a {
+  position: relative;
+}
+
+.sidebar.collapsed .list-item > a:hover {
+  --tooltip-top: calc(var(--hover-top, 50%));
+}
+
+/* 9️⃣ TOMBOL TOGGLE SIDEBAR */
+/* ========================================================== */
+.toggle-btn {
+  pointer-events: auto;
+  z-index: 1200;
+}
+
+/* Aturan Utama Toggle Button (Fixed) */
+.toggle-btn {
+  position: fixed;
+  top: 1.5rem;
+  left: 250px;
+  z-index: 1200;
+  background: #002a5a;
+  color: #fff;
+  padding: 0.5rem 0.8rem;
+  border: none;
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+  cursor: pointer;
+
+  transition: left 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s ease,
+    opacity 0.3s ease;
+}
+
+.sidebar.collapsed .toggle-btn {
+  left: 80px;
+}
+
+.toggle-btn.animating {
+  pointer-events: none;
+}
+
+.toggle-btn:hover {
+  background: #004a9e;
+}
+
+.toggle-btn.collapsed-position {
+  left: 80px;
+}
+
+/* 🔟 PENYESUAIAN KONTEN UTAMA (Content) */
+/* ========================================================== */
+.sidebar + .content,
+.sidebar ~ .content {
+  margin-left: 250px;
+  transition: margin-left 0.3s ease-in-out, padding 0.3s ease-in-out;
+}
+
+.sidebar.collapsed + .content,
+.sidebar.collapsed ~ .content {
+  margin-left: 80px;
+}
+
+.content {
+  flex-grow: 1;
+  padding: 2rem;
+  transition: margin-left 0.3s ease-in-out;
+}
+
+/* 1️⃣1️⃣ STYLING SCROLLBAR */
+/* ========================================================== */
+
+.sidebar::-webkit-scrollbar {
+  width: 10px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* For Firefox */
+.sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) rgba(255, 255, 255, 0.03);
+}
+
+/* 1️⃣2️⃣ RESPONSIVE DESIGN (Media Queries) */
+/* ========================================================== */
+
+@media (max-width: 768px) {
+  .sidebar {
+    left: -250px;
+    height: 100%;
+    transition: left 0.3s ease-in-out;
+  }
+
+  .sidebar.collapsed {
+    left: -80px;
+  }
+
+  .sidebar.expanded {
+    left: 0;
+  }
+
+  .toggle-btn {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+  }
+
+  .toggle-btn.collapsed-position {
+    left: 1rem;
+  }
+
+  .content {
+    margin-left: 0;
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .sidebar {
+    width: 200px;
+  }
+
+  .sidebar.collapsed {
+    width: 60px;
+  }
+
+  .toggle-btn {
+    left: 200px;
+  }
+
+  .toggle-btn.collapsed-position {
+    left: 60px;
+  }
+}
+
+/* =========== TAMBAHAN: STYLING MENU AKTIF =========== */
+
+/* 1. Active State untuk Menu Utama */
+.sidebar .list-item a.active {
+  background-color: #004a9e;
+  border-left: 3px solid #ffb700;
+  /* border-left: 3px solid #ffb70000; */
+  color: #ffb700;
+  font-weight: 500;
+  /* Kompensasi border agar teks tidak geser */
+  padding-left: calc(0.8rem - 4px);
+}
+
+/* Penyesuaian ikon saat active agar tetap rapi */
+.sidebar .list-item a.active .icon {
+  filter: drop-shadow(0 0 2px rgba(255, 183, 0, 0.6));
+}
+
+/* 2. Active State saat Sidebar Collapsed (Hanya Icon) */
+.sidebar.collapsed .list-item a.active {
+  border-left: none;
+  background-color: #004a9e;
+  border-left: 3px solid #ffb700;
+  padding: 0.5rem 0.5rem 0.5rem 0.3rem;
+  border-radius: 8px;
+  position: relative;
+}
+.sidebar.collapsed .list-item a.active:hover {
+  padding: 0.5rem 0.5rem 0.5rem 0.3rem !important;
+}
+.submenu a:hover {
+  padding: 0.6rem 0.8rem 0.6rem 0.6rem !important;
+}
+
+/* 3. Active State untuk Submenu Item */
+.submenu a.active {
+  color: #ffb700 !important;
+  background-color: #004a9e80 !important;
+  font-weight: 500;
+  border-left: 3px solid #ffb700;
+  padding-left: calc(0.8rem - 3px) !important;
+}
+
+/* Active submenu saat di dalam Popout (Collapsed) */
+.sidebar.collapsed .parent-dropdown.open .submenu a.active {
+  background-color: #004a9e !important;
+  padding: 0.5rem 1rem !important;
+  border-left: 3px solid #ffb700;
+  color: #ffb700 !important;
+}
+.sidebar.collapsed .parent-dropdown.open .submenu a.active:hover {
+  padding: 0.5rem 1rem !important;
+}
+.sidebar.collapsed .parent-dropdown.open .submenu a:hover {
+  padding: 0.5rem 1rem 0.5rem 0.8rem !important;
+}
+
+/* 4. Parent Menu Active State (Jika anak menu aktif) */
+/* Biasanya parent menu tidak perlu background penuh, cukup teks/icon beda */
+.sidebar .list-item a.dropdown-toggle.active {
+  color: #fff;
+  /* background-color: #004a9e; */
+  /* border-left: 3px solid #ffb700; */
+  padding-left: calc(0.8rem - 4px);
+}
+
+/* Saat collapsed, parent active harus jelas terlihat di icon utamanya */
+.sidebar.collapsed .list-item a.dropdown-toggle.active {
+  background-color: #004a9e;
+  border-left: 3px solid #ffb700 !important;
+  padding: 0.5rem 0.5rem 0.5rem 0.3rem;
+  border-left: none;
+  border-radius: 8px;
+}
+/* ================== END OF FILE =================== */

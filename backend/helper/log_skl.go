@@ -8,28 +8,33 @@ import (
 	"time"
 )
 
-// LogGagalUploadSKL mencatat error upload file SKL ke tabel LogGagalUploadFileSKL.
-// Fungsi ini aman dipanggil walau ada field kosong atau error DB.
-func LogGagalUploadSKL(batchID, namaFile, alasan string, userID uint, start time.Time) {
+// LogUploadFileSKL mencatat riwayat upload (Sukses/Gagal) ke database
+func LogUploadFileSKL(batchID, namaFile, status, keterangan string, userID uint, start time.Time) {
 	if batchID == "" {
 		batchID = "unknown_batch"
 	}
 	if namaFile == "" {
 		namaFile = "(unknown)"
 	}
-	if alasan == "" {
-		alasan = "(tidak diketahui)"
+	if keterangan == "" {
+		keterangan = "(tidak diketahui)"
 	}
 
-	entry := models.LogGagalUploadFileSKL{
-		BatchID:       batchID,
-		NamaFileGagal: namaFile,
-		AlasanGagal:   alasan,
-		UploadedBy:    userID,
-		StartTime:     start,
+	// Default status jika kosong
+	if status == "" {
+		status = "INFO"
+	}
+
+	entry := models.LogUploadFileSKL{
+		BatchID:    batchID,
+		NamaFile:   namaFile,
+		Status:     status, // Field baru untuk filter Sukses/Gagal
+		Keterangan: keterangan,
+		UploadedBy: userID,
+		StartTime:  start,
 	}
 
 	if err := config.DB.Create(&entry).Error; err != nil {
-		log.Printf("[WARN] Gagal menulis log gagal upload SKL ke DB: %v (alasan: %s, file: %s)", err, alasan, namaFile)
+		log.Printf("[WARN] Gagal menulis log upload SKL ke DB: %v (status: %s, file: %s)", err, status, namaFile)
 	}
 }

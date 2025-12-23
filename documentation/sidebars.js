@@ -56,6 +56,13 @@ const sidebars = {
               type: "category",
               label: "controllers",
               items: [
+                {
+                  type: "category",
+                  label: "arsip_ijazahs",
+                  items: [
+                    "Arsip-Digital/backend/controllers/arsip_ijazahs/uploadSatuanIjazahController",
+                  ],
+                },
                 "Arsip-Digital/backend/controllers/authController",
                 "Arsip-Digital/backend/controllers/usersController",
               ],

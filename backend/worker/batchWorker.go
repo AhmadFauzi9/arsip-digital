@@ -81,12 +81,12 @@ func ProcessSingleIjazahBatch(job models.BatchJobPayload) {
 			log.Printf("[ERROR] Gagal proses file %s: %v", f.Name(), err)
 
 			gagalCount++
-			_ = config.DB.Create(&models.LogGagalUploadFileIjazah{
-				BatchID:       batchID,
-				NamaFileGagal: f.Name(),
-				AlasanGagal:   err.Error(),
-				UploadedBy:    userID,
-				StartTime:     time.Now(),
+			_ = config.DB.Create(&models.LogUploadFileIjazah{
+				BatchID:    batchID,
+				NamaFile:   f.Name(),
+				Keterangan: err.Error(),
+				UploadedBy: userID,
+				StartTime:  time.Now(),
 			})
 		} else {
 			suksesCount++

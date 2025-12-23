@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { safeOpenModal } from "@/components/Modal";
+import { useUser } from "@/context/UserContext";
 import {
   handleDownloadZipByKelas,
   handlePrintTable,
@@ -10,14 +11,16 @@ import {
 } from "@/utils/berkasSiswaActionHandler";
 
 export default function ToolbarBerkasSiswaAction({
-  openModal,
   onActionSuccess = () => {},
   activeTab,
   onUploadBatch,
   onAddSiswa,
 }) {
+  // Ambil role
+  const { user, role, loading } = useUser();
+
   const handleWarning = (action) => {
-    openModal(
+    safeOpenModal(
       "info",
       `Tidak ada data untuk ${action}. Pastikan Anda berada di halaman kelas yang benar.`,
       "Peringatan"
@@ -66,7 +69,7 @@ export default function ToolbarBerkasSiswaAction({
                 handleWarning("diunduh (ZIP)");
                 return;
               }
-              openModal(
+              safeOpenModal(
                 "loading",
                 `Sedang menyiapkan semua berkas ${activeTab.replace(
                   "_",
@@ -76,13 +79,13 @@ export default function ToolbarBerkasSiswaAction({
               );
               try {
                 await handleDownloadZipByKelas(activeTab);
-                openModal(
+                safeOpenModal(
                   "success",
                   `Berhasil download data ${activeTab.replace("_", " ")}`,
                   "Berhasil"
                 );
               } catch (err) {
-                openModal(
+                safeOpenModal(
                   "error",
                   `Gagal Download ZIP: ${
                     err.message || "Terjadi kesalahan pada server."
@@ -117,57 +120,59 @@ export default function ToolbarBerkasSiswaAction({
             />
           </button>
 
-          <button
-            id="deleteAllBtn"
-            title={`Hapus Semua Data di ${activeTab.replace(
-              "_",
-              " "
-            )} (Soft Delete)`}
-            onClick={() => {
-              if (!activeTab) {
-                handleWarning("dihapus");
-                return;
-              }
-              openModal(
-                "confirm",
-                `Anda yakin ingin memindahkan SEMUA data di '${activeTab.replace(
-                  "_",
-                  " "
-                )}' ke Sampah?`,
-                "Konfirmasi",
-                async () => {
-                  openModal(
-                    "loading",
-                    "Menghapus data, mohon tunggu...",
-                    "Menghapus"
-                  );
-                  try {
-                    await handleBulkSoftDeleteByKelas(activeTab);
-                    openModal(
-                      "success",
-                      "Berhasil dipindahkan ke sampah.",
-                      "Berhasil"
-                    );
-                    onActionSuccess();
-                  } catch (err) {
-                    openModal(
-                      "error",
-                      `Gagal menghapus data: ${
-                        err.message || "Terjadi kesalahan pada server."
-                      }`,
-                      "Gagal"
-                    );
-                  }
+          {(role === "superuser" || role === "admin") && (
+            <button
+              id="deleteAllBtn"
+              title={`Hapus Semua Data di ${activeTab.replace(
+                "_",
+                " "
+              )} (Soft Delete)`}
+              onClick={() => {
+                if (!activeTab) {
+                  handleWarning("dihapus");
+                  return;
                 }
-              );
-            }}
-          >
-            <img
-              src="/icons/trash-list.svg"
-              alt="Delete All"
-              className="icons"
-            />
-          </button>
+                safeOpenModal(
+                  "confirm",
+                  `Anda yakin ingin memindahkan SEMUA data di '${activeTab.replace(
+                    "_",
+                    " "
+                  )}' ke Sampah?`,
+                  "Konfirmasi",
+                  async () => {
+                    safeOpenModal(
+                      "loading",
+                      "Menghapus data, mohon tunggu...",
+                      "Menghapus"
+                    );
+                    try {
+                      await handleBulkSoftDeleteByKelas(activeTab);
+                      safeOpenModal(
+                        "success",
+                        "Berhasil dipindahkan ke sampah.",
+                        "Berhasil"
+                      );
+                      onActionSuccess();
+                    } catch (err) {
+                      safeOpenModal(
+                        "error",
+                        `Gagal menghapus data: ${
+                          err.message || "Terjadi kesalahan pada server."
+                        }`,
+                        "Gagal"
+                      );
+                    }
+                  }
+                );
+              }}
+            >
+              <img
+                src="/icons/trash-list.svg"
+                alt="Delete All"
+                className="icons"
+              />
+            </button>
+          )}
         </div>
       </div>
     </>

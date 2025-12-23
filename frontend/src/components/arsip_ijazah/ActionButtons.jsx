@@ -34,6 +34,7 @@ export default function ActionButtons({
     // === ACTION BUTTON UNTUK TRASH ===
     return (
       <td className="btn-action">
+        {/* RESTORE */}
         <button
           title="Restore"
           className="btn-restore"
@@ -72,7 +73,7 @@ export default function ActionButtons({
         >
           <img src="/icons/restore-green.svg" alt="Restore" />
         </button>
-
+        {/* DELETE */}
         <button
           title="Permanent Delete"
           className="btn-delete"
@@ -118,6 +119,76 @@ export default function ActionButtons({
   // === ACTION BUTTON UNTUK ARSIP (default) ===
   return (
     <td className="btn-action">
+      {/* VIEW */}
+      <button
+        title="View"
+        className="btn-view"
+        onClick={async () => {
+          try {
+            safeOpenModal("loading", "Membuka file...");
+            await handleDetail(item);
+            safeCloseModal();
+          } catch (err) {
+            safeCloseModal();
+            safeOpenModal(
+              "error",
+              err?.message || "Gagal membuka file.",
+              "Peringatan"
+            );
+          }
+        }}
+        data-id={item.ID}
+        data-file={item.DriveFileID}
+        data-storage={storageTypeVal}
+        data-link={item.LinkDrive || ""}
+      >
+        <img src="/icons/view-eye-black.svg" alt="View" />
+      </button>
+
+      {/* EDIT */}
+      <button
+        title="Edit"
+        className="btn-edit"
+        onClick={() => {
+          handleEdit(item);
+        }}
+        data-id={item.ID}
+      >
+        <img src="/icons/edit-blue.svg" alt="Edit" />
+      </button>
+
+      {/* DOWNLOAD */}
+      <button
+        title="Download"
+        className="btn-download"
+        onClick={async () => {
+          try {
+            safeOpenModal("loading", "Sedang menyiapkan file...");
+            await handleDownload(item);
+
+            resetFiltersAndDom();
+            await Promise.resolve(onActionSuccess?.());
+
+            safeCloseModal();
+            safeOpenModal("info", "File berhasil diunduh.", "Berhasil");
+          } catch (err) {
+            safeCloseModal();
+            safeOpenModal(
+              "error",
+              err?.message || "Gagal mendownload file.",
+              "Peringatan"
+            );
+          }
+        }}
+        data-id={item.ID}
+        data-file={item.DriveFileID}
+        data-storage={storageTypeVal}
+        data-link={item.LinkDrive || ""}
+      >
+        <img src="/icons/download-green.svg" alt="Download" />
+      </button>
+
+      {/* DELETE */}
       <button
         title="Delete"
         className="btn-delete"
@@ -158,72 +229,6 @@ export default function ActionButtons({
         data-link={item.LinkDrive || ""}
       >
         <img src="/icons/delete-red.svg" alt="Delete" />
-      </button>
-
-      <button
-        title="Edit"
-        className="btn-edit"
-        onClick={() => {
-          handleEdit(item);
-        }}
-        data-id={item.ID}
-      >
-        <img src="/icons/edit-blue.svg" alt="Edit" />
-      </button>
-
-      <button
-        title="Download"
-        className="btn-download"
-        onClick={async () => {
-          try {
-            safeOpenModal("loading", "Sedang menyiapkan file...");
-            await handleDownload(item);
-
-            resetFiltersAndDom();
-            await Promise.resolve(onActionSuccess?.());
-
-            safeCloseModal();
-            safeOpenModal("info", "File berhasil diunduh.", "Berhasil");
-          } catch (err) {
-            safeCloseModal();
-            safeOpenModal(
-              "error",
-              err?.message || "Gagal mendownload file.",
-              "Peringatan"
-            );
-          }
-        }}
-        data-id={item.ID}
-        data-file={item.DriveFileID}
-        data-storage={storageTypeVal}
-        data-link={item.LinkDrive || ""}
-      >
-        <img src="/icons/download-green.svg" alt="Download" />
-      </button>
-
-      <button
-        title="View"
-        className="btn-view"
-        onClick={async () => {
-          try {
-            safeOpenModal("loading", "Membuka file...");
-            await handleDetail(item);
-            safeCloseModal();
-          } catch (err) {
-            safeCloseModal();
-            safeOpenModal(
-              "error",
-              err?.message || "Gagal membuka file.",
-              "Peringatan"
-            );
-          }
-        }}
-        data-id={item.ID}
-        data-file={item.DriveFileID}
-        data-storage={storageTypeVal}
-        data-link={item.LinkDrive || ""}
-      >
-        <img src="/icons/view-eye-black.svg" alt="View" />
       </button>
     </td>
   );
