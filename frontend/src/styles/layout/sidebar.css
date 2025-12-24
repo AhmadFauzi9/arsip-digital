@@ -80,6 +80,9 @@
 .sidebar .header .list-item {
   padding-bottom: 1rem;
 }
+.sidebar .header .list-item a.a {
+  padding: 0;
+}
 
 .sidebar .header .list-item a {
   display: flex;
@@ -133,6 +136,9 @@
   text-align: center;
 }
 
+.sidebar.collapsed .header .list-item {
+  padding: 0 !important;
+}
 .sidebar.collapsed .header .list-item .a {
   padding: 0.5rem !important;
 }

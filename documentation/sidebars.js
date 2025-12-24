@@ -135,6 +135,12 @@ const sidebars = {
                     "Arsip-Digital/frontend/src/components/Sidebar",
                     // sidebar_position: 40
                     "Arsip-Digital/frontend/src/components/Modal",
+                    // sidebar_position: 50
+                    "Arsip-Digital/frontend/src/components/Filters",
+                    // sidebar_position: 53
+                    "Arsip-Digital/frontend/src/components/Pagination",
+                    // sidebar_position: 54
+                    "Arsip-Digital/frontend/src/components/FloatingProgressBar",
                     {
                       type: "category",
                       label: "arsip_ijazah",
@@ -143,8 +149,27 @@ const sidebars = {
                         "Arsip-Digital/frontend/src/components/arsip_ijazah/UploadIjazahForm",
                         // sidebar_position: 41
                         "Arsip-Digital/frontend/src/components/arsip_ijazah/UploadBatchForm",
+                        // sidebar_position: 49
+                        "Arsip-Digital/frontend/src/components/arsip_ijazah/ActionButtons",
+                        // sidebar_position: 51
+                        "Arsip-Digital/frontend/src/components/arsip_ijazah/ToolbarIjazahActions",
+                        // sidebar_position: 52
+                        "Arsip-Digital/frontend/src/components/arsip_ijazah/EditModal",
                       ],
                     },
+                  ],
+                },
+                // sidebar_position: 55
+                {
+                  type: "category",
+                  label: "context",
+                  items: [
+                    // sidebar_position: 56
+                    "Arsip-Digital/frontend/src/context/SidebarContext",
+                    // sidebar_position: 57
+                    "Arsip-Digital/frontend/src/context/UploadContext",
+                    // sidebar_position: 58
+                    "Arsip-Digital/frontend/src/context/UserContext",
                   ],
                 },
 
@@ -162,6 +187,14 @@ const sidebars = {
                     "Arsip-Digital/frontend/src/utils/validation",
                     // sidebar_position: 46
                     "Arsip-Digital/frontend/src/utils/ijazahActionHandler",
+                    // sidebar_position: 59
+                    "Arsip-Digital/frontend/src/utils/exportExcel",
+                    // sidebar_position: 60
+                    "Arsip-Digital/frontend/src/utils/filterAndSort",
+                    // sidebar_position: 61
+                    "Arsip-Digital/frontend/src/utils/formatter",
+                    // sidebar_position: 62
+                    "Arsip-Digital/frontend/src/utils/middleware",
                   ],
                 },
 
@@ -201,6 +234,70 @@ const sidebars = {
                               items: [
                                 // sidebar_position: 47
                                 "Arsip-Digital/frontend/src/app/api/ijazah/list/route",
+                              ],
+                            },
+                            {
+                              type: "category",
+                              label: "view",
+                              items: [
+                                // sidebar_position: 63
+                                "Arsip-Digital/frontend/src/app/api/ijazah/view/[id]/[filename]/route",
+                              ],
+                            },
+                            {
+                              type: "category",
+                              label: "download",
+                              items: [
+                                // sidebar_position: 64
+                                "Arsip-Digital/frontend/src/app/api/ijazah/download/[id]/route",
+                                {
+                                  type: "category",
+                                  label: "batch-zip",
+                                  items: [
+                                    // sidebar_position: 68
+                                    "Arsip-Digital/frontend/src/app/api/ijazah/download/batch-zip/route",
+                                  ],
+                                },
+                              ],
+                            },
+                            {
+                              type: "category",
+                              label: "delete",
+                              items: [
+                                // sidebar_position: 65
+                                "Arsip-Digital/frontend/src/app/api/ijazah/delete/[id]/route",
+                                {
+                                  type: "category",
+                                  label: "permanent",
+                                  items: [
+                                    // sidebar_position: 65
+                                    "Arsip-Digital/frontend/src/app/api/ijazah/delete/permanent/[id]/route",
+                                  ],
+                                },
+                              ],
+                            },
+                            {
+                              type: "category",
+                              label: "update",
+                              items: [
+                                // sidebar_position: 66
+                                "Arsip-Digital/frontend/src/app/api/ijazah/update/[id]/route",
+                                {
+                                  type: "category",
+                                  label: "batch",
+                                  items: [
+                                    // sidebar_position: 67
+                                    "Arsip-Digital/frontend/src/app/api/ijazah/update/batch/route",
+                                  ],
+                                },
+                              ],
+                            },
+                            {
+                              type: "category",
+                              label: "restore",
+                              items: [
+                                // sidebar_position: 69
+                                "Arsip-Digital/frontend/src/app/api/ijazah/restore/[id]/route",
                               ],
                             },
                           ],

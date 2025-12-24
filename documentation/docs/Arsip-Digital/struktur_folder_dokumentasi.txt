@@ -10,8 +10,11 @@
 │   ├── controllers
 │   │   ├── arsip_ijazahs
 │   │   │   ├── _config_.json
+│   │   │   ├── getListIjazahController.md
+│   │   │   ├── uploadBatchIjazahController.md
 │   │   │   └── uploadSatuanIjazahController.md
 │   │   ├── authController.md
+│   │   ├── statusBatchController.md
 │   │   └── usersController.md
 │   ├── env.md
 │   ├── helper
@@ -39,24 +42,31 @@
 │       │   ├── (dashboard)
 │       │   │   ├── _category_.json
 │       │   │   ├── arsip_ijazah
+│       │   │   │   └── page.md
 │       │   │   ├── home
 │       │   │   │   └── page.md
 │       │   │   └── upload_ijazah
 │       │   │       └── page.md
 │       │   └── api
 │       │       └── ijazah
-│       │           └── upload
+│       │           ├── list
+│       │           │   └── route.md
+│       │           ├── upload
+│       │           │   └── route.md
+│       │           └── upload_batch
 │       │               └── route.md
 │       ├── components
 │       │   ├── Modal.md
 │       │   ├── Sidebar.md
 │       │   └── arsip_ijazah
+│       │       ├── UploadBatchForm.md
 │       │       └── UploadIjazahForm.md
 │       └── utils
 │           ├── auth.md
 │           ├── config.md
+│           ├── ijazahActionHandler.md
 │           └── validation.md
 ├── master_protocol_documentation.md
-└── struktur_folder.txt
+└── struktur_folder_dokumentasi.txt
 
-26 directories, 34 files
+28 directories, 42 files

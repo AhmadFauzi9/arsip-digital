@@ -12,11 +12,15 @@ form textarea {
   width: 100%;
   padding: 0.2rem 0.5rem;
   margin: 0.3rem auto;
-  border: 1px solid #ccc;
   border-radius: 5px;
   font-size: 12px !important;
   line-height: 1.5rem;
   box-sizing: border-box; /* Ini krusial agar padding & border tidak membuat elemen melebihi 100% */
+
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
 }
 
 form input:focus,
