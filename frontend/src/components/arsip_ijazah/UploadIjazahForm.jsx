@@ -160,7 +160,7 @@ export default function UploadIjazahForm() {
     fd.append("keterangan", form.keterangan || "-");
     fd.append("file_ijazah", form.file);
 
-    executeUpload(fd, false);
+    executeUpload(fd);
   };
 
   return (

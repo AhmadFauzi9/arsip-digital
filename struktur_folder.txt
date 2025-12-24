@@ -87,11 +87,11 @@
 │   │   ├── berkas_siswa.go
 │   │   ├── guru.go
 │   │   ├── job_payload.go
-│   │   ├── log_gagal_upload_file_ijazah.go
-│   │   ├── log_gagal_upload_file_skl.go
 │   │   ├── log_perubahan_ijazahs.go
-│   │   ├── log_upload-batch_ijazah.go
+│   │   ├── log_upload_batch_ijazah.go
 │   │   ├── log_upload_batch_skl.go
+│   │   ├── log_upload_file_ijazah.go
+│   │   ├── log_upload_file_skl.go
 │   │   ├── master_jabatan.go
 │   │   ├── master_kelas.go
 │   │   ├── master_tahun.go
@@ -124,6 +124,9 @@
 │   ├── routes
 │   │   ├── authRoutes.go
 │   │   └── routes.go
+│   ├── tmp
+│   │   ├── batch_ijazah
+│   │   └── batch_skl
 │   ├── uploads
 │   │   ├── ijazah
 │   │   └── skl
@@ -365,7 +368,6 @@
 │       │   ├── Pagination.jsx
 │       │   ├── RegisterModal.jsx
 │       │   ├── Sidebar.jsx
-│       │   ├── Sidebar_NoStyle_MenuAktif.jsx
 │       │   ├── StorageSelector.jsx
 │       │   ├── TutorialModal.jsx
 │       │   ├── ViewDropdown.txt
@@ -393,8 +395,10 @@
 │       │   ├── logs
 │       │   │   ├── FilterLog.jsx
 │       │   │   └── ToolbarLogActions.jsx
-│       │   └── trash_ijazah
-│       │       └── ToolbarTrashActions.jsx
+│       │   ├── trash_ijazah
+│       │   │   └── ToolbarTrashActions.jsx
+│       │   └── ui
+│       │       └── Icon.jsx
 │       ├── context
 │       │   ├── SidebarContext.jsx
 │       │   ├── UploadContext.jsx
@@ -443,4 +447,4 @@
 ├── setup_venv.sh
 └── struktur_folder.txt
 
-158 directories, 286 files
+162 directories, 286 files

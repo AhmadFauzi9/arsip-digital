@@ -1,17 +1,21 @@
 // src/app/(dashboard)/layout.jsx
-"use client";
 
 import Sidebar from "@/components/Sidebar";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { UploadProvider } from "@/context/UploadContext";
 import { UserProvider } from "@/context/UserContext";
+import { cookies } from "next/headers";
 
 import "@/styles/layout/wrapper.css";
 
-export default function DashboardLayout({ children }) {
+export default async function DashboardLayout({ children }) {
+  const cookieStore = await cookies();
+  const v = cookieStore.get("sidebarCollapsed")?.value;
+  const initialCollapsed = v === "1" || v === "true";
+
   return (
     <UserProvider>
-      <SidebarProvider>
+      <SidebarProvider initialCollapsed={initialCollapsed}>
         <UploadProvider>
           <div className="wrapper">
             <Sidebar />

@@ -1,8 +1,8 @@
 ---
 sidebar_position: 13
-title: "Controller Upload Ijazah Satuan"
+title: Controller Upload Ijazah Satuan
 sidebar_label: uploadSatuanIjazahController.go
-slug: "Arsip-Digital/backend/controllers/arsip_ijazahs/uploadSatuanIjazahController
+slug: Arsip-Digital/backend/controllers/arsip_ijazahs/uploadSatuanIjazahController
 ---
 
 # 📤 Controller Upload Ijazah Satuan: Otomasi Digitalisasi Arsip

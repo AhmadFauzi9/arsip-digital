@@ -1,0 +1,62 @@
+.
+├── _category_.json
+├── backend
+│   ├── common
+│   ├── config
+│   │   ├── _config_.json
+│   │   ├── db.md
+│   │   ├── env.md
+│   │   └── redis.md
+│   ├── controllers
+│   │   ├── arsip_ijazahs
+│   │   │   ├── _config_.json
+│   │   │   └── uploadSatuanIjazahController.md
+│   │   ├── authController.md
+│   │   └── usersController.md
+│   ├── env.md
+│   ├── helper
+│   │   └── dropbox-oauth.md
+│   ├── main.md
+│   ├── middleware
+│   │   ├── authMiddleware.md
+│   │   ├── cors.md
+│   │   └── roleMiddleware.md
+│   ├── models
+│   │   ├── guru.md
+│   │   ├── master_jabatan.md
+│   │   ├── siswa.md
+│   │   └── users.md
+│   ├── ocr_engine
+│   ├── routes
+│   │   ├── _category_.json
+│   │   ├── authRoutes.md
+│   │   └── routes.md
+│   └── worker
+├── frontend
+│   └── src
+│       ├── app
+│       │   ├── (auth)
+│       │   ├── (dashboard)
+│       │   │   ├── _category_.json
+│       │   │   ├── arsip_ijazah
+│       │   │   ├── home
+│       │   │   │   └── page.md
+│       │   │   └── upload_ijazah
+│       │   │       └── page.md
+│       │   └── api
+│       │       └── ijazah
+│       │           └── upload
+│       │               └── route.md
+│       ├── components
+│       │   ├── Modal.md
+│       │   ├── Sidebar.md
+│       │   └── arsip_ijazah
+│       │       └── UploadIjazahForm.md
+│       └── utils
+│           ├── auth.md
+│           ├── config.md
+│           └── validation.md
+├── master_protocol_documentation.md
+└── struktur_folder.txt
+
+26 directories, 34 files

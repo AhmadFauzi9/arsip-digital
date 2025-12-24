@@ -10,8 +10,8 @@ import {
   UploadBerkasSiswaForm,
   UploadBatchBerkasSiswaForm,
 } from "@/components/berkas_siswa/uploadBerkasSiswaFormModal";
-// Import Action Buttons yang sudah di-refactor
 import ActionButtonsBerkasSiswa from "@/components/berkas_siswa/ActionButtonsBerkasSiswa";
+import Icon from "@/components/ui/Icon";
 
 // --- MAIN COMPONENT ---
 export default function BerkasSiswaClientPage({
@@ -319,14 +319,14 @@ export default function BerkasSiswaClientPage({
     <div className="arsip-ijazah-body">
       <div className="container">
         <div className="card-header">
-          <img
+          <Icon
             src="/icons/archive-black.svg"
             alt="Berkas Icon"
-            className="icons"
+            className="icon-title"
           />
           <div className="title">
             <h1 className="title-berkas-siswa">
-              Berkas Siswa {tingkat ? tingkat.replace("_", " ") : ""}
+              Berkas {tingkat ? tingkat.replace("_", " ") : ""}
             </h1>
           </div>
 
