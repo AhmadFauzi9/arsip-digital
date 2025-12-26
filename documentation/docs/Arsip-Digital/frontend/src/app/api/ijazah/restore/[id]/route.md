@@ -1,7 +1,7 @@
 ---
 sidebar_position: 69
 title: Proxy Restore Ijazah dari Trash
-sidebar_label: route.js
+sidebar_label: "[id]/route.js"
 slug: Arsip-Digital/frontend/src/app/api/ijazah/restore/[id]/route
 ---
 

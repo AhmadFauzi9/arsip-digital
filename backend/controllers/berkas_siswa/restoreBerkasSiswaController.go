@@ -46,7 +46,7 @@ func restoreOneFile(storageType string, berkas *models.BerkasSiswa, tipeFile str
 	}
 
 	// 1. Tentukan folder utama sesuai Kelas dan Tahun Ajaran
-	mainFolder := config.GetEnv("DROPBOX_MAIN_FOLDER_BERKAS", "/Arsip Berkas Siswa")
+	mainFolder := config.GetEnv("DROPBOX_MAIN_FOLDER_BERKAS", "/Berkas Siswa")
 	kelasFolder := fmt.Sprintf("Berkas Siswa %s %s", berkas.Kelas, berkas.TahunAjaran)
 	fullMainFolder := path.Join(mainFolder, kelasFolder)
 

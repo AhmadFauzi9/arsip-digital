@@ -56,8 +56,8 @@ DROPBOX_TRASH_SKL_FOLDER=/Trash Arsip SKL
 ############################################################
 # KONFIGURASI FOLDER DROPBOX UNTUK BERKAS SISWA (BARU)
 ############################################################
-DROPBOX_MAIN_FOLDER_BERKAS=/Arsip Berkas Siswa
-DROPBOX_TRASH_FOLDER_BERKAS=/Trash Arsip Berkas Siswa
+DROPBOX_MAIN_FOLDER_BERKAS=/Berkas Siswa
+DROPBOX_TRASH_FOLDER_BERKAS=/Trash Berkas Siswa
 
 ############################################################
 # KONFIGURASI GOOGLE DRIVE

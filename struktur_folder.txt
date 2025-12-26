@@ -85,6 +85,7 @@
 │   ├── models
 │   │   ├── arsip_ijazahs.go
 │   │   ├── berkas_siswa.go
+│   │   ├── berkas_siswa_arsip.go
 │   │   ├── guru.go
 │   │   ├── job_payload.go
 │   │   ├── log_perubahan_ijazahs.go
@@ -124,6 +125,8 @@
 │   ├── routes
 │   │   ├── authRoutes.go
 │   │   └── routes.go
+│   ├── services
+│   │   └── berkas_siswa_rollover.go
 │   ├── tmp
 │   │   ├── batch_ijazah
 │   │   └── batch_skl
@@ -167,7 +170,6 @@
 │       │   │   │   │   └── page.jsx
 │       │   │   │   ├── arsip
 │       │   │   │   │   └── [tahun]
-│       │   │   │   │       └── page.jsx
 │       │   │   │   └── page.jsx
 │       │   │   ├── home
 │       │   │   │   └── page.jsx
@@ -387,7 +389,7 @@
 │       │   │   └── UploadSKLForm_Force_Update.jsx
 │       │   ├── berkas_siswa
 │       │   │   ├── ActionButtonsBerkasSiswa.jsx
-│       │   │   ├── BerkasSiswaContainer.jsx
+│       │   │   ├── BerkasSiswaContainer.txt
 │       │   │   ├── ToolbarBerkasSiswaAction.jsx
 │       │   │   ├── UploadBatchBerkasSiswa.txt
 │       │   │   ├── UploadDataBerkasSiswaForm.txt
@@ -447,4 +449,4 @@
 ├── setup_venv.sh
 └── struktur_folder.txt
 
-162 directories, 286 files
+163 directories, 287 files

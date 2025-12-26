@@ -115,6 +115,7 @@ func main() {
 		&models.LogUploadBatchSKL{},
 		&models.BerkasSiswa{},
 		&models.WaliKelas{},
+		&models.BerkasSiswaArsip{},
 	}
 
 	if err := config.DB.AutoMigrate(allModels...); err != nil {

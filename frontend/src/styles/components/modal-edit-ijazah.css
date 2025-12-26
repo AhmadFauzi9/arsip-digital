@@ -134,31 +134,6 @@
   font-size: 0.8rem;
 }
 
-.edit-form input,
-.edit-form select,
-.edit-form textarea,
-.edit-table input,
-.edit-table select,
-.edit-table textarea {
-  padding: 4px 10px;
-  border: 1px solid #ccc;
-  background-color: #f1f1f1;
-  border-radius: 6px;
-  font-size: 1rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.edit-form input:focus,
-.edit-form select:focus,
-.edit-form textarea:focus,
-.edit-table input:focus,
-.edit-table select:focus,
-.edit-table textarea:focus {
-  outline: none;
-  /* border-color: #007bff; */
-  /* box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2); */
-}
-
 /* === LABEL DAN FORM INPUT SEJAJAR / HORIZONTAL === */
 .edit-form {
   margin-right: 5px;

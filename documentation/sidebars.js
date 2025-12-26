@@ -94,6 +94,22 @@ const sidebars = {
                     "Arsip-Digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController",
                     // sidebar_position: 48
                     "Arsip-Digital/backend/controllers/arsip_ijazahs/getListIjazahController",
+                    // sidebar_position: 72
+                    "Arsip-Digital/backend/controllers/arsip_ijazahs/downloadIjazahController",
+                    // sidebar_position: 73
+                    "Arsip-Digital/backend/controllers/arsip_ijazahs/deleteIjazahController",
+                    // sidebar_position: 74
+                    "Arsip-Digital/backend/controllers/arsip_ijazahs/getListIjazahController",
+                    // sidebar_position: 75
+                    "Arsip-Digital/backend/controllers/arsip_ijazahs/trashIjazahController",
+                    // sidebar_position: 76
+                    "Arsip-Digital/backend/controllers/arsip_ijazahs/restoreIjazahController",
+                    // sidebar_position: 77
+                    "Arsip-Digital/backend/controllers/arsip_ijazahs/restoreBatchIjazahController",
+                    // sidebar_position: 78
+                    "Arsip-Digital/backend/controllers/arsip_ijazahs/updateIjazahController",
+                    // sidebar_position: 79
+                    "Arsip-Digital/backend/controllers/arsip_ijazahs/updateBatchIjazahController",
                   ],
                 },
                 // sidebar_position: 23
@@ -102,6 +118,8 @@ const sidebars = {
                 "Arsip-Digital/backend/controllers/usersController",
                 // sidebar_position: 44
                 "Arsip-Digital/backend/controllers/statusBatchController",
+                // sidebar_position: 71
+                "Arsip-Digital/backend/controllers/viewFileController",
               ],
             },
 
@@ -270,7 +288,7 @@ const sidebars = {
                                   type: "category",
                                   label: "permanent",
                                   items: [
-                                    // sidebar_position: 65
+                                    // sidebar_position: 70
                                     "Arsip-Digital/frontend/src/app/api/ijazah/delete/permanent/[id]/route",
                                   ],
                                 },

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 66
 title: Proxy Update Single Ijazah (JSON atau Multipart)
-sidebar_label: route.js
+sidebar_label: "[id]/route.js"
 slug: Arsip-Digital/frontend/src/app/api/ijazah/update/[id]/route
 ---
 

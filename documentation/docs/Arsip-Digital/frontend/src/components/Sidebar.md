@@ -1,180 +1,225 @@
 ---
 sidebar_position: 17
-title: "Komponen Navigasi Sidebar: Pusat Kendali Aplikasi"
+title: Sidebar Navigation (UI + Role Gate + Popout)
 sidebar_label: Sidebar.jsx
+slug: Arsip-Digital/frontend/src/components/Sidebar
 ---
 
-# 🧭 Komponen Navigasi Sidebar: Pusat Kendali Aplikasi
+## 🎯 Peran File Ini
 
 <Highlight>**File Path:** `frontend/src/components/Sidebar.jsx`</Highlight>
 
-Jika halaman `home/page.jsx` adalah "layar monitor" yang menampilkan informasi, maka komponen `Sidebar.jsx` ini adalah **remote control** dari seluruh aplikasi. Ini adalah panel navigasi utama yang memungkinkan pengguna untuk berpindah dari satu fitur ke fitur lain dengan mudah.
+`Sidebar.jsx` adalah **komponen navigasi utama** aplikasi Arsip Digital (Next.js App Router) yang menangani:
 
-Komponen ini tidak hanya sekadar daftar tautan, tetapi juga memiliki logika yang cukup kompleks untuk meningkatkan pengalaman pengguna (UX), seperti kemampuan untuk dikecilkan (_collapsed_), menampilkan menu dropdown, memberikan indikator visual halaman mana yang sedang aktif, dan menampilkan informasi profil pengguna secara dinamis.
+- Layout sidebar **expanded / collapsed** (terintegrasi dengan `SidebarContext`)
+- Dropdown menu (normal saat expanded, **popout** saat collapsed)
+- Tooltip global saat sidebar collapsed
+- Akses menu berbasis **role** (mis. menu Ijazah hanya admin/superuser)
+- UX tambahan: animasi transisi, close-on-outside-click, dan modal logout
 
-## ✨ Fitur Utama
-
-- **Navigasi Dinamis:** Secara otomatis menandai menu yang sedang aktif berdasarkan URL halaman yang sedang dibuka, memberikan umpan balik visual yang jelas kepada pengguna.
-- **Menu Dropdown Terstruktur:** Mengelompokkan beberapa fitur terkait ke dalam menu dropdown (misalnya, menu "Ijazah" berisi "Upload", "Arsip", "Sampah", dll.), membuat navigasi tetap rapi dan terorganisir.
-- **Mode Collapse dengan Tooltip:** Sidebar dapat dikecilkan untuk memberikan lebih banyak ruang pada area konten. Saat dalam mode collapse, _tooltip_ akan muncul saat pengguna mengarahkan kursor ke ikon menu.
-- **Integrasi Profil & Autentikasi Real-time:** Menampilkan avatar dan nama pengguna secara dinamis yang diambil dari `UserContext`. Sembunyikan atau tampilkan menu secara spesifik berdasarkan peran (`role`) pengguna yang sedang login.
-- **Penanganan Aksi Kritis:** Menyediakan dialog konfirmasi untuk aksi penting seperti logout dan menambahkan akun pengguna baru, mencegah kesalahan operasional.
-- **Animasi yang Halus:** Menggunakan transisi CSS dan logika JavaScript untuk menciptakan animasi pembukaan/penutupan sidebar dan dropdown yang terasa halus dan profesional.
+File ini adalah _client component_ (`"use client"`), jadi seluruh interaksi/animasi terjadi di sisi browser.
 
 ---
 
-## 🔄 Alur Interaksi: Membuka Menu Dropdown
+## 🔗 Ketergantungan & Integrasi
 
-Salah satu logika terpenting di dalam sidebar adalah bagaimana ia menangani interaksi dropdown, terutama saat dalam mode _collapse_. Diagram berikut menjelaskan langkah-langkah yang terjadi saat pengguna mengklik menu "Ijazah".
+### Hooks / Next.js
 
-```mermaid
-flowchart TD
-    A[Pengguna Klik Menu Dropdown<br/>misalnya 'Ijazah'] --> B{Apakah Sidebar Dalam Mode Collapsed?};
-    B -- Ya --> C[Semua Dropdown Lain Ditutup];
-    C --> D[Hitung Posisi Menu 'Ijazah'];
-    D --> E[Tampilkan Submenu Sebagai Popout<br/>di Samping Sidebar];
-    E --> F[Set `openMenu` menjadi 'ijazah'];
-    F --> G[Selesai];
+- `useRouter()` untuk redirect (logout)
+- `usePathname()` untuk menandai menu yang aktif
 
-    B -- Tidak --> H[Tutup Dropdown Lain yang Terbuka];
-    H --> I[Tampilkan Submenu 'Ijazah' di Bawahnya];
-    I --> J[Set `openMenu` menjadi 'ijazah'];
-    J --> G;
+### Context
+
+- `useSidebar()` dari `SidebarContext`
+  - `isCollapsed`, `toggleSidebar`, `hydrated`, `resetSidebarPreference`
+- `useUser()` dari `UserContext`
+  - `user`, `role`, `loading`
+
+### Komponen UI
+
+- `RegisterModal` (Tambah Akun)
+- `Modal` (konfirmasi logout)
+- `Icon` (ikon SVG)
+- `next/link`, `next/image`
+
+### CSS
+
+- `@/styles/layout/sidebar.css`
+
+---
+
+## 🧠 State & Ref yang Dipakai
+
+### Refs
+
+- `sidebarRef` → root sidebar DOM (untuk query submenu, bounding rect)
+- `toggleBtnRef` → tombol toggle (untuk class animasi & posisi)
+
+### State utama
+
+- `openMenu` → menu parent yang sedang terbuka (`"berkas"`, `"raport"`, `"ijazah"`, `"skl"`, `"settings"`, dll)
+- `isRegisterOpen` → membuka/menutup `RegisterModal`
+- `modal` → state `Modal` (confirm logout)
+- `isMobile` → hasil deteksi `window.innerWidth <= 768`
+- `initialized` → delay 120ms agar animasi tidak “kejar-kejaran” saat mount
+- `transitionsReady` → true setelah `hydrated` dan `requestAnimationFrame`
+
+### Derived
+
+- `isReady = initialized && hydrated && transitionsReady`
+  - saat `false`, sidebar diberi class `no-transition` untuk mencegah flicker/mismatch SSR.
+
+---
+
+## ✅ Penandaan Menu Aktif
+
+Helper yang dipakai:
+
+- `isActive(path)` → `pathname === path`
+- `isParentActive(keyword)` → `pathname.includes(keyword)`
+
+Dipakai untuk:
+
+- highlight item dashboard/child menu
+- highlight parent menu ketika halaman anak sedang aktif
+
+---
+
+## 🧩 Dropdown Menu: Expanded vs Collapsed (Popout)
+
+### Saat Expanded
+
+- submenu tampil normal di bawah parent (class `.submenu.show`)
+
+### Saat Collapsed
+
+- submenu menjadi **popout** (class `.fixed-popout`)
+- posisi popout ditentukan oleh CSS variables:
+  - `--popout-top` berdasarkan `anchor.getBoundingClientRect().top`
+  - `--popout-left` berdasarkan `sidebarRect.right + 8`
+
+Fungsi kunci:
+
+- `toggleDropdown(menu, e)`
+- `resetSubmenuStyle(parentEl)`
+- `cleanupAfterPopoutClose(submenu, delay)`
+
+---
+
+## 🏷️ Tooltip Global (Mode Collapsed)
+
+Saat `hydrated && isCollapsed`:
+
+1. Komponen membuat elemen tooltip global `.global-tooltip` dan append ke `document.body`
+2. Menambahkan listener `mouseenter/mouseleave` untuk semua elemen `#sidebar [data-tooltip]`
+3. Tooltip tidak muncul jika parent dropdown sedang `.open`
+
+Tooltip diposisikan via CSS variables:
+
+- `--tooltip-left`
+- `--tooltip-top`
+
+---
+
+## 📱 Mobile Behavior
+
+- `isMobile` diupdate melalui event `resize`
+- Saat mobile, tombol toggle **tidak dipaksa** class `js-left-expanded/js-left-collapsed` agar tidak bentrok dengan positioning mobile CSS.
+
+---
+
+## 🚪 Logout Flow
+
+Klik logout memunculkan confirm modal.
+
+Jika user konfirmasi:
+
+- `localStorage.clear()`
+- `resetSidebarPreference()` (hapus cookie preferensi sidebar, optional)
+- redirect ke `/login`
+
+---
+
+## 🧱 Struktur Render
+
+1. Header:
+
+   - Link "Arsip Digital"
+   - Profile section:
+     - Avatar dari `ui-avatars.com` (dinamis, `unoptimized`)
+     - Greeting: `Hi, USERNAME`
+
+2. Menu utama:
+
+   - Dashboard
+   - Surat Menyurat (placeholder `href="#"`)
+   - Dropdown: Berkas Siswa
+   - Dropdown: Raport
+   - Dropdown: Ijazah (**hanya admin/superuser**)
+   - Dropdown: SKL
+   - Dropdown: Buku Induk Siswa
+
+3. Menu bawah:
+
+   - Dropdown Settings (ada submenu backup & restore)
+   - Tambah Akun (**hanya admin/superuser**)
+   - Logout
+   - Button toggle collapse/expand
+
+4. Modal:
+   - `Modal` (confirm logout)
+   - `RegisterModal` (tambah akun)
+
+---
+
+## ⚠️ Catatan Teknis & Potensi Bug
+
+1. **Class active untuk Buku Induk & Settings** terlihat salah tulis:
+
+Saat ini pola yang terlihat:
+
+- `isParentActive("induk_siswa" ? "active" : "")`
+- `isParentActive("settings" ? "active" : "")`
+
+Karena string `"induk_siswa"`/`"settings"` selalu truthy, ekspresi tersebut akan menjadi `isParentActive("active")`,
+sehingga menu parent bisa **tidak pernah active** sesuai pathname.
+
+Rekomendasi:
+
+```jsx
+className={`dropdown-toggle ${isParentActive("induk_siswa") ? "active" : ""}`}
 ```
 
+dan
+
+```jsx
+className={`dropdown-toggle ${isParentActive("settings") ? "active" : ""}`}
+```
+
+2. **handleToggleSidebar()** pada cabang `isCollapsed` terlihat memanggil `toggleSidebar()` lebih dari sekali (via beberapa `setTimeout`),
+   berpotensi membuat state akhir tidak konsisten. Jika memang ada kebutuhan timing khusus, sebaiknya dirapikan agar toggle hanya terjadi **sekali** per klik.
+
+3. Beberapa menu masih `href="#"` (placeholder). Jika sudah siap, sebaiknya diganti ke route valid agar:
+
+- active state bekerja konsisten
+- aksesibilitas (keyboard navigation) lebih baik
+
 ---
 
-## 🔍 Bedah Kode & Analisis Fungsi
-
-Mari kita bedah kode ini untuk memahami cara kerjanya secara mendalam.
-
-### 1. Direktif, Import, dan Inisialisasi State
+## ✅ Full Code (Sumber Utuh)
 
 ```jsx
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import Link from "next/link";
-import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { useSidebar } from "@/context/SidebarContext";
-import { useUser } from "@/context/UserContext"; // Import baru
-import Modal from "@/components/Modal";
-import RegisterModal from "@/components/RegisterModal";
-// ...
-```
-
-- **`useUser` Context:** Pembaruan penting ada pada penggunaan `useUser`. Sebelumnya, data pengguna (seperti `role`) diambil langsung dari `localStorage`. Sekarang, dengan `useUser`, komponen menjadi lebih reaktif. Jika data pengguna berubah di tempat lain (misalnya setelah update profil), sidebar akan otomatis diperbarui tanpa perlu me-reload halaman.
-- **Inisialisasi State:**
-  - `const { user, role, loading } = useUser();`: Mengambil data `user`, `role`, dan status `loading` dari context global. Ini menggantikan `localStorage.getItem("role")`.
-  - `const [isReady, setIsReady] = useState(false);`: State baru untuk memastikan semua animasi dan transisi hanya berjalan setelah komponen benar-benar siap, mencegah "glitch" saat halaman dimuat.
-
----
-
-### 2. Logika Navigasi Aktif
-
-```jsx
-const pathname = usePathname();
-const isActive = (path) => pathname === path;
-const isParentActive = (keyword) => pathname.includes(keyword);
-```
-
-Logika ini tetap sama dan menjadi fondasi untuk memberikan umpan balik visual yang tepat kepada pengguna.
-
-- `isActive(path)`: Mengembalikan `true` jika URL saat ini sama persis dengan `path`.
-- `isParentActive(keyword)`: Mengembalikan `true` jika URL saat ini mengandung `keyword`. Ini membuat menu induk (parent) tetap terlihat aktif saat salah satu sub-menunya dibuka.
-
----
-
-### 3. Handler `toggleDropdown`
-
-Fungsi ini adalah otak dari logika dropdown.
-
-```jsx
-const toggleDropdown = useCallback(
-  (menu, e) => {
-    e?.preventDefault();
-    // ... logika penutupan menu sebelumnya
-    const isCurrentlyOpen = openMenu === menu;
-    // ... logika pembukaan menu baru (normal atau popout)
-    setOpenMenu(newOpenMenu);
-  },
-  [openMenu, isCollapsed, resetSubmenuStyle, cleanupAfterPopoutClose]
-);
-```
-
-**Logika:**
-
-1.  Mencegah aksi default link (`e.preventDefault()`).
-2.  Menutup menu dropdown lain yang mungkin sedang terbuka.
-3.  Memeriksa apakah menu yang diklik sudah terbuka. Jika ya, maka tutup. Jika tidak, buka.
-4.  Jika sidebar dalam mode _collapse_, ia akan menghitung posisi dan menampilkan submenu sebagai _popout_ di luar sidebar.
-5.  Memperbarui state `openMenu` dengan menu yang baru saja dibuka (atau `null` jika ditutup).
-
-**Penambahan:** Terdapat `useEffect` baru yang menangani penutupan popout menu saat pengguna mengklik di luar area sidebar, meningkatkan UX.
-
----
-
-### 4. Rendering JSX Kondisional & Profil Pengguna
-
-#### A. Menampilkan Profil Pengguna
-
-Komponen kini menampilkan bagian profil di header sidebar.
-
-```jsx
-<div className="profile-section">
-  <Image
-    src={`https://ui-avatars.com/api/?name=${
-      user?.username || "User"
-    }&background=0D8ABC&color=fff&size=128`}
-    alt="Profile"
-    // ...
-  />
-  <div className="profile-name">
-    Hi, {(user?.username || user?.name || "Guest").toUpperCase()}
-  </div>
-</div>
-```
-
-**Logika:**
-
-- Avatar dihasilkan secara dinamis dari `user?.username` menggunakan layanan pihak ketiga (UI Avatars).
-- Nama pengguna yang ditampilkan diambil dari objek `user` yang berasal dari `useUser` context, dengan fallback ke "Guest" jika data belum tersedia.
-
-#### B. Menyembunyikan Menu Berdasarkan Role
-
-Logika otorisasi menjadi lebih bersih dan reaktif.
-
-```jsx
-{
-  (role === "superuser" || role === "admin") && (
-    <div /* ... Menu Ijazah ... */>{/* ... sub-menu Ijazah ... */}</div>
-  );
-}
-```
-
-**Logika:**
-
-- Menu "Ijazah" dan sub-menu di dalamnya (seperti "Log Upload SKL") hanya akan dirender jika `role` pengguna adalah `"superuser"` atau `"admin"`.
-- Karena `role` diambil dari `useUser` context, perubahan peran pengguna akan langsung tercermin di tampilan sidebar tanpa perlu refresh.
-
----
-
-## 📄 Kode Lengkap (Full Code)
-
-Berikut adalah kode sumber lengkap dari file `frontend/src/components/Sidebar.jsx`.
-
-```jsx
-"use client";
-
-import { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { useSidebar } from "@/context/SidebarContext";
-import Link from "next/link";
-import Image from "next/image";
-import Modal from "@/components/Modal";
 import RegisterModal from "@/components/RegisterModal";
 import { useUser } from "@/context/UserContext";
+import Modal from "@/components/Modal";
+import Link from "next/link";
+import Image from "next/image";
+import Icon from "@/components/ui/Icon";
 
 import "@/styles/layout/sidebar.css";
 
@@ -184,12 +229,14 @@ export default function Sidebar() {
   const sidebarRef = useRef(null);
   const toggleBtnRef = useRef(null);
 
-  const { isCollapsed, toggleSidebar, hydrated } = useSidebar();
+  const { isCollapsed, toggleSidebar, hydrated, resetSidebarPreference } =
+    useSidebar();
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
 
   const [openMenu, setOpenMenu] = useState(null);
+  const [transitionsReady, setTransitionsReady] = useState(false);
 
-  // State untuk data user dari context
+  // State untuk data user
   const { user, role, loading } = useUser();
 
   const [isMobile, setIsMobile] = useState(false);
@@ -225,6 +272,14 @@ export default function Sidebar() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!hydrated) return;
+    const raf = requestAnimationFrame(() => {
+      setTransitionsReady(true);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [hydrated]);
+
   // Effect Popout Menu - Tetap sama
   useEffect(() => {
     if (isCollapsed) {
@@ -239,7 +294,6 @@ export default function Sidebar() {
           setTimeout(() => {
             if (submenu) {
               submenu.classList.remove("fixed-popout", "fade-out");
-              submenu.style.cssText = "";
             }
           }, 250);
         }
@@ -254,7 +308,7 @@ export default function Sidebar() {
     const existingTooltip = document.querySelector(".global-tooltip");
     if (existingTooltip) existingTooltip.remove();
     const tooltipEl = document.createElement("div");
-    tooltipEl.className = "global-tooltip";
+    tooltipEl.className = "global-tooltip no-x";
     document.body.appendChild(tooltipEl);
 
     const handleMouseEnter = (e) => {
@@ -266,11 +320,11 @@ export default function Sidebar() {
       if (isOpen) return;
       const rect = el.getBoundingClientRect();
       tooltipEl.textContent = text;
-      tooltipEl.style.position = "fixed";
-      tooltipEl.style.zIndex = "4000";
-      tooltipEl.style.left = `${rect.right + 12}px`;
-      tooltipEl.style.top = `${rect.top + rect.height / 2}px`;
-      tooltipEl.style.transform = "translateY(-50%)";
+      tooltipEl.style.setProperty("--tooltip-left", `${rect.right + 12}px`);
+      tooltipEl.style.setProperty(
+        "--tooltip-top",
+        `${rect.top + rect.height / 2}px`
+      );
       setTimeout(() => {
         tooltipEl.classList.add("show");
       }, 50);
@@ -300,7 +354,6 @@ export default function Sidebar() {
     const submenu = parentEl.querySelector(".submenu");
     if (!submenu) return;
     submenu.classList.remove("fixed-popout", "show");
-    submenu.style.cssText = "";
     submenu.ontransitionend = null;
   }, []);
 
@@ -308,7 +361,6 @@ export default function Sidebar() {
     if (!submenu) return;
     const tidy = () => {
       submenu.classList.remove("fixed-popout");
-      submenu.style.cssText = "";
       submenu.ontransitionend = null;
     };
     submenu.ontransitionend = () => tidy();
@@ -351,11 +403,11 @@ export default function Sidebar() {
         if (submenu) {
           const rect = anchor.getBoundingClientRect();
           const sidebarRect = sidebarRef.current.getBoundingClientRect();
-          submenu.style.position = "fixed";
-          submenu.style.top = `${rect.top}px`;
-          submenu.style.left = `${sidebarRect.right + 8}px`;
-          submenu.style.width = "max-content";
-          submenu.style.zIndex = "3000";
+          submenu.style.setProperty("--popout-top", `${rect.top}px`);
+          submenu.style.setProperty(
+            "--popout-left",
+            `${sidebarRect.right + 8}px`
+          );
           submenu.classList.add("fixed-popout");
           requestAnimationFrame(() => {
             submenu.classList.add("show");
@@ -375,8 +427,13 @@ export default function Sidebar() {
       title: "Konfirmasi Logout",
       message: "Apakah Anda yakin ingin keluar dari aplikasi?",
       onConfirm: () => {
-        // Hapus local storage & cookie (cookie dihapus oleh server/utils auth biasanya)
+        // Hapus local storage & preference sidebar
         localStorage.clear();
+        // reset cookie sidebar (opsional, supaya balik default setelah logout)
+        try {
+          resetSidebarPreference?.();
+        } catch (e) {}
+
         router.push("/login");
         setModal((prev) => ({ ...prev, isOpen: false }));
       },
@@ -409,30 +466,30 @@ export default function Sidebar() {
       popouts.forEach((submenu) => {
         submenu.classList.remove("show");
         submenu.classList.add("fade-out");
-        submenu.style.pointerEvents = "none";
       });
       if (openMenu) setOpenMenu(null);
       setTimeout(() => {
         popouts.forEach((submenu) => {
           submenu.classList.remove("fixed-popout", "fade-out");
-          submenu.style.cssText = "";
         });
         if (toggleBtnEl) {
-          toggleBtnEl.style.transition =
-            "left 0.38s cubic-bezier(0.3, 0.9, 0.3, 1)";
-          toggleBtnEl.style.left = "250px";
+          toggleBtnEl.classList.add("js-transition-expand", "js-left-expanded");
+          toggleBtnEl.classList.remove(
+            "js-transition-collapse",
+            "js-left-collapsed"
+          );
         }
         if (isCollapsed) {
-          setTimeout(() => toggleSidebar(), 70);
+          setTimeout(() => toggleSidebar(), 65);
         } else {
           toggleSidebar();
         }
         setTimeout(() => {
           toggleSidebar();
           if (toggleBtnEl) {
-            toggleBtnEl.style.transform = "scale(1.05)";
+            toggleBtnEl.classList.add("js-scale-up");
             setTimeout(() => {
-              toggleBtnEl.style.transform = "scale(1)";
+              toggleBtnEl.classList.remove("js-scale-up");
             }, 300);
           }
         }, 60);
@@ -451,7 +508,11 @@ export default function Sidebar() {
               "animating-expand",
               "animating-collapse"
             );
-          if (toggleBtnEl) toggleBtnEl.style.transition = "";
+          if (toggleBtnEl)
+            toggleBtnEl.classList.remove(
+              "js-transition-expand",
+              "js-transition-collapse"
+            );
         }, TRANSITION_MS + 100);
       }, SUBMENU_FADE_DELAY);
       return;
@@ -468,14 +529,18 @@ export default function Sidebar() {
       setOpenMenu(null);
     }
     if (toggleBtnEl) {
-      toggleBtnEl.style.transition = "left 0.38s ease-in-out";
-      toggleBtnEl.style.left = "80px";
+      toggleBtnEl.classList.add(
+        "animating",
+        "js-transition-collapse",
+        "js-left-collapsed"
+      );
+      toggleBtnEl.classList.remove("js-transition-expand", "js-left-expanded");
     }
     toggleSidebar();
     if (toggleBtnEl) {
-      toggleBtnEl.style.transform = "scale(1.05)";
+      toggleBtnEl.classList.add("js-scale-up");
       setTimeout(() => {
-        toggleBtnEl.style.transform = "scale(1)";
+        toggleBtnEl.classList.remove("js-scale-up");
       }, 300);
     }
     setTimeout(() => {
@@ -493,9 +558,33 @@ export default function Sidebar() {
           "animating-expand",
           "animating-collapse"
         );
-      if (toggleBtnEl) toggleBtnEl.style.transition = "";
+      if (toggleBtnEl)
+        toggleBtnEl.classList.remove(
+          "js-transition-expand",
+          "js-transition-collapse"
+        );
     }, TRANSITION_MS + 100);
   };
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const toggleBtnEl = toggleBtnRef.current;
+    if (!toggleBtnEl) return;
+
+    // jangan ganggu layout mobile (CSS mobile pakai left: 1rem)
+    if (isMobile) {
+      toggleBtnEl.classList.remove("js-left-expanded", "js-left-collapsed");
+      return;
+    }
+
+    if (isCollapsed) {
+      toggleBtnEl.classList.add("js-left-collapsed");
+      toggleBtnEl.classList.remove("js-left-expanded");
+    } else {
+      toggleBtnEl.classList.add("js-left-expanded");
+      toggleBtnEl.classList.remove("js-left-collapsed");
+    }
+  }, [hydrated, isCollapsed, isMobile]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -512,7 +601,7 @@ export default function Sidebar() {
     return () => document.removeEventListener("click", handleClickOutside);
   }, [openMenu, isCollapsed]);
 
-  const isReady = initialized && hydrated;
+  const isReady = initialized && hydrated && transitionsReady;
 
   return (
     <div
@@ -525,12 +614,11 @@ export default function Sidebar() {
     >
       <div className="header">
         <div className="list-item">
-          <Link href="/home" aria-label="Arsip Digital">
-            <Image
+          <Link className="a" href="/home" aria-label="Arsip Digital">
+            <Icon
               src="/icons/app-folder-white.svg"
-              alt="Arsip Digital"
-              width={34}
-              height={34}
+              className="app-icon"
+              aria-hidden="true"
             />
             <span className="description-header">Arsip Digital</span>
           </Link>
@@ -565,12 +653,10 @@ export default function Sidebar() {
             data-tooltip="Dashboard"
             className={isActive("/home") ? "active" : ""}
           >
-            <Image
+            <Icon
               src="/icons/dashboard-white.svg"
-              alt="Dashboard"
-              width={24}
-              height={24}
               className="icon"
+              aria-hidden="true"
             />
             <span className="description">Dashboard</span>
           </Link>
@@ -583,12 +669,10 @@ export default function Sidebar() {
             data-tooltip="Surat Menyurat"
             className={isActive("/surat_menyurat") ? "active" : ""}
           >
-            <Image
+            <Icon
               src="/icons/letter-2-opened-white.svg"
-              alt="Backup"
-              width={24}
-              height={24}
               className="icon"
+              aria-hidden="true"
             />
             <span className="description">Surat Menyurat</span>
           </Link>
@@ -609,12 +693,10 @@ export default function Sidebar() {
             onClick={(e) => toggleDropdown("berkas", e)}
             data-tooltip="Berkas Siswa"
           >
-            <Image
+            <Icon
               src="/icons/list-check-2-white.svg"
-              alt="Berkas"
-              width={24}
-              height={24}
               className="icon"
+              aria-hidden="true"
             />
             <>
               <span className="description">Berkas Siswa</span>
@@ -632,12 +714,10 @@ export default function Sidebar() {
                 className={isActive("/berkas_siswa/kelas_7") ? "active" : ""}
                 data-tooltip="Kelas 7"
               >
-                <Image
+                <Icon
                   src="/icons/number-seven-white.svg"
-                  alt="7"
-                  width={20}
-                  height={20}
                   className="icon"
+                  aria-hidden="true"
                 />
                 <span className="description">Kelas 7</span>
               </Link>
@@ -648,12 +728,10 @@ export default function Sidebar() {
                 className={isActive("/berkas_siswa/kelas_8") ? "active" : ""}
                 data-tooltip="Kelas 8"
               >
-                <Image
+                <Icon
                   src="/icons/number-eight-white.svg"
-                  alt="8"
-                  width={20}
-                  height={20}
                   className="icon"
+                  aria-hidden="true"
                 />
                 <span className="description">Kelas 8</span>
               </Link>
@@ -664,12 +742,10 @@ export default function Sidebar() {
                 className={isActive("/berkas_siswa/kelas_9") ? "active" : ""}
                 data-tooltip="Kelas 9"
               >
-                <Image
+                <Icon
                   src="/icons/number-nine-white.svg"
-                  alt="9"
-                  width={20}
-                  height={20}
                   className="icon"
+                  aria-hidden="true"
                 />
                 <span className="description">Kelas 9</span>
               </Link>
@@ -680,12 +756,10 @@ export default function Sidebar() {
                 className={isActive("/berkas_siswa/arsip") ? "active" : ""}
                 data-tooltip="Arsip"
               >
-                <Image
+                <Icon
                   src="/icons/white-archive-bookfile.svg"
-                  alt="Arsip"
-                  width={20}
-                  height={20}
                   className="icon"
+                  aria-hidden="true"
                 />
                 <span className="description">Arsip</span>
               </Link>
@@ -708,12 +782,10 @@ export default function Sidebar() {
             onClick={(e) => toggleDropdown("raport", e)}
             data-tooltip="Raport Siswa"
           >
-            <Image
+            <Icon
               src="/icons/certificates-white.svg"
-              alt="Raport"
-              width={24}
-              height={24}
               className="icon"
+              aria-hidden="true"
             />
             <>
               <span className="description">Raport</span>
@@ -731,12 +803,10 @@ export default function Sidebar() {
                 className={isActive("/raport_siswa/kelas_7") ? "active" : ""}
                 data-tooltip="Raport Kelas 7"
               >
-                <Image
+                <Icon
                   src="/icons/number-seven-white.svg"
-                  alt="7"
-                  width={20}
-                  height={20}
                   className="icon"
+                  aria-hidden="true"
                 />
                 <span className="description">Raport Kelas 7</span>
               </Link>
@@ -747,12 +817,10 @@ export default function Sidebar() {
                 className={isActive("/raport_siswa/kelas_8") ? "active" : ""}
                 data-tooltip="Raport Kelas 8"
               >
-                <Image
+                <Icon
                   src="/icons/number-eight-white.svg"
-                  alt="8"
-                  width={20}
-                  height={20}
                   className="icon"
+                  aria-hidden="true"
                 />
                 <span className="description">Raport Kelas 8</span>
               </Link>
@@ -763,12 +831,10 @@ export default function Sidebar() {
                 className={isActive("/raport_siswa/kelas_9") ? "active" : ""}
                 data-tooltip="Raport Kelas 9"
               >
-                <Image
+                <Icon
                   src="/icons/number-nine-white.svg"
-                  alt="9"
-                  width={20}
-                  height={20}
                   className="icon"
+                  aria-hidden="true"
                 />
                 <span className="description">Raport Kelas 9</span>
               </Link>
@@ -777,7 +843,7 @@ export default function Sidebar() {
         </div>
 
         {/* IJAZAH */}
-        {(role === "superuser" || role === "admin") && (
+        {(role === "admin" || role === "superuser") && (
           <div
             className={`list-item parent-dropdown ${
               openMenu === "ijazah" ? "open" : ""
@@ -792,12 +858,10 @@ export default function Sidebar() {
               onClick={(e) => toggleDropdown("ijazah", e)}
               data-tooltip="Ijazah"
             >
-              <Image
+              <Icon
                 src="/icons/certificate-3-white.svg"
-                alt="Ijazah"
-                width={24}
-                height={24}
                 className="icon"
+                aria-hidden="true"
               />
               <>
                 <span className="description">Ijazah</span>
@@ -815,12 +879,10 @@ export default function Sidebar() {
                   className={isActive("/upload_ijazah") ? "active" : ""}
                   data-tooltip="Upload Ijazah"
                 >
-                  <Image
+                  <Icon
                     src="/icons/upload-white.svg"
-                    alt="Upload"
-                    width={20}
-                    height={20}
                     className="icon"
+                    aria-hidden="true"
                   />
                   <span className="description">Upload Ijazah</span>
                 </Link>
@@ -831,12 +893,10 @@ export default function Sidebar() {
                   className={isActive("/arsip_ijazah") ? "active" : ""}
                   data-tooltip="Arsip Ijazah"
                 >
-                  <Image
+                  <Icon
                     src="/icons/file-certificate-white.svg"
-                    alt="Arsip"
-                    width={20}
-                    height={20}
                     className="icon"
+                    aria-hidden="true"
                   />
                   <span className="description">Arsip Ijazah</span>
                 </Link>
@@ -847,12 +907,10 @@ export default function Sidebar() {
                   className={isActive("/trash_ijazah") ? "active" : ""}
                   data-tooltip="Sampah"
                 >
-                  <Image
+                  <Icon
                     src="/icons/trash-white.svg"
-                    alt="Sampah"
-                    width={20}
-                    height={20}
                     className="icon"
+                    aria-hidden="true"
                   />
                   <span className="description">Sampah</span>
                 </Link>
@@ -863,12 +921,10 @@ export default function Sidebar() {
                   className={isActive("/riwayat_ijazah") ? "active" : ""}
                   data-tooltip="Riwayat Ijazah"
                 >
-                  <Image
+                  <Icon
                     src="/icons/layout-4-white.svg"
-                    alt="Riwayat"
-                    width={20}
-                    height={20}
                     className="icon"
+                    aria-hidden="true"
                   />
                   <span className="description">Riwayat Ijazah</span>
                 </Link>
@@ -879,12 +935,10 @@ export default function Sidebar() {
                   className={isActive("/log_upload_ijazah") ? "active" : ""}
                   data-tooltip="Log Upload Ijazah"
                 >
-                  <Image
+                  <Icon
                     src="/icons/double-document-white.svg"
-                    alt="Log"
-                    width={20}
-                    height={20}
                     className="icon"
+                    aria-hidden="true"
                   />
                   <span className="description">Log Upload Ijazah</span>
                 </Link>
@@ -895,12 +949,10 @@ export default function Sidebar() {
                   className={isActive("/log_batch_ijazah") ? "active" : ""}
                   data-tooltip="Log Batch Ijazah"
                 >
-                  <Image
+                  <Icon
                     src="/icons/upload-batch-white.svg"
-                    alt="Batch"
-                    width={20}
-                    height={20}
                     className="icon"
+                    aria-hidden="true"
                   />
                   <span className="description">Log Batch Ijazah</span>
                 </Link>
@@ -924,12 +976,10 @@ export default function Sidebar() {
             onClick={(e) => toggleDropdown("skl", e)}
             data-tooltip="SKL"
           >
-            <Image
+            <Icon
               src="/icons/file-certificate-white.svg"
-              alt="SKL"
-              width={24}
-              height={24}
               className="icon"
+              aria-hidden="true"
             />
             <>
               <span className="description">SKL</span>
@@ -947,12 +997,10 @@ export default function Sidebar() {
                 className={isActive("/upload_skl") ? "active" : ""}
                 data-tooltip="Upload SKL"
               >
-                <Image
+                <Icon
                   src="/icons/upload-white.svg"
-                  alt="Upload"
-                  width={20}
-                  height={20}
                   className="icon"
+                  aria-hidden="true"
                 />
                 <span className="description">Upload SKL</span>
               </Link>
@@ -963,218 +1011,218 @@ export default function Sidebar() {
                 className={isActive("/arsip_skl") ? "active" : ""}
                 data-tooltip="List SKL"
               >
-                <Image
+                <Icon
                   src="/icons/certificate-2-white.svg"
-                  alt="List"
-                  width={20}
-                  height={20}
                   className="icon"
+                  aria-hidden="true"
                 />
                 <span className="description">List SKL</span>
               </Link>
             </li>
-            {(role === "superuser" || role === "admin") && (
-              <>
-                <li>
-                  <Link
-                    href="/log_upload_skl"
-                    className={isActive("/log_upload_skl") ? "active" : ""}
-                    data-tooltip="Log Upload SKL"
-                  >
-                    <Image
-                      src="/icons/copy-document-white.svg"
-                      alt="Log"
-                      width={20}
-                      height={20}
-                      className="icon"
-                    />
-                    <span className="description">Log Upload SKL</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/log_batch_skl"
-                    className={isActive("/log_batch_skl") ? "active" : ""}
-                    data-tooltip="Log Batch SKL"
-                  >
-                    <Image
-                      src="/icons/upload-white.svg"
-                      alt="Batch"
-                      width={20}
-                      height={20}
-                      className="icon"
-                    />
-                    <span className="description">Log Batch SKL</span>
-                  </Link>
-                </li>
-              </>
-            )}
+            <li>
+              <Link
+                href="/log_upload_skl"
+                className={isActive("/log_upload_skl") ? "active" : ""}
+                data-tooltip="Log Upload SKL"
+              >
+                <Icon
+                  src="/icons/copy-document-white.svg"
+                  className="icon"
+                  aria-hidden="true"
+                />
+                <span className="description">Log Upload SKL</span>
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/log_batch_skl"
+                className={isActive("/log_batch_skl") ? "active" : ""}
+                data-tooltip="Log Batch SKL"
+              >
+                <Icon
+                  src="/icons/upload-white.svg"
+                  className="icon"
+                  aria-hidden="true"
+                />
+                <span className="description">Log Batch SKL</span>
+              </Link>
+            </li>
           </ul>
         </div>
 
         {/* BUKU INDUK */}
-        {(role === "superuser" || role === "admin") && (
-          <div
-            className={`list-item parent-dropdown ${
-              openMenu === "induk siswa" ? "open" : ""
-            }`}
-            data-menu="induk siswa"
+        <div
+          className={`list-item parent-dropdown ${
+            openMenu === "induk siswa" ? "open" : ""
+          }`}
+          data-menu="induk siswa"
+        >
+          <a
+            href="#"
+            className={`dropdown-toggle ${isParentActive(
+              "induk_siswa" ? "active" : ""
+            )}`}
+            onClick={(e) => toggleDropdown("induk siswa", e)}
+            data-tooltip="Buku Induk Siswa"
           >
-            <a
-              href="#"
-              className={`dropdown-toggle ${isParentActive(
-                "induk_siswa" ? "active" : ""
-              )}`}
-              onClick={(e) => toggleDropdown("induk siswa", e)}
-              data-tooltip="Buku Induk Siswa"
-            >
-              <Image
-                src="/icons/book-white.svg"
-                alt="Buku Induk"
-                width={24}
-                height={24}
-                className="icon"
-              />
-              <>
-                <span className="description">Buku Induk Siswa</span>
-                <span className="dropdown-arrow">»</span>
-              </>
-            </a>
-            <ul
-              className={`submenu ${openMenu === "induk siswa" ? "show" : ""} ${
-                initialized ? "" : "no-transition"
-              }`}
-            >
-              <li>
-                <Link
-                  href="#"
-                  className={isActive("/buku_induk") ? "active" : ""}
-                  data-tooltip="Buku Induk"
-                >
-                  <Image
-                    src="/icons/number-seven-white.svg"
-                    alt="7"
-                    width={20}
-                    height={20}
-                    className="icon"
-                  />
-                  <span className="description">Buku Induk</span>
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className={isActive("/buku_kleper") ? "active" : ""}
-                  data-tooltip="Kleper"
-                >
-                  <Image
-                    src="/icons/number-eight-white.svg"
-                    alt="8"
-                    width={20}
-                    height={20}
-                    className="icon"
-                  />
-                  <span className="description">Kleper</span>
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className={isActive("/buku_leger") ? "active" : ""}
-                  data-tooltip="Leger"
-                >
-                  <Image
-                    src="/icons/number-nine-white.svg"
-                    alt="9"
-                    width={20}
-                    height={20}
-                    className="icon"
-                  />
-                  <span className="description">Leger</span>
-                </Link>
-              </li>
-            </ul>
-          </div>
-        )}
+            <Icon
+              src="/icons/book-white.svg"
+              className="icon"
+              aria-hidden="true"
+            />
+            <>
+              <span className="description">Buku Induk Siswa</span>
+              <span className="dropdown-arrow">»</span>
+            </>
+          </a>
+          <ul
+            className={`submenu ${openMenu === "induk siswa" ? "show" : ""} ${
+              initialized ? "" : "no-transition"
+            }`}
+          >
+            <li>
+              <Link
+                href="#"
+                className={isActive("/buku_induk") ? "active" : ""}
+                data-tooltip="Buku Induk"
+              >
+                <Icon
+                  src="/icons/number-seven-white.svg"
+                  className="icon"
+                  aria-hidden="true"
+                />
+                <span className="description">Buku Induk</span>
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="#"
+                className={isActive("/buku_kleper") ? "active" : ""}
+                data-tooltip="Kleper"
+              >
+                <Icon
+                  src="/icons/number-eight-white.svg"
+                  className="icon"
+                  aria-hidden="true"
+                />
+                <span className="description">Kleper</span>
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="#"
+                className={isActive("/buku_leger") ? "active" : ""}
+                data-tooltip="Leger"
+              >
+                <Icon
+                  src="/icons/number-nine-white.svg"
+                  className="icon"
+                  aria-hidden="true"
+                />
+                <span className="description">Leger</span>
+              </Link>
+            </li>
+          </ul>
+        </div>
 
         {/* MENU BAWAH */}
-        <div style={{ marginTop: "auto", paddingTop: "20px" }}>
-          <div className="line" />
+        <div className="line" />
 
-          {(role === "admin" || role === "superuser") && (
+        {/* Settings */}
+        <div
+          className={`list-item parent-dropdown ${
+            openMenu === "settings" ? "open" : ""
+          }`}
+          data-menu="settings"
+        >
+          <a
+            href="#"
+            className={`dropdown-toggle ${isParentActive(
+              "settings" ? "active" : ""
+            )}`}
+            onClick={(e) => toggleDropdown("settings", e)}
+            data-tooltip="Settings"
+          >
+            <Icon
+              src="/icons/settings-white.svg"
+              className="icon"
+              aria-hidden="true"
+            />
             <>
-              {/* Backup & Restore */}
-              <div className="list-item">
-                <Link
-                  href="/backup_restore"
-                  className={isActive("/backup_restore") ? "active" : ""}
-                  data-tooltip="Backup & Restore"
-                >
-                  <Image
-                    src="/icons/archive-white.svg"
-                    alt="Backup"
-                    width={24}
-                    height={24}
-                    className="icon"
-                  />
-                  <span className="description">Backup & Restore</span>
-                </Link>
-              </div>
-              {/* Settings */}
-              <div className="list-item">
-                <Link
-                  href="/settings"
-                  className={isActive("/settings") ? "active" : ""}
-                  data-tooltip="Pengaturan"
-                >
-                  <Image
-                    src="/icons/settings-white.svg"
-                    alt="Settings"
-                    width={24}
-                    height={24}
-                    className="icon"
-                  />
-                  <span className="description">Pengaturan</span>
-                </Link>
-              </div>
-              {/* REGISTER */}
-              <div className="list-item">
-                <a
-                  href="#"
-                  onClick={() => setIsRegisterOpen(true)}
-                  data-tooltip="Tambah Akun"
-                >
-                  <Image
-                    src="/icons/add-profile-white.svg"
-                    alt="Tambah Akun"
-                    width={24}
-                    height={24}
-                    className="icon"
-                  />
-                  <span className="description">Tambah Akun</span>
-                </a>
-              </div>
+              <span className="description">Settings</span>
+              <span className="dropdown-arrow">»</span>
             </>
-          )}
+          </a>
+          <ul
+            className={`submenu ${openMenu === "settings" ? "show" : ""} ${
+              initialized ? "" : "no-transition"
+            }`}
+          >
+            <li>
+              <Link
+                href="#"
+                className={isActive("/setting") ? "active" : ""}
+                data-tooltip="Setting"
+              >
+                <Icon
+                  src="/icons/settings-white.svg"
+                  className="icon"
+                  aria-hidden="true"
+                />
+                <span className="description">Setting</span>
+              </Link>
+            </li>
+            {/* Backup & Restore */}
+            <li>
+              <Link
+                href="/backup_restore"
+                className={isActive("/backup_restore") ? "active" : ""}
+                data-tooltip="Backup & Restore"
+              >
+                <Icon
+                  src="/icons/archive-white.svg"
+                  className="icon"
+                  aria-hidden="true"
+                />
+                <span className="description">Backup & Restore</span>
+              </Link>
+            </li>
+          </ul>
+        </div>
 
-          {/* Logout */}
+        {/* Register: HANYA TAMPIL JIKA ADMIN ATAU SUPERUSER */}
+        {(role === "admin" || role === "superuser") && (
           <div className="list-item">
             <a
               href="#"
-              onClick={handleLogout}
-              data-tooltip="Keluar"
-              className="logout-link"
+              onClick={() => setIsRegisterOpen(true)}
+              data-tooltip="Tambah Akun"
             >
-              <Image
-                src="/icons/logout-white.svg"
-                alt="Logout"
-                width={24}
-                height={24}
+              <Icon
+                src="/icons/add-profile-white.svg"
                 className="icon"
+                aria-hidden="true"
               />
-              <span className="description">Logout</span>
+              <span className="description">Tambah Akun</span>
             </a>
           </div>
+        )}
+
+        {/* Logout */}
+        <div className="list-item">
+          <a
+            href="#"
+            onClick={handleLogout}
+            data-tooltip="Keluar"
+            className="logout-link"
+          >
+            <Icon
+              src="/icons/logout-white.svg"
+              className="icon"
+              aria-hidden="true"
+            />
+            <span className="description">Logout</span>
+          </a>
         </div>
 
         <button
@@ -1183,7 +1231,7 @@ export default function Sidebar() {
           onClick={handleToggleSidebar}
           className={`toggle-btn ${
             !isMobile && isCollapsed ? "collapsed-position" : ""
-          }`}
+          } ${!isMobile && !isCollapsed ? "expanded-position" : ""}`}
           suppressHydrationWarning={true}
           aria-label={isCollapsed ? "Buka Sidebar" : "Tutup Sidebar"}
         >
@@ -1216,5 +1264,3 @@ export default function Sidebar() {
   );
 }
 ```
-
----

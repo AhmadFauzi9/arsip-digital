@@ -35,7 +35,7 @@
   font-size: 14px !important;
   color: #eeeeee;
 
-  transition: width 0.34s cubic-bezier(0.3, 0.9, 0.3, 1);
+  transition: width 0.38s cubic-bezier(0.3, 0.9, 0.3, 1);
   overflow-y: auto;
   z-index: 1000;
 
@@ -44,11 +44,6 @@
 
   overflow-x: hidden; /* biar glow gak bikin horizontal scroll */
   isolation: isolate; /* supaya layer pseudo-element rapi */
-}
-
-/* Transisi Width/Background yang lebih umum (Mendefinisikan ulang/menimpa yang atas) */
-.sidebar {
-  transition: width 0.34s ease, background 0.34s ease;
 }
 
 /* Utilitas */
@@ -102,7 +97,6 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* margin-top: 1rem; */
   text-align: center;
   transition: all 0.3s ease;
 }
@@ -203,16 +197,11 @@
 }
 .sidebar .header > .list-item a:hover {
   background-color: #002a5a00;
-  border-left: 3px solid #002a5a00;
+  border: none;
 }
 .sidebar .list-item a:hover {
-  border-left: 3px solid #ffb700;
   background-color: #00000030;
-  padding: 0.7rem 0.7rem 0.7rem 0.5rem;
 }
-/* .sidebar .list-item .parent-dropdown.open .submenu a:hover {
-  padding: 0.5rem 0.5rem 0.5rem 0.3rem !important;
-} */
 
 .sidebar.collapsed .list-item a:hover {
   padding: 0.5rem;
@@ -235,8 +224,6 @@
   max-height: 0;
   opacity: 0;
   overflow: hidden;
-  /* Transisi sebelumnya */
-  /* transition: opacity 0.15s ease, transform 0.15s ease; */
   transition: max-height 0.3s ease, opacity 0.3s ease;
 
   -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
@@ -254,7 +241,7 @@
 }
 
 .submenu a {
-  padding: 0.6rem 0.8rem !important;
+  padding: 0.7rem !important;
   margin: 2px 0;
 
   -webkit-font-smoothing: antialiased; /* Umumnya sudah ada, tapi konfirmasi */
@@ -280,7 +267,6 @@
 .submenu {
   list-style: none;
   margin: 0;
-  padding-left: 1.2rem;
   max-height: 0;
   opacity: 0;
   transform: translateY(-6px);
@@ -630,27 +616,29 @@
 .toggle-btn {
   position: fixed;
   pointer-events: auto;
-  top: 1.5rem;
   z-index: 1200;
-  background: #002a5a;
-  /* background: #f7f9fc; */
-  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.5); /* -Kiri/Kanan -Atas/Bawah Tingkat-Blur */
-  color: #eeeeee;
-  padding: 0.5rem 0.7rem 0.5rem 0.4rem;
+  top: 1.5rem;
+
+  background: #bcc3cf;
+  color: #002a5a;
+
+  padding: 0.4rem 0.55rem;
   border: none;
-  /* border-radius: 25px; */
-  border-top-right-radius: 20px;
-  border-bottom-right-radius: 20px;
+  border-radius: 50%;
+
+  /* -Kiri/Kanan -Atas/Bawah Tingkat-Blur */
+  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.5);
+
   cursor: pointer;
+  margin-left: -16px;
 
   transform: scale(1);
   transition: left 0.38s ease-in-out, transform 0.32s ease, opacity 0.3s ease;
 }
 .toggle-btn:hover {
-  /* background: #004a9e; */
-  color: #ffb700;
+  background: #ffffff;
+  color: #002a5a;
 }
-
 .toggle-btn.animating {
   pointer-events: none;
 }
@@ -676,7 +664,6 @@
 }
 .toggle-btn.js-transition-collapse {
   transition: left 0.38s ease-in-out !important;
-  transition-delay: 0.5s;
 }
 .toggle-btn.js-scale-up {
   transform: scale(1.05) !important;
@@ -785,12 +772,8 @@
 /* 1. Active State untuk Menu Utama */
 .sidebar .list-item a.active {
   background-color: #00000030;
-  border-left: 3px solid #ffb700;
   color: #ffb700;
   font-weight: 500;
-
-  /* Kompensasi border agar teks tidak geser */
-  padding-left: calc(0.8rem - 4px);
 }
 
 /* Penyesuaian ikon saat active agar tetap rapi */
@@ -802,16 +785,15 @@
 .sidebar.collapsed .list-item a.active {
   border-left: none;
   background-color: #00000030;
-  /* border-left: 3px solid #ffb700; */
   padding: 0.5rem;
   border-radius: 8px;
   position: relative;
 }
 .sidebar.collapsed .list-item a.active:hover {
   padding: 0.5rem !important;
-}
-.submenu a:hover {
-  padding: 0.6rem !important;
+
+  /* Agar tidak geser jika hover = border-left: 3px solid #ffb700 */
+  /* padding-left: calc(0.5rem - 3px); */
 }
 
 /* 3. Active State untuk Submenu Item */
@@ -819,7 +801,8 @@
   color: #ffb700 !important;
   background-color: #00000020 !important;
   font-weight: 500;
-  border-left: 3px solid #ffb700;
+
+  /* Agar tidak geser jika hover = border-left: 3px solid #ffb700 */
   padding-left: calc(0.8rem - 3px) !important;
 }
 
@@ -827,22 +810,19 @@
 .sidebar.collapsed .parent-dropdown.open .submenu a.active {
   background-color: #00000030 !important;
   padding: 0.5rem 1rem 0.5rem 0.5rem !important;
-  border-left: 3px solid #ffb700;
   color: #ffb700 !important;
 }
 .sidebar.collapsed .parent-dropdown.open .submenu a.active:hover {
   padding: 0.5rem 1rem 0.5rem 0.5rem !important;
 }
 .sidebar.collapsed .parent-dropdown.open .submenu a:hover {
-  padding: 0.5rem 1rem 0.5rem 0.3rem !important;
-  border-left: 3px solid #ffb700;
+  color: #ffffff;
 }
 
 /* 4. Parent Menu Active State (Jika anak menu aktif) */
 /* Biasanya parent menu tidak perlu background penuh, cukup teks/icon beda */
 .sidebar .list-item a.dropdown-toggle.active {
   color: #ffb700;
-  padding-left: calc(0.7rem - 4px);
 }
 
 /* Saat collapsed, parent active harus jelas terlihat di icon utamanya */

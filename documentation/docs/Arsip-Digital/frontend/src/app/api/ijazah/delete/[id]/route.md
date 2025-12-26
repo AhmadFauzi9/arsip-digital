@@ -1,7 +1,7 @@
 ---
 sidebar_position: 65
 title: Proxy Soft Delete Ijazah (Move to Trash)
-sidebar_label: route.js
+sidebar_label: "[id]/route.js"
 slug: Arsip-Digital/frontend/src/app/api/ijazah/delete/[id]/route
 ---
 

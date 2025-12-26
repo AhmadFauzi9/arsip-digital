@@ -47,7 +47,7 @@ func archiveOneFile(storageType string, berkas *models.BerkasSiswa, tipeFile str
 	// Proses pemindahan sesuai Storage Type
 	switch storageType {
 	case "DROPBOX":
-		trashFolderName = config.GetEnv("DROPBOX_TRASH_BERKAS_SISWA_FOLDER", "/Trash Arsip Berkas Siswa")
+		trashFolderName = config.GetEnv("DROPBOX_TRASH_BERKAS_SISWA_FOLDER", "/Trash Berkas Siswa")
 		if err = helper.PastikanFolderDropbox(trashFolderName); err != nil {
 			return *driveID, fmt.Errorf("gagal memastikan folder trash Dropbox: %w", err)
 		}
@@ -59,7 +59,7 @@ func archiveOneFile(storageType string, berkas *models.BerkasSiswa, tipeFile str
 		newID = newPath
 
 	case "GOOGLE_DRIVE":
-		trashFolderName = config.GetEnv("DRIVE_TRASH_BERKAS_SISWA_FOLDER", "Trash Arsip Berkas Siswa")
+		trashFolderName = config.GetEnv("DRIVE_TRASH_BERKAS_SISWA_FOLDER", "Trash Berkas Siswa")
 		trashFolderID, e := helper.PastikanFolderGoogleDrive(trashFolderName)
 		if e != nil {
 			return *driveID, e
@@ -74,7 +74,7 @@ func archiveOneFile(storageType string, berkas *models.BerkasSiswa, tipeFile str
 		newID = *driveID
 
 	case "IDCLOUDHOST":
-		trashFolderName = config.GetEnv("IDCLOUDHOST_TRASH_BERKAS_SISWA_FOLDER", "/Trash Arsip Berkas Siswa")
+		trashFolderName = config.GetEnv("IDCLOUDHOST_TRASH_BERKAS_SISWA_FOLDER", "/Trash Berkas Siswa")
 		if err = helper.PastikanFolderIdCloudHost(trashFolderName); err != nil {
 			return *driveID, err
 		}

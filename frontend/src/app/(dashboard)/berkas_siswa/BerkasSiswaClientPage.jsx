@@ -429,45 +429,40 @@ export default function BerkasSiswaClientPage({
               </table>
             </div>
           </div>
-
-          <UploadBerkasSiswaForm
-            isOpen={isUploadOpen}
-            onClose={() => {
-              setIsUploadOpen(false);
-              setUploadItem(null);
-            }}
-            item={uploadItem}
-            onSave={async () => {
-              refreshData();
-              setIsUploadOpen(false);
-              safeOpenModal("success", "Data berhasil disimpan!", "Berhasil");
-            }}
-            onError={(msg) => safeOpenModal("error", msg, "Upload Gagal")}
-          />
-          <UploadBatchBerkasSiswaForm
-            isOpen={isUploadBatchOpen}
-            onClose={() => setIsUploadBatchOpen(false)}
-            onSuccess={async () => {
-              await refreshData();
-              safeOpenModal(
-                "success",
-                "Data siswa berhasil diupload!",
-                "Berhasil"
-              );
-            }}
-            tingkat={initialActiveTab}
-          />
-
-          <Modal
-            isOpen={modal.isOpen}
-            type={modal.type}
-            title={modal.title}
-            message={modal.message}
-            onClose={() => setModal({ ...modal, isOpen: false })}
-            onConfirm={modal.onConfirm}
-          />
         </div>
       </div>
+      <UploadBerkasSiswaForm
+        isOpen={isUploadOpen}
+        onClose={() => {
+          setIsUploadOpen(false);
+          setUploadItem(null);
+        }}
+        item={uploadItem}
+        onSave={async () => {
+          refreshData();
+          setIsUploadOpen(false);
+          safeOpenModal("success", "Data berhasil disimpan!", "Berhasil");
+        }}
+        onError={(msg) => safeOpenModal("error", msg, "Upload Gagal")}
+      />
+      <UploadBatchBerkasSiswaForm
+        isOpen={isUploadBatchOpen}
+        onClose={() => setIsUploadBatchOpen(false)}
+        onSuccess={async () => {
+          await refreshData();
+          safeOpenModal("success", "Data siswa berhasil diupload!", "Berhasil");
+        }}
+        tingkat={initialActiveTab}
+      />
+
+      <Modal
+        isOpen={modal.isOpen}
+        type={modal.type}
+        title={modal.title}
+        message={modal.message}
+        onClose={() => setModal({ ...modal, isOpen: false })}
+        onConfirm={modal.onConfirm}
+      />
     </div>
   );
 }

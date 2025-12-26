@@ -552,7 +552,7 @@ func UploadSatuanBerkasSiswa(c *gin.Context) {
 	}
 
 	// 7. SETUP FOLDER
-	mainFolder := config.GetEnv("DROPBOX_MAIN_FOLDER_BERKAS", "/Arsip Berkas Siswa")
+	mainFolder := config.GetEnv("DROPBOX_MAIN_FOLDER_BERKAS", "/Berkas Siswa")
 	kelasFolder := fmt.Sprintf("Berkas Siswa %s %s", strings.ToUpper(input.Kelas), input.TahunAjaran)
 	fullFolder := filepath.Join(mainFolder, kelasFolder)
 	if storageType == "DROPBOX" {

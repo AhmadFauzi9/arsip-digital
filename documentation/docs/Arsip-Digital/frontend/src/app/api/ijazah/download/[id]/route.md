@@ -1,7 +1,7 @@
 ---
 sidebar_position: 64
 title: Proxy Download PDF Ijazah (Attachment)
-sidebar_label: route.js
+sidebar_label: "[id]/route.js"
 slug: Arsip-Digital/frontend/src/app/api/ijazah/download/[id]/route
 ---
 

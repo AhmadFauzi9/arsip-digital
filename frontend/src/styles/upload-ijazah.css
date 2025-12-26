@@ -28,6 +28,8 @@ body .upload-ijazah-body {
   box-shadow: none !important;
   border-radius: 10px;
   background-color: #f0f0f0;
+  border-top: 2px solid #ccc !important;
+  border: 1px solid #ffffff;
 }
 
 .card.catatan span {

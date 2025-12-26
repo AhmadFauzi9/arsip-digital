@@ -45,7 +45,7 @@ func ConnectDB() {
 	// Default host localhost jika tidak diset
 	dbHost := GetEnv("DB_HOST", "localhost")
 	dbPort := GetEnv("DB_PORT", "3306")
-	dbName := GetEnv("DB_NAME", "arsip-digital")
+	dbName := GetEnv("DB_NAME", "arsip_digital")
 ```
 
 Fungsi `ConnectDB` dimulai dengan mengambil kredensial dari file `.env`. Di sini kita memanggil fungsi `GetEnv`. Perhatikan bahwa kita tidak perlu melakukan import khusus untuk fungsi ini.
@@ -117,7 +117,7 @@ func ConnectDB() {
 	dbPassword := GetEnv("DB_PASSWORD", "")
 	dbHost := GetEnv("DB_HOST", "localhost") // default
 	dbPort := GetEnv("DB_PORT", "3306")
-	dbName := GetEnv("DB_NAME", "arsip-digital")
+	dbName := GetEnv("DB_NAME", "arsip_digital")
 
 	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
 		dbUser, dbPassword, dbHost, dbPort, dbName)

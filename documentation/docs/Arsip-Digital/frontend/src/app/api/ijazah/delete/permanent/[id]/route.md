@@ -1,7 +1,7 @@
 ---
 sidebar_position: 70
 title: Proxy Permanent Delete Ijazah
-sidebar_label: route.js
+sidebar_label: "[id]/route.js"
 slug: Arsip-Digital/frontend/src/app/api/ijazah/delete/permanent/[id]/route
 ---
 

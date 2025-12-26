@@ -1,7 +1,7 @@
 ---
 sidebar_position: 63
 title: Proxy View PDF Ijazah (Inline)
-sidebar_label: route.js
+sidebar_label: "[id]/[filename]/route.js"
 slug: Arsip-Digital/frontend/src/app/api/ijazah/view/[id]/[filename]/route
 ---
 

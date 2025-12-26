@@ -1,35 +1,30 @@
 ---
-sidebar_position: 48
-title: Controller Get List Arsip Ijazah
+sidebar_position: 74
+title: Get List Ijazah Aktif
 sidebar_label: getListIjazahController.go
-Slug: Arsip-Digital/backend/controllers/arsip_ijazahs/getListIjazahController
+slug: Arsip-Digital/backend/controllers/arsip_ijazahs/getListIjazahController
 ---
 
 ## 🎯 Peran File Ini
 
 <Highlight>**File Path:** `backend/controllers/arsip_ijazahs/getListIjazahController.go`</Highlight>
 
-Controller ini menyediakan endpoint backend untuk **mengambil daftar ijazah** dari database.
-
-Frontend `ArsipIjazahPage` mengonsumsi endpoint ini melalui proxy Next.js: `/api/ijazah/list`.
+Endpoint sederhana untuk mengambil daftar **ijazah aktif** (yang tidak soft-deleted).
 
 ---
 
-## 🧾 Perilaku Endpoint
+## 🧾 Endpoint yang Dilayani (Umum)
 
-1) Query database:
-- `config.DB.Find(&ijazahs)`
-
-2) Jika gagal ➜ `500` dengan `{ "error": "Gagal mengambil data ijazah" }`
-
-3) Jika sukses ➜ `200` dengan `{ "data": ijazahs }`
+| Fungsi | Method | Output |
+|---|---|---|
+| `GetListIjazah` | `GET` | JSON `{"data":[...]}` |
 
 ---
 
-## ⚠️ Catatan Penting
+## 🧠 Catatan
 
-Komentar fungsi menyebut “yang belum dihapus (aktif)”, namun query saat ini **belum ada filter** (misalnya `deleted_at IS NULL` atau kolom status).
-Jika project memakai konsep trash/soft delete, maka filter perlu ditambahkan sesuai skema model.
+- Menggunakan `config.DB.Find(&ijazahs)` tanpa filter tambahan.
+- Jika model memakai soft delete GORM, maka `Find()` default **mengabaikan** data yang deleted.
 
 ---
 
