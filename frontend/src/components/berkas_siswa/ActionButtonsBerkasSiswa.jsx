@@ -13,6 +13,7 @@ import {
   handlePermanentDeleteKK,
 } from "@/utils/berkasSiswaActionHandler";
 import { useUser } from "@/context/UserContext";
+import Icon from "@/components/ui/Icon";
 
 // --- KOMPONEN INTERNAL PINTAR (Smart Wrapper) ---
 const SmartDropdownWrapper = ({
@@ -31,7 +32,6 @@ const SmartDropdownWrapper = ({
       const viewportHeight = window.innerHeight;
       const spaceBelow = viewportHeight - rect.bottom;
 
-      // Jika ruang di bawah kurang dari 180px, ubah ke mode 'drop-up' (muncul ke atas)
       if (spaceBelow < 180) {
         setIsDropUp(true);
       } else {
@@ -44,13 +44,13 @@ const SmartDropdownWrapper = ({
     <div
       className="action-wrapper dropdown-hover-trigger"
       ref={wrapperRef}
-      onMouseEnter={checkPosition} // Cek posisi saat mouse masuk
+      onMouseEnter={checkPosition}
     >
       <button className={btnClass} title={title}>
-        <img src={iconSrc} alt={altText} />
+        {/* BERSIH: Tidak ada style inline, warna & ukuran ikut CSS btnClass */}
+        <Icon src={iconSrc} alt={altText} />
       </button>
 
-      {/* Tambahkan class 'drop-up' jika state isDropUp true */}
       <div className={`custom-dropdown-menu ${isDropUp ? "drop-up" : ""}`}>
         {children}
       </div>
@@ -63,20 +63,20 @@ export default function ActionButtonsBerkasSiswa({
   item,
   onActionSuccess = () => {},
   onUploadClick = () => {},
+  readOnly = false,
+  apiBase = "berkas_siswa",
 }) {
-  // --- ACTION HANDLERS ---
   const triggerView = async (type) => {
     if (type === "kk") {
-      await handleViewKK(item);
+      await handleViewKK(item, { apiBase });
     } else if (type === "ijazah_depan") {
-      await handleViewIjazah(item, "ijazah_depan");
+      await handleViewIjazah(item, "ijazah_depan", { apiBase });
     } else if (type === "ijazah_belakang") {
-      await handleViewIjazah(item, "ijazah_belakang");
+      await handleViewIjazah(item, "ijazah_belakang", { apiBase });
     }
   };
 
-  // Ambil role
-  const { user, role, loading } = useUser();
+  const { role } = useUser();
 
   const triggerDeleteFile = (type) => {
     if (type === "ijazah") {
@@ -114,24 +114,21 @@ export default function ActionButtonsBerkasSiswa({
     );
   };
 
-  // Logic ketersediaan file yang lebih spesifik
   const hasIjazahDepan = item.has_ijazah_depan;
   const hasIjazahBelakang = item.has_ijazah_belakang;
   const hasKK = item.has_kk;
-  // Untuk tombol delete & download, kita cek apakah salah satu ijazah ada
   const hasAnyIjazah = hasIjazahDepan || hasIjazahBelakang;
 
   return (
     <td className="btn-action">
-      <div style={{ display: "flex", gap: "5px", justifyContent: "center" }}>
-        {/* === 1. SMART VIEW DROPDOWN (LOGIC BARU) === */}
+      <div className="action-buttons-wrapper">
+        {/* === 1. SMART VIEW DROPDOWN === */}
         <SmartDropdownWrapper
           iconSrc="/icons/view-eye-black.svg"
           altText="View"
           btnClass="btn-view"
           title="Lihat Berkas"
         >
-          {/* TOMBOL LIHAT DEPAN */}
           <button
             className={`dropdown-item ${!hasIjazahDepan ? "disabled" : ""}`}
             onClick={() => hasIjazahDepan && triggerView("ijazah_depan")}
@@ -144,7 +141,6 @@ export default function ActionButtonsBerkasSiswa({
             Lihat Ijazah Depan
           </button>
 
-          {/* TOMBOL LIHAT BELAKANG / TRANSKRIP */}
           <button
             className={`dropdown-item ${!hasIjazahBelakang ? "disabled" : ""}`}
             onClick={() => hasIjazahBelakang && triggerView("ijazah_belakang")}
@@ -171,13 +167,15 @@ export default function ActionButtonsBerkasSiswa({
         </SmartDropdownWrapper>
 
         {/* === 2. EDIT & UPLOAD === */}
-        <button
-          className="btn-edit"
-          title="Edit Data & Upload Berkas"
-          onClick={() => handleEdit(item, onUploadClick)}
-        >
-          <img src="/icons/edit-blue.svg" alt="Edit" />
-        </button>
+        {!readOnly && (
+          <button
+            className="btn-edit"
+            title="Edit Data & Upload Berkas"
+            onClick={() => handleEdit(item, onUploadClick)}
+          >
+            <Icon src="/icons/edit-blue.svg" alt="Edit" />
+          </button>
+        )}
 
         {/* === 3. DOWNLOAD === */}
         <button
@@ -186,7 +184,9 @@ export default function ActionButtonsBerkasSiswa({
           onClick={async () => {
             try {
               safeOpenModal("loading", "Memproses download...");
-              const msg = await handleSingleDownloadMultipleFiles(item);
+              const msg = await handleSingleDownloadMultipleFiles(item, {
+                apiBase,
+              });
               safeCloseModal();
               safeOpenModal("info", msg, "Berhasil");
             } catch (err) {
@@ -195,11 +195,11 @@ export default function ActionButtonsBerkasSiswa({
             }
           }}
         >
-          <img src="/icons/download-green.svg" alt="Download" />
+          <Icon src="/icons/download-green.svg" alt="Download" />
         </button>
 
-        {/* === 4. DELETE FILE (TETAP SAMA) === */}
-        {(role === "superuser" || role === "admin") && (
+        {/* === 4 & 5. DELETE === */}
+        {!readOnly && (role === "superuser" || role === "admin") && (
           <>
             <SmartDropdownWrapper
               iconSrc="/icons/delete-file-red.svg"
@@ -230,13 +230,12 @@ export default function ActionButtonsBerkasSiswa({
               </button>
             </SmartDropdownWrapper>
 
-            {/* === 5. DELETE DATA SISWA === */}
             <button
               className="btn-delete"
               title="Hapus Data Siswa"
               onClick={handleDeleteStudent}
             >
-              <img src="/icons/delete-red.svg" alt="Delete" />
+              <Icon src="/icons/delete-red.svg" alt="Delete" />
             </button>
           </>
         )}

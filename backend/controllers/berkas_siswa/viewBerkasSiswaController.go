@@ -7,8 +7,11 @@ import (
 	"arsip-digital/backend/models"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
+	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -128,6 +131,63 @@ func ViewBerkasSiswa(c *gin.Context) {
 	if _, err := io.Copy(c.Writer, finalReader); err != nil {
 		fmt.Println("Error streaming file:", err)
 	}
+}
+
+func ViewBerkasSiswaArsip(c *gin.Context) {
+	idStr := c.Param("id")
+	fileType := strings.TrimSpace(c.Param("type"))
+
+	id64, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil || id64 == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "id tidak valid"})
+		return
+	}
+
+	var rec models.BerkasSiswaArsip
+	if err := config.DB.First(&rec, uint(id64)).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "data arsip tidak ditemukan"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	fileID, fileName, hasFile := pickFileFromArsip(&rec, fileType)
+	if !hasFile || strings.TrimSpace(fileID) == "" {
+		c.JSON(http.StatusNotFound, gin.H{"error": "berkas tidak tersedia"})
+		return
+	}
+
+	storageKey := strings.ToUpper(strings.TrimSpace(rec.StorageType))
+	reader, originalName, err := helper.DownloadFile(storageKey, fileID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	defer reader.Close()
+
+	nm := strings.TrimSpace(fileName)
+	nm = strings.TrimPrefix(nm, "/")
+	if nm == "" {
+		nm = originalName
+	}
+	if nm == "" {
+		nm = fmt.Sprintf("%s_%d", fileType, rec.ID)
+	}
+
+	ext := filepath.Ext(nm)
+	ctype := mime.TypeByExtension(ext)
+	if ctype == "" {
+		ctype = "application/pdf"
+	}
+
+	disposition := "inline"
+	if strings.Contains(c.FullPath(), "/download/") {
+		disposition = "attachment"
+	}
+	c.Header("Content-Disposition", fmt.Sprintf("%s; filename=\"%s\"", disposition, nm))
+	c.DataFromReader(http.StatusOK, -1, ctype, reader, nil)
 }
 
 func ternary(condition bool, a, b string) string {

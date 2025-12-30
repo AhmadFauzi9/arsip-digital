@@ -5,6 +5,11 @@ import { makeAuthenticatedRequest, getAuthToken } from "@/utils/auth"; // Ambil 
 import { api, backendApi } from "@/utils/config"; // Ambil fungsi Shared URL
 import { safeOpenModal, safeCloseModal } from "@/components/Modal";
 
+function resolveApiBase(opts) {
+  const base = opts?.apiBase;
+  return typeof base === "string" && base.trim() ? base.trim() : "berkas_siswa";
+}
+
 // Fungsi untuk mengambil data berdasarkan tingkat
 export async function fetchBerkasSiswaByTingkat(tingkat) {
   try {
@@ -22,12 +27,14 @@ export async function fetchBerkasSiswaByTingkat(tingkat) {
 }
 
 // --- HELPER: DOWNLOAD SINGLE FILE (Dipakai oleh Multiple Download) ---
-export async function downloadSingleFile(item, fileType) {
+export async function downloadSingleFile(item, fileType, opts = {}) {
   const id = item.ID ?? item.id;
   if (!id) return false;
 
-  // Endpoint Next.js yang baru kita buat: /api/berkas_siswa/download/[id]/[type]
-  const url = api(`/berkas_siswa/download/${id}/${fileType}`);
+  const apiBase = resolveApiBase(opts);
+
+  // Endpoint Next.js: /api/{apiBase}/download/[id]/[type]
+  const url = api(`/${apiBase}/download/${id}/${fileType}`);
   const token = getAuthToken();
 
   try {
@@ -39,10 +46,8 @@ export async function downloadSingleFile(item, fileType) {
     if (res.status === 404) return false; // File tidak ada
     if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
 
-    // Proses Blob untuk Download
     const blob = await res.blob();
 
-    // Ambil nama file dari header jika ada, atau generate sendiri
     let filename = `BERKAS_${fileType.toUpperCase()}_${
       item.nama_siswa || id
     }.pdf`;
@@ -60,7 +65,6 @@ export async function downloadSingleFile(item, fileType) {
     a.click();
     a.remove();
 
-    // Beri jeda sebelum revoke agar download sempat mulai
     setTimeout(() => window.URL.revokeObjectURL(urlObj), 3000);
 
     return true;
@@ -71,7 +75,7 @@ export async function downloadSingleFile(item, fileType) {
 }
 
 // --- FITUR UTAMA: DOWNLOAD MULTIPLE (Ijazah + KK) ---
-export async function handleSingleDownloadMultipleFiles(item) {
+export async function handleSingleDownloadMultipleFiles(item, opts = {}) {
   if (!item) throw new Error("Data item tidak valid.");
 
   let successCount = 0;
@@ -79,19 +83,18 @@ export async function handleSingleDownloadMultipleFiles(item) {
 
   // 1. Download Ijazah
   try {
-    const success = await downloadSingleFile(item, "ijazah");
+    const success = await downloadSingleFile(item, "ijazah", opts);
     if (success) successCount++;
     else failedFiles.push("Ijazah");
   } catch (e) {
     failedFiles.push("Ijazah (Error)");
   }
 
-  // Jeda sedikit agar browser tidak memblokir download kedua
   await new Promise((resolve) => setTimeout(resolve, 800));
 
   // 2. Download KK
   try {
-    const success = await downloadSingleFile(item, "kk");
+    const success = await downloadSingleFile(item, "kk", opts);
     if (success) successCount++;
     else failedFiles.push("KK");
   } catch (e) {
@@ -114,15 +117,17 @@ export async function handleSingleDownloadMultipleFiles(item) {
 // === === FITUR UTAMA: VIEW FILE (BLOB APPROACH) === ===
 
 // Fungsi generic untuk view
-export async function handleDetail(item, type) {
+export async function handleDetail(item, type, opts = {}) {
   const id = item.ID ?? item.id;
   if (!id) throw new Error("ID tidak valid");
 
   safeOpenModal("loading", "Membuka file...");
 
   try {
-    // Panggil endpoint Next.js: /api/berkas_siswa/view/[id]/[type]
-    const url = api(`/berkas_siswa/view/${id}/${type}`);
+    const apiBase = resolveApiBase(opts);
+
+    // Endpoint Next.js: /api/{apiBase}/view/[id]/[type]
+    const url = api(`/${apiBase}/view/${id}/${type}`);
     const token = getAuthToken();
 
     const res = await fetch(url, {
@@ -139,10 +144,8 @@ export async function handleDetail(item, type) {
 
     safeCloseModal();
 
-    // Buka di tab baru
     window.open(blobUrl, "_blank");
 
-    // Cleanup memory setelah tab terbuka (cukup lama agar tab sempat load)
     setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
 
     return true;
@@ -159,14 +162,17 @@ export async function handleDetail(item, type) {
 }
 
 // --- WRAPPER VIEW IJAZAH (Agar kompatibel dengan tombol yang ada) ---
-export async function handleViewIjazah(item, specificType = "ijazah_depan") {
-  // specificType akan diisi 'ijazah_depan' atau 'ijazah_belakang' oleh tombol
-  await handleDetail(item, specificType);
+export async function handleViewIjazah(
+  item,
+  specificType = "ijazah_depan",
+  opts = {}
+) {
+  await handleDetail(item, specificType, opts);
 }
 
-// --- WRAPPER VIEW KK ---
-export async function handleViewKK(item) {
-  await handleDetail(item, "kk");
+// --- WRAPPER VIEW KK (Agar kompatibel dengan tombol yang ada) ---
+export async function handleViewKK(item, opts = {}) {
+  await handleDetail(item, "kk", opts);
 }
 
 // Fungsi untuk memindahkan ke trash
@@ -436,66 +442,54 @@ export async function handlePermanentDeleteKK(item, onSuccess) {
 // --- FUNGSI BARU UNTUK KEBUTUHAN TOOLBAR BARU (BERDASARKAN TAB) ---
 
 // Fungsi untuk mengunduh ZIP berdasarkan kelas
-export async function handleDownloadZipByKelas(kelasName) {
-  // Validasi sederhana
-  if (!kelasName) {
-    throw new Error("Nama kelas tidak valid untuk diunduh.");
+export async function handleDownloadZipByKelas(kelasName, opts = {}) {
+  if (!kelasName) throw new Error("Kelas tidak valid.");
+
+  const apiBase = opts.apiBase || "berkas_siswa"; // ✅ default tetap aktif
+  const tahunAjaran = (opts.tahunAjaran || "").trim();
+
+  const token = getAuthToken();
+  if (!token) throw new Error("Anda belum login.");
+
+  const endpoint = `/api/${apiBase}/download/zip-by-class`; // ✅ dinamis
+
+  const payload = { kelas: kelasName };
+  if (tahunAjaran) payload.tahun_ajaran = tahunAjaran; // ✅ untuk arsip, optional
+
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(text || "Gagal download zip.");
   }
 
-  // URL Route Next.js yang baru kita buat
-  const url = "/api/berkas_siswa/download/zip-by-class";
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
 
-  try {
-    // Kita panggil Route Next.js (Proxy)
-    // Tidak perlu kirim token di header sini secara manual jika route.js memakai cookies(),
-    // TAPI untuk konsistensi helper auth di client, kita bisa pakai fetch biasa.
+  const a = document.createElement("a");
+  a.href = url;
 
-    const res = await fetch(url, {
-      method: "POST", // Ubah jadi POST sesuai route
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ kelas: kelasName }), // Kirim body JSON
-    });
+  // filename dari response (kalau ada)
+  const cd = res.headers.get("content-disposition") || "";
+  const match = cd.match(/filename=([^;]+)/i);
+  const filename = match
+    ? match[1].replaceAll('"', "").trim()
+    : "berkas_siswa.zip";
+  a.download = filename;
 
-    if (!res.ok) {
-      // Coba baca pesan error json jika ada
-      let errorMsg = "Gagal download ZIP";
-      try {
-        const errData = await res.json();
-        errorMsg = errData.details || errData.error || errorMsg;
-      } catch (e) {}
-      throw new Error(errorMsg);
-    }
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
 
-    // Proses Blob (Binary)
-    const blob = await res.blob();
-
-    // Ambil nama file dari header Content-Disposition (jika ada)
-    let filename = `Berkas_${kelasName.replace(/\s/g, "_")}.zip`;
-    const disposition = res.headers.get("Content-Disposition");
-    if (disposition && disposition.includes("filename=")) {
-      const match = disposition.match(/filename="?([^"]+)"?/);
-      if (match && match[1]) {
-        filename = match[1];
-      }
-    }
-
-    // Trigger Download di Browser
-    const blobUrl = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-
-    // Bersihkan memory
-    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 5000);
-  } catch (e) {
-    console.error("Download ZIP Error:", e);
-    throw new Error(e.message || "Terjadi kesalahan saat mengunduh ZIP.");
-  }
+  return "Download berhasil.";
 }
 
 // Fungsi untuk mencetak tabel

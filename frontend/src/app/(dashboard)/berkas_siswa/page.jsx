@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import BerkasSiswaClientPage from "./BerkasSiswaClientPage";
-import api from "@/utils/config";
+import { api } from "@/utils/config";
 
 async function getAllBerkasSiswa() {
   try {

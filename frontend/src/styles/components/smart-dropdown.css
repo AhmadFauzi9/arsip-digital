@@ -1,0 +1,125 @@
+/* =================================================
+   4. Style Action Dropdown (Reusable & Hover)
+   =================================================
+*/
+
+/* Wrapper Utama */
+.action-wrapper {
+  position: relative;
+  display: inline-block;
+  height: 100%; /* Pastikan tinggi mengikuti container agar area hover nyaman */
+}
+
+/* Menu Dropdown Default (Tersembunyi) */
+.custom-dropdown-menu {
+  display: none; /* Hidden by default */
+  position: absolute;
+  top: 100%;
+  right: -20px; /* Align right */
+  width: 160px;
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.365);
+  z-index: 1000;
+  padding: 6px;
+  margin-top: 0px; /* Jarak dari tombol */
+  text-align: left;
+}
+
+/* MEKANISME HOVER: Tampilkan menu saat .dropdown-hover-trigger di-hover */
+.dropdown-hover-trigger:hover .custom-dropdown-menu {
+  display: block;
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+/* Panah Kecil (Pemanis Visual) */
+.custom-dropdown-menu::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 80%; /* Panah tetap di tengah kotak */
+  transform: translateX(-50%);
+  border-width: 0 5px 5px 5px;
+  border-style: solid;
+  border-color: transparent transparent #ffffff transparent;
+}
+
+.custom-dropdown-menu.drop-up::before {
+  top: auto;
+  bottom: -5px;
+  border-width: 5px 5px 0 5px;
+  border-color: #ffffff transparent transparent transparent;
+}
+
+/* Styling Item Dropdown */
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  text-align: left !important;
+  justify-content: flex-start !important; /* Memaksa isi (titik & teks) ke kiri */
+  width: 100%;
+  padding: 5px 10px !important;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: #333;
+  transition: background 0.2s;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dropdown-item:hover {
+  background-color: #f0f7ff;
+  color: #007bff;
+  border: 1px solid #f0f7ff !important;
+}
+
+.dropdown-divider {
+  border-top: 1px solid #eee;
+  margin: 4px 0;
+}
+
+/* Indikator Status (Titik) */
+.dot-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 10px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dot-green {
+  background-color: #28a745;
+  box-shadow: 0 0 4px rgba(40, 167, 69, 0.4);
+}
+
+.dot-red {
+  background-color: #dc3545;
+  opacity: 0.5;
+}
+
+/* Disabled Item */
+.dropdown-item.disabled {
+  color: #adb5bd;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.dropdown-item.disabled:hover {
+  background-color: transparent;
+}
+
+/* Animasi */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

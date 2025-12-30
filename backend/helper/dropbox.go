@@ -22,6 +22,15 @@ type DropboxUploadResponse struct {
 	ID   string `json:"id"`
 }
 
+// ✅ Tambahan: response move_v2 mengembalikan metadata
+type DropboxMoveV2Response struct {
+	Metadata struct {
+		Name        string `json:"name"`
+		PathDisplay string `json:"path_display"`
+		ID          string `json:"id"`
+	} `json:"metadata"`
+}
+
 // Struktur untuk simpan token di memori
 var (
 	dropboxAccessToken  string
@@ -116,41 +125,30 @@ func UploadToDropbox(file io.Reader, fileName string, targetFolder string) (stri
 	// --- Tentukan folder utama berdasarkan targetFolder dari Controller ---
 	var mainFolder string
 
-	// Prioritas 1: Gunakan targetFolder yang dikirim eksplisit dari controller (berisi path lengkap: /Arsip Berkas Siswa/Berkas Siswa X-Y ...)
 	if targetFolder != "" {
 		mainFolder = targetFolder
 	} else {
-		// Logika Fallback lama (Jika controller lupa mengirim targetFolder)
-		// Note: Penggunaan os.Getenv("DROPBOX_BERKAS_FOLDER_CURRENT") yang bermasalah di kode lama DIHAPUS.
 		if strings.Contains(strings.ToLower(fileName), "skl") {
 			mainFolder = os.Getenv("DROPBOX_SKL_FOLDER")
 			if mainFolder == "" {
 				mainFolder = "/Arsip SKL"
 			}
 		} else {
-			// Fallback ke folder utama yang lama (untuk kompatibilitas)
 			mainFolder = os.Getenv("DROPBOX_MAIN_FOLDER")
 			if mainFolder == "" {
-				mainFolder = "/Arsip Ijazah" // Fallback terburuk yang menyebabkan masalah
+				mainFolder = "/Arsip Ijazah"
 			}
 		}
 	}
 
-	// Pastikan folder utama ada (abaikan error kalau sudah ada).
-	// mainFolder sekarang berisi path lengkap, e.g., /Arsip Berkas Siswa/Berkas Siswa 7-A 2024-2025
 	_ = PastikanFolderDropbox(mainFolder)
 
-	// --- Siapkan file untuk upload ---
 	buf := new(bytes.Buffer)
 	if _, err := io.Copy(buf, file); err != nil {
 		return "", "", fmt.Errorf("failed to read file: %v", err)
 	}
 
-	// Gabungkan folder path dan nama file
-	// strings.TrimRight(mainFolder, "/") memastikan tidak ada double slash jika mainFolder sudah diakhiri /
 	dropboxPath := fmt.Sprintf("%s/%s", strings.TrimRight(mainFolder, "/"), fileName)
-
-	// Normalisasi final untuk menghindari double slash
 	dropboxPath = strings.ReplaceAll(dropboxPath, "//", "/")
 
 	req, err := http.NewRequest("POST", "https://content.dropboxapi.com/2/files/upload", buf)
@@ -160,7 +158,6 @@ func UploadToDropbox(file io.Reader, fileName string, targetFolder string) (stri
 
 	req.Header.Set("Authorization", "Bearer "+dropboxToken)
 	req.Header.Set("Content-Type", "application/octet-stream")
-	// "autorename": true akan otomatis mengubah nama file jika terjadi konflik
 	req.Header.Set("Dropbox-API-Arg", fmt.Sprintf(`{"path": "%s","mode": "add","autorename": true,"mute": false}`, dropboxPath))
 
 	resp, err := http.DefaultClient.Do(req)
@@ -179,11 +176,53 @@ func UploadToDropbox(file io.Reader, fileName string, targetFolder string) (stri
 		return "", "", fmt.Errorf("failed to parse Dropbox response: %v", err)
 	}
 
-	// Link mengarah ke folder di Dropbox home, menggunakan nama file hasil autorename (result.Name)
 	link := fmt.Sprintf("https://www.dropbox.com/home%s?preview=%s", strings.TrimRight(mainFolder, "/"), result.Name)
-
-	// result.Path adalah path absolut file di Dropbox, yang kita gunakan sebagai DriveFileID di DB
 	return link, result.Path, nil
+}
+
+// ✅ NEW: Move yang mengembalikan path_display terbaru (penting untuk disimpan ke DB)
+func MoveFileInDropboxWithResult(fromPath, toPath string) (string, error) {
+	accessToken, err := GetDropboxAccessToken()
+	if err != nil {
+		return "", fmt.Errorf("gagal mendapatkan access token: %v", err)
+	}
+
+	apiURL := "https://api.dropboxapi.com/2/files/move_v2"
+
+	fromPath = strings.ReplaceAll(fromPath, "//", "/")
+	toPath = strings.ReplaceAll(toPath, "//", "/")
+
+	if fromPath == toPath {
+		return toPath, nil
+	}
+
+	body := fmt.Sprintf(`{"from_path": "%s", "to_path": "%s", "autorename": true}`, fromPath, toPath)
+
+	req, _ := http.NewRequest("POST", apiURL, strings.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		b, _ := io.ReadAll(resp.Body)
+		return "", fmt.Errorf("dropbox move error: %s - %s", resp.Status, string(b))
+	}
+
+	var mv DropboxMoveV2Response
+	if err := json.NewDecoder(resp.Body).Decode(&mv); err != nil {
+		// fallback: kalau decode gagal, tetap pakai toPath
+		return toPath, nil
+	}
+
+	if strings.TrimSpace(mv.Metadata.PathDisplay) == "" {
+		return toPath, nil
+	}
+	return mv.Metadata.PathDisplay, nil
 }
 
 func GetDownloadURLFromDropbox(fileID string) (string, error) {
@@ -259,41 +298,10 @@ func DownloadFileFromDropbox(fileID string) (io.ReadCloser, string, error) {
 // - id:xxxxxx    (recommended, dari upload response)
 // - /path/to/file.pdf
 // newPath harus berupa path lengkap di Dropbox, contoh: "/Arsip Ijazah/nama_file.pdf"
+// EXISTING: dipertahankan untuk kompatibilitas (signature lama)
 func MoveFileInDropbox(fromPath, toPath string) error {
-	accessToken, err := GetDropboxAccessToken()
-	if err != nil {
-		return fmt.Errorf("gagal mendapatkan access token: %v", err)
-	}
-
-	apiURL := "https://api.dropboxapi.com/2/files/move_v2"
-
-	// Pastikan path tidak ganda
-	fromPath = strings.ReplaceAll(fromPath, "//", "/")
-	toPath = strings.ReplaceAll(toPath, "//", "/")
-
-	// Jika path sama, skip (hindari duplicated_or_nested_paths)
-	if fromPath == toPath {
-		return nil
-	}
-
-	body := fmt.Sprintf(`{"from_path": "%s", "to_path": "%s", "autorename": true}`, fromPath, toPath)
-
-	req, _ := http.NewRequest("POST", apiURL, strings.NewReader(body))
-	req.Header.Set("Authorization", "Bearer "+accessToken)
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != 200 {
-		b, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("dropbox move error: %s - %s", resp.Status, string(b))
-	}
-
-	return nil
+	_, err := MoveFileInDropboxWithResult(fromPath, toPath)
+	return err
 }
 
 // RenameFileInDropbox - lakukan rename dengan memanggil Move ke path target yang berisi nama baru.

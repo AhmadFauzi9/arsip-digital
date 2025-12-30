@@ -6,6 +6,7 @@ import Modal from "../Modal";
 import { makeAuthenticatedRequest } from "@/utils/auth";
 import { api } from "@/utils/config";
 import { validateArchiveForm } from "@/utils/validation";
+import Icon from "@/components/ui/Icon";
 
 export default function UploadSKLForm() {
   const MAX_FILE_SIZE_MB = parseInt(
@@ -162,10 +163,10 @@ export default function UploadSKLForm() {
   return (
     <div className="container-upload">
       <div className="card-header">
-        <img
-          src="/icons/upload-black.svg"
+        <Icon
+          src="/icons/upload-cloud.svg"
           alt="Upload Icon"
-          className="icons"
+          className="icon-title"
         />
         <div className="title">
           <h1>Upload Single SKL</h1>

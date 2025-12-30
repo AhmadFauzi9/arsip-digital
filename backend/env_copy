@@ -58,6 +58,9 @@ DROPBOX_TRASH_SKL_FOLDER=/Trash Arsip SKL
 ############################################################
 DROPBOX_MAIN_FOLDER_BERKAS=/Berkas Siswa
 DROPBOX_TRASH_FOLDER_BERKAS=/Trash Berkas Siswa
+DROPBOX_MAIN_FOLDER_ARSIP_BERKAS=/Arsip Berkas Siswa
+# Placeholder: %s (kelas), %s (tahun_ajaran)
+DROPBOX_ARSIP_BERKAS_SUBFOLDER_FORMAT=Kelas %s TA %s
 
 ############################################################
 # KONFIGURASI GOOGLE DRIVE

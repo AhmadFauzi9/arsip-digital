@@ -241,7 +241,7 @@
 }
 
 .submenu a {
-  padding: 0.7rem !important;
+  padding: 0.5rem 0.7rem !important;
   margin: 2px 0;
 
   -webkit-font-smoothing: antialiased; /* Umumnya sudah ada, tapi konfirmasi */

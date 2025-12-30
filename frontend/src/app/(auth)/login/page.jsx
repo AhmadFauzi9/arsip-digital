@@ -16,6 +16,9 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
   const router = useRouter();
 
+  const descriptionText =
+    "Arsip-Digital adalah sebuah aplikasi berbasis web yang dikembangkan untuk mengelola data dan dokumen akademik secara digital, dan aman dalam satu platform terintegrasi. Sistem ini dirancang untuk memudahkan proses pengarsipan ijazah, pengelolaan data siswa, hingga keperluan administrasi sekolah lainnya, dengan antarmuka modern dan alur kerja yang efisien.";
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage(""); // Reset pesan error setiap kali mencoba login
@@ -74,14 +77,7 @@ export default function LoginPage() {
             <h1 className="title-content">ARSIP DIGITAL</h1>
           </div>
           <div className="app-description">
-            <p>
-              Arsip-Digital adalah sebuah aplikasi berbasis web yang
-              dikembangkan untuk mengelola data dan dokumen akademik secara
-              digital, dan aman dalam satu platform terintegrasi. Sistem ini
-              dirancang untuk memudahkan proses pengarsipan ijazah, pengelolaan
-              data siswa, hingga keperluan administrasi sekolah lainnya, dengan
-              antarmuka modern dan alur kerja yang efisien.
-            </p>
+            <p>{descriptionText}</p>
             <p className="medsos">
               <Image
                 src="/icons/medsos.svg"

@@ -669,7 +669,7 @@ export default function Sidebar() {
                   data-tooltip="Upload Ijazah"
                 >
                   <Icon
-                    src="/icons/upload-white.svg"
+                    src="/icons/upload-cloud.svg"
                     className="icon"
                     aria-hidden="true"
                   />
@@ -787,7 +787,7 @@ export default function Sidebar() {
                 data-tooltip="Upload SKL"
               >
                 <Icon
-                  src="/icons/upload-white.svg"
+                  src="/icons/upload-cloud.svg"
                   className="icon"
                   aria-hidden="true"
                 />
@@ -829,7 +829,7 @@ export default function Sidebar() {
                 data-tooltip="Log Batch SKL"
               >
                 <Icon
-                  src="/icons/upload-white.svg"
+                  src="/icons/upload-batch-white.svg"
                   className="icon"
                   aria-hidden="true"
                 />

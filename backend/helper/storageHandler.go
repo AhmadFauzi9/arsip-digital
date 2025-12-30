@@ -10,12 +10,11 @@ import (
 	"strings"
 )
 
-// Struct hasil upload
 type UploadResult struct {
 	Link       string
 	FileID     string
 	FileName   string
-	StorageRef string // misalnya path Dropbox atau ID Drive
+	StorageRef string
 }
 
 // Upload file berdasarkan storageType
@@ -68,6 +67,30 @@ func DownloadFile(storageType, fileID string) (io.ReadCloser, string, error) {
 	}
 }
 
+// ✅ NEW: Move yang mengembalikan “identifier” terbaru (khusus Dropbox: path_display baru)
+func MoveFileWithResult(storageType, fileID, targetPath string) (string, error) {
+	switch storageType {
+	case "GOOGLE_DRIVE":
+		if err := MoveFileInDrive(fileID, targetPath); err != nil {
+			return "", err
+		}
+		// Drive ID tetap sama
+		return fileID, nil
+
+	case "DROPBOX":
+		return MoveFileInDropboxWithResult(fileID, targetPath)
+
+	case "IDCLOUDHOST":
+		if err := MoveFileInIdCloudHost(fileID, targetPath); err != nil {
+			return "", err
+		}
+		return targetPath, nil
+
+	default:
+		return "", errors.New("move file tidak dikenali untuk storage type: " + storageType)
+	}
+}
+
 // Pindah file ke folder (semua storage jika mendukung)
 func MoveFile(storageType, fileID, targetPath string) error {
 	switch storageType {
@@ -92,7 +115,7 @@ func RenameFile(storageType, fileID, newName string) error {
 	case "IDCLOUDHOST":
 		return RenameFileInIdCloudHost(fileID, newName)
 	default:
-		return errors.New("rename file tidak dikenali untuk storage type: " + storageType)
+		return errors.New("rename file tidak dikenali: " + storageType)
 	}
 }
 

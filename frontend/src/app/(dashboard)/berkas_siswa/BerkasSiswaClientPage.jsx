@@ -13,11 +13,62 @@ import {
 import ActionButtonsBerkasSiswa from "@/components/berkas_siswa/ActionButtonsBerkasSiswa";
 import Icon from "@/components/ui/Icon";
 
+// --- HELPERS: SORT KELAS (agar urut 9A, 9B, 9C meski format 9-A / 9 A / 9A) ---
+const normalizeKelasKey = (kelas) =>
+  (kelas || "")
+    .toString()
+    .toUpperCase()
+    .replace(/[\s_-]/g, "") // buang spasi, underscore, strip
+    .trim();
+
+const kelasSortKey = (kelas) => {
+  const raw = (kelas || "").toString();
+  const s = normalizeKelasKey(raw);
+  if (!s) return { grade: 0, suffix: "", raw };
+
+  // Roman numerals
+  if (s.startsWith("XII")) return { grade: 12, suffix: s.slice(3), raw };
+  if (s.startsWith("XI")) return { grade: 11, suffix: s.slice(2), raw };
+  if (s.startsWith("X")) return { grade: 10, suffix: s.slice(1), raw };
+
+  // Angka di depan (bisa 7/8/9 dst)
+  const m = s.match(/^(\d+)(.*)$/);
+  if (!m) return { grade: 0, suffix: s, raw };
+  return { grade: parseInt(m[1], 10) || 0, suffix: m[2] || "", raw };
+};
+
+const compareKelasTabs = (a, b) => {
+  const A = kelasSortKey(a);
+  const B = kelasSortKey(b);
+
+  if (A.grade !== B.grade) return A.grade - B.grade;
+
+  const sa = A.suffix || "";
+  const sb = B.suffix || "";
+  const cmpSuffix = sa.localeCompare(sb, "id", {
+    numeric: true,
+    sensitivity: "base",
+  });
+  if (cmpSuffix !== 0) return cmpSuffix;
+
+  // fallback supaya stabil
+  return (A.raw || "").localeCompare(B.raw || "", "id", {
+    numeric: true,
+    sensitivity: "base",
+  });
+};
+
 // --- MAIN COMPONENT ---
 export default function BerkasSiswaClientPage({
   tingkat,
   initialAllData,
   initialActiveTab,
+
+  // NEW (untuk arsip & konsistensi implementasi menu)
+  titlePrefix = "",
+  readOnly = false,
+  apiBase = "berkas_siswa",
+  tahunAjaran = "",
 }) {
   const [data, setData] = useState([]);
   const [allData, setAllData] = useState(initialAllData || []);
@@ -46,22 +97,22 @@ export default function BerkasSiswaClientPage({
 
   const handleOpenUploadBatch = () => setIsUploadBatchOpen(true);
 
-  // --- 🔥 TAMBAHAN: HANDLER ADD SISWA ---
+  // --- 🔥 HANDLER ADD SISWA ---
   const handleAddSiswa = () => {
     setUploadItem({
       kelas: activeTab || "VII A",
-      tahun_ajaran: classInfo.tahun_ajaran || "2024/2025",
+      // konsisten format tahun ajaran
+      tahun_ajaran: classInfo.tahun_ajaran || tahunAjaran || "2024-2025",
     });
     setIsUploadOpen(true);
   };
 
-  // --- NEW: HANDLER SEARCH ---
+  // --- HANDLER SEARCH ---
   const handleSearch = (e) => {
     setSearchQuery(e.target.value);
   };
 
   // --- EFFECTS ---
-  // 1. Setup Data & Search Logic
   useEffect(() => {
     if (Modal.initializeHelpers) Modal.initializeHelpers(setModal);
 
@@ -92,11 +143,14 @@ export default function BerkasSiswaClientPage({
               case "kelas_12":
                 kelasPrefix = "XII";
                 break;
+              default:
+                kelasPrefix = "";
+                break;
             }
-            return kelas.startsWith(kelasPrefix);
+            return kelasPrefix ? kelas.startsWith(kelasPrefix) : true;
           })
       ),
-    ].sort();
+    ].sort(compareKelasTabs);
 
     setClasses(uniqueClasses);
 
@@ -113,21 +167,21 @@ export default function BerkasSiswaClientPage({
     }
 
     // --- LOGIKA FILTER DATA (Tabs + Search) ---
-    // 1. Ambil data sesuai Tab (Kelas)
     let filteredData = allData.filter((item) => item.kelas === nextTab);
 
-    // 2. Ambil Info Kelas (Wali kelas dll) dari data mentah tab tersebut
+    // Info kelas (wali kelas dll)
     if (filteredData.length > 0) {
       setClassInfo({
         kelas: filteredData[0].kelas,
         wali_kelas: filteredData[0].wali_kelas || "Tidak diketahui",
-        tahun_ajaran: filteredData[0].tahun_ajaran || "2024-2025",
+        tahun_ajaran:
+          filteredData[0].tahun_ajaran || tahunAjaran || "2024-2025",
       });
     } else {
       setClassInfo({});
     }
 
-    // 3. Terapkan Search (Jika ada query)
+    // Terapkan Search
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
       filteredData = filteredData.filter((item) => {
@@ -144,15 +198,25 @@ export default function BerkasSiswaClientPage({
     }
 
     setData(filteredData);
-  }, [allData, activeTab, initialActiveTab, searchQuery]); // Tambahkan searchQuery ke dependency
+  }, [allData, activeTab, initialActiveTab, searchQuery, tahunAjaran]);
 
   const refreshData = async () => {
     setLoading(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 300));
-      const res = await makeAuthenticatedRequest(api(`/berkas_siswa/list`), {
+
+      const base = apiBase || "berkas_siswa";
+      let path = `/${base}/list`;
+
+      // khusus halaman arsip: tetap per tahun ajaran
+      if (readOnly && tahunAjaran) {
+        path += `?tahun_ajaran=${encodeURIComponent(tahunAjaran)}`;
+      }
+
+      const res = await makeAuthenticatedRequest(api(path), {
         method: "GET",
       });
+
       const arr = Array.isArray(res) ? res : res?.data ?? [];
       setAllData(arr);
     } catch (err) {
@@ -164,9 +228,6 @@ export default function BerkasSiswaClientPage({
 
   const handleTabChange = (kelas) => {
     setActiveTab(kelas);
-    // Saat ganti tab, search query tidak di-reset agar user bisa cari nama yang sama di kelas lain,
-    // atau jika ingin reset otomatis, uncomment baris bawah:
-    // setSearchQuery("");
   };
 
   // --- STYLING HELPERS ---
@@ -309,11 +370,18 @@ export default function BerkasSiswaClientPage({
               setUploadItem(item);
               setIsUploadOpen(true);
             }}
+            // NOTE: readOnly mode akan kita rapikan di File 3
+            readOnly={readOnly}
+            apiBase={apiBase}
           />
         </tr>
       );
     });
   };
+
+  const titleMain =
+    (titlePrefix ? `${titlePrefix} ` : "Berkas ") +
+    (tingkat ? tingkat.replace("_", " ") : "");
 
   return (
     <div className="arsip-ijazah-body">
@@ -325,12 +393,10 @@ export default function BerkasSiswaClientPage({
             className="icon-title"
           />
           <div className="title">
-            <h1 className="title-berkas-siswa">
-              Berkas {tingkat ? tingkat.replace("_", " ") : ""}
-            </h1>
+            <h1 className="title-berkas-siswa">{titleMain}</h1>
           </div>
 
-          {/* --- NEW: SEARCH INPUT --- */}
+          {/* SEARCH INPUT */}
           <div className="title" style={{ marginLeft: "auto" }}>
             <div className="container-search">
               <input
@@ -339,7 +405,7 @@ export default function BerkasSiswaClientPage({
                 placeholder="Cari Nama/NISN/Induk..."
                 value={searchQuery}
                 onChange={handleSearch}
-                style={{ minWidth: "250px" }} // Style opsional agar tidak kekecilan
+                style={{ minWidth: "250px" }}
               />
             </div>
           </div>
@@ -396,6 +462,7 @@ export default function BerkasSiswaClientPage({
                   </tr>
                 </tbody>
               </table>
+
               <ToolbarBerkasSiswaAction
                 selectedItems={selectedItems}
                 openModal={safeOpenModal}
@@ -404,6 +471,11 @@ export default function BerkasSiswaClientPage({
                 onUploadBatch={handleOpenUploadBatch}
                 activeTab={activeTab}
                 onAddSiswa={handleAddSiswa}
+                // ✅ NEW untuk arsipkan kelas tab aktif
+                tahunAjaran={classInfo.tahun_ajaran || tahunAjaran}
+                allData={allData}
+                readOnly={readOnly}
+                apiBase={apiBase}
               />
             </div>
 
@@ -431,6 +503,8 @@ export default function BerkasSiswaClientPage({
           </div>
         </div>
       </div>
+
+      {/* Upload modal: otomatis tetap aman karena toolbar hide saat readOnly */}
       <UploadBerkasSiswaForm
         isOpen={isUploadOpen}
         onClose={() => {
@@ -445,6 +519,7 @@ export default function BerkasSiswaClientPage({
         }}
         onError={(msg) => safeOpenModal("error", msg, "Upload Gagal")}
       />
+
       <UploadBatchBerkasSiswaForm
         isOpen={isUploadBatchOpen}
         onClose={() => setIsUploadBatchOpen(false)}

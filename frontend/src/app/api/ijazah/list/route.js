@@ -1,6 +1,7 @@
 // FILE: src/app/api/ijazah/list/route.js
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { backendApi } from "@/utils/config";
 
 export async function GET(request) {
   try {
@@ -11,12 +12,7 @@ export async function GET(request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Arahkan ke Backend Go Anda (Ganti URL backend sesuai endpoint asli Anda)
-    const BACKEND_API_BASE =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
-    const backendUrl = `${BACKEND_API_BASE}/api/ijazah/list`; // Sesuaikan dengan route Go Anda
-
-    const backendResponse = await fetch(backendUrl, {
+    const backendResponse = await fetch(backendApi(`/ijazah/list`), {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,

@@ -57,11 +57,13 @@ a {
 @import url("../styles/components/pagination.css");
 @import url("../styles/components/spinner.css");
 @import url("../styles/components/tab.css");
+@import url("../styles/components/smart-dropdown.css");
 @import url("../styles/components/modal-edit-ijazah.css");
 
 /* --- Page Specific Styles --- */
 @import url("../styles/arsip-ijazah.css");
 @import url("../styles/berkas_siswa.css");
+@import url("../styles/arsip_berkas_siswa.css");
 @import url("../styles/login.css");
 @import url("../styles/print.css");
 @import url("../styles/settings.css");

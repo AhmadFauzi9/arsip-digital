@@ -2,323 +2,331 @@
 package services
 
 import (
+	"arsip-digital/backend/config"
+	"arsip-digital/backend/helper"
+	"arsip-digital/backend/models"
 	"errors"
 	"fmt"
-	"regexp"
+	"path"
 	"strings"
 	"time"
 
 	"gorm.io/gorm"
-
-	"arsip-digital/backend/models"
 )
 
-type ValidationError struct {
-	Message           string   `json:"message"`
-	IncompleteCount   int      `json:"incomplete_count"`
-	IncompletePreview []string `json:"incomplete_preview"`
+// Arsip Berkas Siswa/Kelas 9A TA 2025-2026
+func buildArchiveFolderName(kelas, tahunAjaran string) string {
+	k := normalizeKelasForFolder(kelas)
+	ta := strings.TrimSpace(tahunAjaran)
+	return fmt.Sprintf("Kelas %s TA %s", k, ta)
 }
 
-func (e *ValidationError) Error() string { return e.Message }
-
-type ArchiveSummary struct {
-	Archived int `json:"archived"`
-	Deleted  int `json:"deleted"`
-}
-
-type PromoteSummary struct {
-	Updated int `json:"updated"`
-}
-
-type RolloverSummary struct {
-	FromTahunAjaran string         `json:"from_tahun_ajaran"`
-	ToTahunAjaran   string         `json:"to_tahun_ajaran"`
-	ArsipKelasAkhir ArchiveSummary `json:"arsip_kelas_akhir"`
-	NaikKelas8      PromoteSummary `json:"naik_kelas_8"`
-	NaikKelas7      PromoteSummary `json:"naik_kelas_7"`
-}
-
-func normalizeTahunAjaran(raw string) string {
-	raw = strings.TrimSpace(raw)
-	re := regexp.MustCompile(`\d{4}`)
-	years := re.FindAllString(raw, -1)
-	if len(years) >= 2 {
-		return fmt.Sprintf("%s-%s", years[0], years[1])
+func normalizeKelasForFolder(kelas string) string {
+	s := strings.ToUpper(strings.TrimSpace(kelas))
+	s = strings.ReplaceAll(s, "-", "")
+	s = strings.ReplaceAll(s, " ", "")
+	if s == "" {
+		return "UNKNOWN"
 	}
-	return raw
+	return s
 }
 
-func kelasPrefixes(tingkat string) []string {
-	switch tingkat {
-	case "kelas_7":
-		return []string{"7", "VII"}
-	case "kelas_8":
-		return []string{"8", "VIII"}
-	case "kelas_9":
-		return []string{"9", "IX"}
-	case "kelas_10":
-		return []string{"10", "X"}
-	case "kelas_11":
-		return []string{"11", "XI"}
-	case "kelas_12":
-		return []string{"12", "XII"}
-	default:
-		return []string{}
+// sanitizeFilename memastikan nama file aman untuk dipakai di path (tidak absolute, tidak traversal),
+// lalu memanggil helper.SanitizeFileName() (punyamu) untuk konsistensi sanitasi.
+func sanitizeFilename(name string, fallback string) string {
+	n := strings.TrimSpace(name)
+	n = strings.TrimPrefix(n, "/")
+	n = path.Base(n)
+	if n == "." || n == ".." {
+		n = ""
 	}
+	if strings.TrimSpace(n) == "" {
+		n = strings.TrimSpace(fallback)
+	}
+	if strings.TrimSpace(n) == "" {
+		n = "file.pdf"
+	}
+	return helper.SanitizeFileName(n)
 }
 
-func isEmpty(s string) bool { return strings.TrimSpace(s) == "" }
+func parseKelasLevel(kelas string) int {
+	kelasUpper := strings.ToUpper(strings.TrimSpace(kelas))
 
-func hasPrefixAny(kelas string, prefixes []string) bool {
-	k := strings.TrimSpace(kelas)
-	for _, p := range prefixes {
-		if strings.HasPrefix(k, p) {
-			return true
+	if strings.HasPrefix(kelasUpper, "XII") {
+		return 12
+	}
+	if strings.HasPrefix(kelasUpper, "XI") {
+		return 11
+	}
+	if strings.HasPrefix(kelasUpper, "X") {
+		return 10
+	}
+
+	if len(kelasUpper) > 0 && kelasUpper[0] >= '0' && kelasUpper[0] <= '9' {
+		return int(kelasUpper[0] - '0')
+	}
+	return 0
+}
+
+func nextKelas(kelas string) (string, error) {
+	level := parseKelasLevel(kelas)
+	if level == 0 {
+		return "", fmt.Errorf("kelas tidak valid: %s", kelas)
+	}
+
+	rest := ""
+	trim := strings.TrimSpace(kelas)
+	if len(trim) > 1 {
+		rest = trim[1:]
+	}
+
+	return fmt.Sprintf("%d%s", level+1, rest), nil
+}
+
+func ArchiveKelas9AndDeleteFromActive(tahunAjaran string, archivedBy *uint) error {
+	return archiveKelas9AndDeleteFromActive(tahunAjaran, "", archivedBy)
+}
+
+func ArchiveKelas9ByKelasAndDeleteFromActive(tahunAjaran string, kelas string, archivedBy *uint) error {
+	return archiveKelas9AndDeleteFromActive(tahunAjaran, kelas, archivedBy)
+}
+
+func archiveKelas9AndDeleteFromActive(tahunAjaran string, kelasFilter string, archivedBy *uint) error {
+	db := config.DB
+	return db.Transaction(func(tx *gorm.DB) error {
+		var kelas9 []models.BerkasSiswa
+
+		tahunAjaran = strings.TrimSpace(tahunAjaran)
+		kelasFilter = strings.TrimSpace(kelasFilter)
+
+		if tahunAjaran == "" {
+			return errors.New("tahun ajaran wajib diisi")
 		}
-	}
-	return false
-}
 
-func nextKelasLabel(kelas, fromTingkat, toTingkat string) string {
-	s := strings.TrimSpace(kelas)
+		normalizedKelas := ""
+		if kelasFilter != "" {
+			normalizedKelas = normalizeKelasForFolder(kelasFilter)
 
-	// Numeric case: "8A" / "8 A" / "08-A" (ambil prefix angka 1-2 digit)
-	numRe := regexp.MustCompile(`^(\d{1,2})(\s*.*)$`)
-	if m := numRe.FindStringSubmatch(s); len(m) == 3 {
-		fromNum := strings.ReplaceAll(fromTingkat, "kelas_", "")
-		toNum := strings.ReplaceAll(toTingkat, "kelas_", "")
-		if m[1] == fromNum {
-			return toNum + m[2]
-		}
-	}
-
-	// Roman case: "VIII A"
-	romanRe := regexp.MustCompile(`^(VII|VIII|IX|X|XI|XII)(\s*.*)$`)
-	if m := romanRe.FindStringSubmatch(s); len(m) == 3 {
-		romanMap := map[string]string{
-			"VII":  "VIII",
-			"VIII": "IX",
-			"IX":   "X",
-			"X":    "XI",
-			"XI":   "XII",
-		}
-		if next, ok := romanMap[m[1]]; ok {
-			return next + m[2]
-		}
-	}
-
-	return kelas // fallback: biarkan apa adanya
-}
-
-// ArsipkanKelasAkhir memindahkan data kelas akhir (mis. kelas_9 / kelas_12) dari table aktif
-// ke table berkas_siswa_arsip.
-//
-// Hard-delete dari table aktif dilakukan supaya table aktif tetap ringan.
-// Kalau ingin soft-delete, ganti Unscoped().Delete -> Delete.
-func ArsipkanKelasAkhir(db *gorm.DB, tingkatAkhir, tahunAjaran string, actorID *uint) (*ArchiveSummary, error) {
-	if tingkatAkhir == "" || tahunAjaran == "" {
-		return nil, errors.New("tingkatAkhir dan tahunAjaran wajib diisi")
-	}
-	year := normalizeTahunAjaran(tahunAjaran)
-
-	prefixes := kelasPrefixes(tingkatAkhir)
-	if len(prefixes) == 0 {
-		return nil, fmt.Errorf("tingkat tidak didukung: %s", tingkatAkhir)
-	}
-
-	var siswa []models.BerkasSiswa
-	if err := db.Where("tahun_ajaran = ?", year).Find(&siswa).Error; err != nil {
-		return nil, err
-	}
-
-	// Filter sesuai kelas akhir prefix
-	var target []models.BerkasSiswa
-	for _, it := range siswa {
-		if hasPrefixAny(it.Kelas, prefixes) {
-			target = append(target, it)
-		}
-	}
-
-	// Validasi INDUK & NISN wajib lengkap sebelum masuk arsip
-	var incompletePreview []string
-	incompleteCount := 0
-	for _, it := range target {
-		if isEmpty(it.Induk) || isEmpty(it.NISN) {
-			incompleteCount++
-			if len(incompletePreview) < 5 {
-				incompletePreview = append(incompletePreview, fmt.Sprintf("%s (%s)", it.NamaSiswa, it.Kelas))
+			if normalizedKelas == "9" {
+				normalizedKelas = ""
+			} else {
+				if !strings.HasPrefix(normalizedKelas, "9") {
+					return fmt.Errorf("hanya boleh mengarsipkan kelas 9. kelas diterima: %s", kelasFilter)
+				}
 			}
 		}
-	}
-	if incompleteCount > 0 {
-		return nil, &ValidationError{
-			Message:           fmt.Sprintf("Masih ada %d siswa INDUK/NISN kosong. Lengkapi dulu sebelum arsip.", incompleteCount),
-			IncompleteCount:   incompleteCount,
-			IncompletePreview: incompletePreview,
-		}
-	}
 
-	now := time.Now()
-	summary := &ArchiveSummary{}
-
-	err := db.Transaction(func(tx *gorm.DB) error {
-		// 1) insert ke table arsip
-		arsips := make([]models.BerkasSiswaArsip, 0, len(target))
-		for _, it := range target {
-			a := models.BerkasSiswaArsip{
-				BerkasSiswa: it,
-				OriginalID:  it.ID,
-				ArchivedAt:  now,
-				ArchivedBy:  actorID,
-			}
-			// pastikan id baru di table arsip
-			a.ID = 0
-			arsips = append(arsips, a)
-		}
-
-		if len(arsips) > 0 {
-			if err := tx.CreateInBatches(&arsips, 200).Error; err != nil {
+		if normalizedKelas != "" {
+			if err := tx.
+				Where("tahun_ajaran = ?", tahunAjaran).
+				Where("kelas LIKE ?", "9%").
+				Where("UPPER(REPLACE(REPLACE(kelas,'-',''),' ','')) = ?", normalizedKelas).
+				Find(&kelas9).Error; err != nil {
 				return err
 			}
-			summary.Archived = len(arsips)
-		}
-
-		// 2) hard-delete dari table aktif
-		if len(target) > 0 {
-			ids := make([]uint, 0, len(target))
-			for _, it := range target {
-				ids = append(ids, it.ID)
-			}
-			res := tx.Unscoped().Where("id IN ?", ids).Delete(&models.BerkasSiswa{})
-			if res.Error != nil {
-				return res.Error
-			}
-			summary.Deleted = int(res.RowsAffected)
-		}
-
-		return nil
-	})
-
-	return summary, err
-}
-
-// NaikkanKelas memindahkan kelas (tingkat) dan tahun ajaran pada data aktif.
-// Contoh: kelas_8 2024-2025 -> kelas_9 2025-2026
-func NaikkanKelas(db *gorm.DB, fromTingkat, toTingkat, fromTahunAjaran, toTahunAjaran string) (*PromoteSummary, error) {
-	if fromTingkat == "" || toTingkat == "" || fromTahunAjaran == "" || toTahunAjaran == "" {
-		return nil, errors.New("from/to tingkat & tahun ajaran wajib diisi")
-	}
-
-	fromYear := normalizeTahunAjaran(fromTahunAjaran)
-	toYear := normalizeTahunAjaran(toTahunAjaran)
-
-	fromPrefixes := kelasPrefixes(fromTingkat)
-	toPrefixes := kelasPrefixes(toTingkat)
-	if len(fromPrefixes) == 0 || len(toPrefixes) == 0 {
-		return nil, fmt.Errorf("tingkat tidak didukung: %s -> %s", fromTingkat, toTingkat)
-	}
-
-	// Proteksi duplikasi: toTingkat di toYear harus masih kosong
-	{
-		var check []models.BerkasSiswa
-		if err := db.Where("tahun_ajaran = ?", toYear).Find(&check).Error; err != nil {
-			return nil, err
-		}
-		for _, it := range check {
-			if hasPrefixAny(it.Kelas, toPrefixes) {
-				return nil, fmt.Errorf("data %s tahun ajaran %s sudah ada. Batalkan untuk menghindari duplikasi", toTingkat, toYear)
+		} else {
+			if err := tx.
+				Where("tahun_ajaran = ? AND kelas LIKE ?", tahunAjaran, "9%").
+				Find(&kelas9).Error; err != nil {
+				return err
 			}
 		}
-	}
 
-	// Proteksi urutan agar data tidak acak:
-	// - kelas_8 -> kelas_9: kelas_9 tahun fromYear harus sudah kosong (sudah diarsip)
-	if fromTingkat == "kelas_8" && toTingkat == "kelas_9" {
-		var check []models.BerkasSiswa
-		if err := db.Where("tahun_ajaran = ?", fromYear).Find(&check).Error; err != nil {
-			return nil, err
+		if len(kelas9) == 0 {
+			if normalizedKelas != "" {
+				return fmt.Errorf("tidak ada data kelas %s untuk tahun ajaran %s", normalizedKelas, tahunAjaran)
+			}
+			return errors.New("tidak ada data kelas 9 untuk tahun ajaran tersebut")
 		}
-		for _, it := range check {
-			if hasPrefixAny(it.Kelas, toPrefixes) {
-				return nil, fmt.Errorf("kelas_9 tahun ajaran %s masih ada, arsipkan dulu sebelum naikkan kelas_8", fromYear)
+
+		// 2) Validasi identitas wajib lengkap sebelum arsip
+		var invalidNames []string
+		for _, r := range kelas9 {
+			if strings.TrimSpace(r.Induk) == "" || strings.TrimSpace(r.NISN) == "" {
+				n := strings.TrimSpace(r.NamaSiswa)
+				if n == "" {
+					n = fmt.Sprintf("id=%d", r.ID)
+				}
+				invalidNames = append(invalidNames, n)
 			}
 		}
-	}
-	// - kelas_7 -> kelas_8: kelas_8 tahun fromYear harus sudah kosong (sudah dinaikkan)
-	if fromTingkat == "kelas_7" && toTingkat == "kelas_8" {
-		var check []models.BerkasSiswa
-		if err := db.Where("tahun_ajaran = ?", fromYear).Find(&check).Error; err != nil {
-			return nil, err
-		}
-		for _, it := range check {
-			if hasPrefixAny(it.Kelas, toPrefixes) { // toPrefixes = kelas_8 prefixes
-				return nil, fmt.Errorf("kelas_8 tahun ajaran %s masih ada, naikkan kelas_8 → kelas_9 dulu sebelum naikkan kelas_7", fromYear)
+		if len(invalidNames) > 0 {
+			show := invalidNames
+			if len(show) > 10 {
+				show = show[:10]
 			}
-		}
-	}
-
-	summary := &PromoteSummary{}
-
-	err := db.Transaction(func(tx *gorm.DB) error {
-		var siswa []models.BerkasSiswa
-		if err := tx.Where("tahun_ajaran = ?", fromYear).Find(&siswa).Error; err != nil {
-			return err
+			return fmt.Errorf("gagal arsip: masih ada %d siswa INDUK/NISN kosong (contoh: %s)",
+				len(invalidNames), strings.Join(show, ", "))
 		}
 
-		for _, it := range siswa {
-			if !hasPrefixAny(it.Kelas, fromPrefixes) {
+		// 3) Pindahkan file fisik ke folder arsip
+		archiveRoot := config.GetEnv("DROPBOX_MAIN_FOLDER_ARSIP_BERKAS", "/Arsip Berkas Siswa")
+
+		for i := range kelas9 {
+			r := &kelas9[i]
+
+			storageKey := strings.ToUpper(strings.TrimSpace(r.StorageType))
+			if storageKey != "DROPBOX" {
 				continue
 			}
-			newKelas := nextKelasLabel(it.Kelas, fromTingkat, toTingkat)
-			res := tx.Model(&models.BerkasSiswa{}).Where("id = ?", it.ID).Updates(map[string]any{
-				"kelas":        newKelas,
-				"tahun_ajaran": toYear,
-			})
-			if res.Error != nil {
-				return res.Error
+
+			destFolder := path.Join(archiveRoot, buildArchiveFolderName(r.Kelas, r.TahunAjaran))
+
+			if err := helper.PastikanFolderDropbox(destFolder); err != nil {
+				return fmt.Errorf("gagal memastikan folder dropbox '%s': %w", destFolder, err)
 			}
-			summary.Updated += int(res.RowsAffected)
+
+			moved := map[string]bool{}
+
+			// ✅ moveOne update field DriveFileID ke path baru
+			moveOne := func(fileID *string, fileName, fallback string) error {
+				id := strings.TrimSpace(*fileID)
+				if id == "" {
+					return nil
+				}
+				if moved[id] {
+					return nil
+				}
+
+				name := sanitizeFilename(fileName, fallback)
+				targetPath := path.Join(destFolder, name)
+
+				if err := helper.MoveFile(storageKey, id, targetPath); err != nil {
+					return fmt.Errorf("gagal move file (%s) ke '%s': %w", id, targetPath, err)
+				}
+
+				// ✅ inilah kuncinya: simpan path baru
+				*fileID = targetPath
+				moved[id] = true
+				return nil
+			}
+
+			base := strings.TrimSpace(r.NISN)
+			if base == "" {
+				base = fmt.Sprintf("id_%d", r.ID)
+			}
+
+			if err := moveOne(&r.DriveFileIDIjazahDepan, r.NamaFileIjazahDepan, fmt.Sprintf("Ijazah_Depan_%s.pdf", base)); err != nil {
+				return err
+			}
+			if err := moveOne(&r.DriveFileIDIjazahBelakang, r.NamaFileIjazahBelakang, fmt.Sprintf("Transkrip_%s.pdf", base)); err != nil {
+				return err
+			}
+			if err := moveOne(&r.DriveFileIDKK, r.NamaFileKK, fmt.Sprintf("KK_%s.pdf", base)); err != nil {
+				return err
+			}
 		}
+
+		// 4) Bulk insert ke table arsip
+		now := time.Now()
+		arsipRecords := make([]models.BerkasSiswaArsip, 0, len(kelas9))
+		for _, r := range kelas9 {
+			arsipRecords = append(arsipRecords, models.BerkasSiswaArsip{
+				NamaSiswa:   r.NamaSiswa,
+				Induk:       r.Induk,
+				NISN:        r.NISN,
+				Kelas:       strings.TrimSpace(r.Kelas),
+				TahunAjaran: r.TahunAjaran,
+				Keterangan:  r.Keterangan,
+
+				HasIjazahDepan:         r.HasIjazahDepan,
+				NamaFileIjazahDepan:    r.NamaFileIjazahDepan,
+				LinkDriveIjazahDepan:   r.LinkDriveIjazahDepan,
+				DriveFileIDIjazahDepan: r.DriveFileIDIjazahDepan,
+
+				HasIjazahBelakang:         r.HasIjazahBelakang,
+				NamaFileIjazahBelakang:    r.NamaFileIjazahBelakang,
+				LinkDriveIjazahBelakang:   r.LinkDriveIjazahBelakang,
+				DriveFileIDIjazahBelakang: r.DriveFileIDIjazahBelakang,
+
+				HasKK:         r.HasKK,
+				NamaFileKK:    r.NamaFileKK,
+				LinkDriveKK:   r.LinkDriveKK,
+				DriveFileIDKK: r.DriveFileIDKK,
+
+				StorageType: r.StorageType,
+				UploadedBy:  r.UploadedBy,
+
+				OriginalID: r.ID,
+				ArchivedAt: now,
+				ArchivedBy: archivedBy,
+			})
+		}
+
+		if err := tx.CreateInBatches(&arsipRecords, 200).Error; err != nil {
+			return err
+		}
+
+		// 5) Delete dari tabel aktif
+		ids := make([]uint, 0, len(kelas9))
+		for _, r := range kelas9 {
+			ids = append(ids, r.ID)
+		}
+		if err := tx.Where("id IN ?", ids).Delete(&models.BerkasSiswa{}).Error; err != nil {
+			return err
+		}
+
 		return nil
 	})
-
-	return summary, err
 }
 
-// RolloverTahunAjaran menutup tahun ajaran:
-// 1) Arsipkan kelas akhir (kelas_9) tahun fromYear
-// 2) Naikkan kelas_8 -> kelas_9 untuk toYear
-// 3) Naikkan kelas_7 -> kelas_8 untuk toYear
-func RolloverTahunAjaran(db *gorm.DB, fromYear, toYear string, actorID *uint) (*RolloverSummary, error) {
-	fromYear = normalizeTahunAjaran(fromYear)
-	toYear = normalizeTahunAjaran(toYear)
-
-	out := &RolloverSummary{
-		FromTahunAjaran: fromYear,
-		ToTahunAjaran:   toYear,
-	}
-
-	err := db.Transaction(func(tx *gorm.DB) error {
-		arsip, err := ArsipkanKelasAkhir(tx, "kelas_9", fromYear, actorID)
-		if err != nil {
+// RolloverTahunAjaran: naikkan kelas 8→9 dan 7→8 (hanya jika kelas 9 tahun "from" sudah kosong).
+func RolloverTahunAjaran(from, to string, userID *uint) error {
+	db := config.DB
+	return db.Transaction(func(tx *gorm.DB) error {
+		var count9 int64
+		if err := tx.Model(&models.BerkasSiswa{}).
+			Where("tahun_ajaran = ? AND kelas LIKE ?", from, "9%").
+			Count(&count9).Error; err != nil {
 			return err
 		}
-		out.ArsipKelasAkhir = *arsip
+		if count9 > 0 {
+			return fmt.Errorf("tidak bisa rollover: kelas 9 tahun ajaran %s belum diarsipkan", from)
+		}
 
-		naik8, err := NaikkanKelas(tx, "kelas_8", "kelas_9", fromYear, toYear)
-		if err != nil {
+		// Update kelas 8 -> 9
+		var kelas8 []models.BerkasSiswa
+		if err := tx.Where("tahun_ajaran = ? AND kelas LIKE ?", from, "8%").
+			Find(&kelas8).Error; err != nil {
 			return err
 		}
-		out.NaikKelas8 = *naik8
+		for _, r := range kelas8 {
+			nk, err := nextKelas(r.Kelas)
+			if err != nil {
+				return err
+			}
+			if err := tx.Model(&models.BerkasSiswa{}).
+				Where("id = ?", r.ID).
+				Updates(map[string]any{
+					"kelas":        nk,
+					"tahun_ajaran": to,
+				}).Error; err != nil {
+				return err
+			}
+		}
 
-		naik7, err := NaikkanKelas(tx, "kelas_7", "kelas_8", fromYear, toYear)
-		if err != nil {
+		// Update kelas 7 -> 8
+		var kelas7 []models.BerkasSiswa
+		if err := tx.Where("tahun_ajaran = ? AND kelas LIKE ?", from, "7%").
+			Find(&kelas7).Error; err != nil {
 			return err
 		}
-		out.NaikKelas7 = *naik7
+		for _, r := range kelas7 {
+			nk, err := nextKelas(r.Kelas)
+			if err != nil {
+				return err
+			}
+			if err := tx.Model(&models.BerkasSiswa{}).
+				Where("id = ?", r.ID).
+				Updates(map[string]any{
+					"kelas":        nk,
+					"tahun_ajaran": to,
+				}).Error; err != nil {
+				return err
+			}
+		}
 
+		_ = userID
 		return nil
 	})
-
-	return out, err
 }

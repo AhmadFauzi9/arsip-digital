@@ -46,21 +46,16 @@ tbody tr td input.select-item {
   display: flex;
   width: 100%;
 }
-
 tbody tr td.btn-action {
-  display: flex;
-  padding: 3px;
-  margin: auto;
+  display: table-cell;
+  text-align: center;
   justify-content: center;
   align-items: center;
-}
-
-tbody tr td.btn-action button {
-  border: 1px solid rgba(255, 255, 255, 0);
-}
-
-tbody tr td.btn-action button:hover {
-  border: 1px solid #004085;
+  vertical-align: middle;
+  padding: 2px 5px !important;
+  height: auto;
+  width: auto;
+  white-space: nowrap; /* Mencegah tombol turun ke baris baru */
 }
 
 #ijazahTable {

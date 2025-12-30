@@ -7,6 +7,7 @@ import Modal from "@/components/Modal";
 import { api } from "@/utils/config";
 // Import Validasi Baru
 import { validateArchiveForm } from "@/utils/validation";
+import Icon from "@/components/ui/Icon";
 
 export default function UploadIjazahForm() {
   const MAX_FILE_SIZE_MB = parseInt(
@@ -166,7 +167,7 @@ export default function UploadIjazahForm() {
   return (
     <div className="container-upload">
       <div className="card-header">
-        <img src="/icons/upload-black.svg" alt="Icon" className="icons" />
+        <Icon src="/icons/upload-cloud.svg" alt="Icon" className="icon-title" />
         <div className="title">
           <h1>Upload Single Ijazah</h1>
         </div>

@@ -1,7 +1,6 @@
 /* ====== src/styles/components/button.css ====== */
-/* biru #1066b7 */
-/* hijau #149F1D */
 
+/* --- 1. Styling Dasar Tombol (Warna & Bentuk) --- */
 .kelasList button.btn-edit,
 .kelasList button.btn-cancel-table,
 .kelasList button.btn-delete,
@@ -33,7 +32,7 @@
   background: #c5c5c5;
 }
 
-/* Tombol Aksi */
+/* --- 2. Tombol Aksi Global (Reset Style) --- */
 button.btn-restore,
 button.btn-download,
 button.btn-edit,
@@ -41,24 +40,84 @@ button.btn-cancel-table,
 button.btn-view,
 button.btn-delete {
   border: none;
-  margin: auto;
-  padding: 1px;
+  margin: 0; /* Reset margin agar diatur oleh wrapper */
+  padding: 0;
   cursor: pointer;
-  justify-items: center;
   text-decoration: none;
-  border-radius: 5px;
-  background: none;
-  font-size: 13px;
+  background: transparent; /* Pastikan transparan */
   box-sizing: border-box;
+  display: inline-flex; /* Agar icon di dalam button rata tengah */
+  align-items: center;
+  justify-content: center;
 }
 
-/* Icon Tombol Aksi */
+/* --- 3. UI Component: Icon (Logika Masking) --- */
+/* Definisi .icon-mask ada di base.css, tapi kita pastikan background-color mewarisi warna */
+.icon-mask {
+  background-color: currentColor;
+}
+
+/* --- 4. Ukuran Icon (Legacy <img> & New <Icon>) --- */
 .btn-restore img,
+.btn-restore .icon-mask,
 .btn-download img,
+.btn-download .icon-mask,
 .btn-edit img,
+.btn-edit .icon-mask,
 .btn-cancel-table img,
+.btn-cancel-table .icon-mask,
 .btn-view img,
-.btn-delete img {
+.btn-view .icon-mask,
+.btn-delete img,
+.btn-delete .icon-mask {
   width: 20px !important;
-  margin: 3px 3px 2px 3px;
+  height: 20px !important;
+  display: block; /* Mencegah extra spacing di bawah element inline */
+}
+
+/* --- 5. Pewarnaan Icon (Moved from Inline Style) --- */
+/* Mengatur warna background mask sesuai jenis tombol */
+
+/* Tombol Edit (Biru) */
+.btn-edit .icon-mask {
+  background-color: #2563eb;
+}
+
+/* Tombol Download (Hijau Custom) */
+.btn-download .icon-mask {
+  background-color: #00b259;
+}
+
+/* Tombol Delete / Hapus (Merah) */
+.btn-delete .icon-mask {
+  background-color: #eb1818;
+}
+
+/* Tombol View (Hitam/Dark Grey) */
+.btn-view .icon-mask {
+  background-color: #1f2937;
+}
+
+/* =========================================
+   PERBAIKAN LAYOUT (FIX CRITICAL)
+   ========================================= */
+
+/* A. Reset TD: Paksa TD berperilaku normal, JANGAN Flex */
+td.btn-action button {
+  padding: 2px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0);
+}
+td.btn-action button:hover {
+  border: 1px solid #424242;
+}
+
+/* B. Wrapper Flexbox: Lakukan Flex DI SINI, bukan di TD */
+.action-buttons-wrapper {
+  display: flex !important;
+  gap: 8px; /* Jarak antar tombol */
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
 }

@@ -71,7 +71,18 @@ func AuthRoutes(r *gin.Engine) {
 			skl.GET("/download/:id", arsip_skls.DownloadSKL)
 			skl.GET("/view/:id/:filename", controllers.ViewSKL)
 			skl.GET("/list", arsip_skls.GetListSKL)
+
 		}
+		// Arsip Berkas Siswa (read-only)
+		arsipBerkasSiswa := guruZone.Group("/arsip_berkas_siswa")
+		{
+			arsipBerkasSiswa.GET("/list", berkas_siswa.GetListBerkasSiswaArsip)
+			arsipBerkasSiswa.GET("/view/:id/:type", berkas_siswa.ViewBerkasSiswaArsip)
+			arsipBerkasSiswa.GET("/view/:id/:type/:filename", berkas_siswa.ViewBerkasSiswaArsip)
+			arsipBerkasSiswa.GET("/download/:id/:type", berkas_siswa.ViewBerkasSiswaArsip)
+			arsipBerkasSiswa.POST("/download/zip-by-class", berkas_siswa.DownloadArsipBerkasSiswaByClass)
+		}
+
 	}
 
 	// LEVEL 4: ZONA ADMIN (Superuser & Admin Only)
@@ -126,6 +137,11 @@ func AuthRoutes(r *gin.Engine) {
 			// Delete Batch Kelas
 			berkasRestricted.DELETE("/delete-by-class", berkas_siswa.SoftDeleteBerkasSiswaByClass)
 			berkasRestricted.DELETE("/delete-permanent-by-class", berkas_siswa.DeletePermanentBerkasSiswaByClass)
+
+			// Arsip & Rollover Tahun Ajaran
+			berkasRestricted.POST("/arsipkan-kelas-9", berkas_siswa.ArsipkanBerkasSiswaKelas9)
+			berkasRestricted.POST("/rollover-tahun-ajaran", berkas_siswa.RolloverTahunAjaranBerkasSiswa)
+
 		}
 
 		// --- Manajemen SKL (Admin Full Control) ---

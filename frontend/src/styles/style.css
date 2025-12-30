@@ -58,6 +58,10 @@ h3,
   padding: 0;
   color: #002f55;
 }
+.icon-title {
+  width: 1.9rem !important;
+  height: 1.9rem !important;
+}
 
 /* ================================================= */
 /* ============== STYLE UMUM & KOMPONEN ============ */
@@ -106,6 +110,7 @@ p {
 
 .container .card-header {
   margin: auto 0 !important;
+  border-bottom: 1px solid #ccc;
   display: flex;
   padding: 1rem;
 }
@@ -141,7 +146,6 @@ p {
 }
 
 .container .card {
-  border-top: 1px solid #ccc;
   padding: 0.8rem 1.5rem;
   flex: auto;
   box-sizing: border-box;
