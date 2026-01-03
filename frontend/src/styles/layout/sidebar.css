@@ -377,6 +377,35 @@
   -moz-osx-font-smoothing: grayscale;
   backface-visibility: hidden;
 }
+/* 1. Pastikan overflow visible agar panah bisa keluar ke kiri */
+.sidebar.collapsed .parent-dropdown.open .submenu {
+  overflow: visible !important;
+}
+
+/* 2. Segitiga di Sisi Kiri (Menghadap ke Icon Sidebar) */
+.sidebar.collapsed .parent-dropdown.open .submenu.show::before {
+  content: "";
+  position: absolute;
+
+  /* Posisi Vertikal: Jarak dari atas kotak submenu */
+  top: 10px;
+
+  /* Posisi Horizontal: Minus agar keluar ke sisi kiri */
+  left: -8px;
+
+  transform: none;
+
+  /* Membuat Panah Menghadap KIRI */
+  border-width: 8px 8px 8px 0;
+  border-style: solid;
+
+  /* Warna: Kanan berwarna (menjadi panah kiri), sisanya transparan */
+  /* Gunakan #ffb700 (Kuning) atau #05193f (Biru Teal) sesuai selera background */
+  border-color: transparent #05193f transparent transparent;
+
+  z-index: 3001;
+  display: block;
+}
 
 .submenu.show {
   opacity: 1;

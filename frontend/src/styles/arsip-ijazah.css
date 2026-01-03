@@ -11,7 +11,7 @@
 .berkas-siswa-toolbar {
   align-self: flex-end;
 }
-
+/* 
 .container .card .container-table .filters .container-filters .toolbar-button {
   text-align: right;
   justify-content: right;
@@ -64,7 +64,7 @@
   font-size: 12px !important;
   margin: 5px 0;
   padding: 3px 5px;
-}
+} */
 
 .filters input:focus {
   outline: 1px solid #004085 !important;

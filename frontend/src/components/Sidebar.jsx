@@ -443,7 +443,7 @@ export default function Sidebar() {
             className={isActive("/home") ? "active" : ""}
           >
             <Icon
-              src="/icons/dashboard-white.svg"
+              src="/icons/home-alt.svg"
               className="icon"
               aria-hidden="true"
             />
@@ -918,82 +918,83 @@ export default function Sidebar() {
         <div className="line" />
 
         {/* Settings */}
-        <div
-          className={`list-item parent-dropdown ${
-            openMenu === "settings" ? "open" : ""
-          }`}
-          data-menu="settings"
-        >
-          <a
-            href="#"
-            className={`dropdown-toggle ${isParentActive(
-              "settings" ? "active" : ""
-            )}`}
-            onClick={(e) => toggleDropdown("settings", e)}
-            data-tooltip="Settings"
-          >
-            <Icon
-              src="/icons/settings-white.svg"
-              className="icon"
-              aria-hidden="true"
-            />
-            <>
-              <span className="description">Settings</span>
-              <span className="dropdown-arrow">»</span>
-            </>
-          </a>
-          <ul
-            className={`submenu ${openMenu === "settings" ? "show" : ""} ${
-              initialized ? "" : "no-transition"
-            }`}
-          >
-            <li>
-              <Link
-                href="#"
-                className={isActive("/setting") ? "active" : ""}
-                data-tooltip="Setting"
-              >
-                <Icon
-                  src="/icons/settings-white.svg"
-                  className="icon"
-                  aria-hidden="true"
-                />
-                <span className="description">Setting</span>
-              </Link>
-            </li>
-            {/* Backup & Restore */}
-            <li>
-              <Link
-                href="/backup_restore"
-                className={isActive("/backup_restore") ? "active" : ""}
-                data-tooltip="Backup & Restore"
-              >
-                <Icon
-                  src="/icons/archive-white.svg"
-                  className="icon"
-                  aria-hidden="true"
-                />
-                <span className="description">Backup & Restore</span>
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        {/* Register: HANYA TAMPIL JIKA ADMIN ATAU SUPERUSER */}
         {(role === "admin" || role === "superuser") && (
-          <div className="list-item">
+          <div
+            className={`list-item parent-dropdown ${
+              openMenu === "settings" ? "open" : ""
+            }`}
+            data-menu="settings"
+          >
             <a
               href="#"
-              onClick={() => setIsRegisterOpen(true)}
-              data-tooltip="Tambah Akun"
+              className={`dropdown-toggle ${isParentActive(
+                "settings" ? "active" : ""
+              )}`}
+              onClick={(e) => toggleDropdown("settings", e)}
+              data-tooltip="Settings"
             >
               <Icon
-                src="/icons/add-profile-white.svg"
+                src="/icons/settings-white.svg"
                 className="icon"
                 aria-hidden="true"
               />
-              <span className="description">Tambah Akun</span>
+              <>
+                <span className="description">Settings</span>
+                <span className="dropdown-arrow">»</span>
+              </>
             </a>
+            <ul
+              className={`submenu ${openMenu === "settings" ? "show" : ""} ${
+                initialized ? "" : "no-transition"
+              }`}
+            >
+              <li>
+                <Link
+                  href="#"
+                  className={isActive("/setting") ? "active" : ""}
+                  data-tooltip="Setting"
+                >
+                  <Icon
+                    src="/icons/settings-white.svg"
+                    className="icon"
+                    aria-hidden="true"
+                  />
+                  <span className="description">Setting</span>
+                </Link>
+              </li>
+              {/* Register: HANYA TAMPIL JIKA ADMIN ATAU SUPERUSER */}
+
+              <li>
+                <Link
+                  href="#"
+                  className={isActive("/register") ? "active" : ""}
+                  data-tooltip="Register"
+                >
+                  <Icon
+                    src="/icons/add-profile-white.svg"
+                    className="icon"
+                    aria-hidden="true"
+                  />
+                  <span className="description">Register</span>
+                </Link>
+              </li>
+
+              {/* Backup & Restore */}
+              <li>
+                <Link
+                  href="/backup_restore"
+                  className={isActive("/backup_restore") ? "active" : ""}
+                  data-tooltip="Backup & Restore"
+                >
+                  <Icon
+                    src="/icons/archive-white.svg"
+                    className="icon"
+                    aria-hidden="true"
+                  />
+                  <span className="description">Backup & Restore</span>
+                </Link>
+              </li>
+            </ul>
           </div>
         )}
 

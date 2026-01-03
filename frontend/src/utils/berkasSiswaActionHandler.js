@@ -442,54 +442,47 @@ export async function handlePermanentDeleteKK(item, onSuccess) {
 // --- FUNGSI BARU UNTUK KEBUTUHAN TOOLBAR BARU (BERDASARKAN TAB) ---
 
 // Fungsi untuk mengunduh ZIP berdasarkan kelas
-export async function handleDownloadZipByKelas(kelasName, opts = {}) {
-  if (!kelasName) throw new Error("Kelas tidak valid.");
+export async function handleDownloadZipByKelas(tabKelas, opts = {}) {
+  const { tahunAjaran = "", apiBase = "berkas_siswa" } = opts;
 
-  const apiBase = opts.apiBase || "berkas_siswa"; // ✅ default tetap aktif
-  const tahunAjaran = (opts.tahunAjaran || "").trim();
+  if (!tabKelas) throw new Error("Kelas belum dipilih.");
 
-  const token = getAuthToken();
-  if (!token) throw new Error("Anda belum login.");
+  // endpoint dinamis: /api/berkas_siswa/... atau /api/arsip_berkas_siswa/...
+  const url = api(`/${apiBase}/download/zip-by-class`);
 
-  const endpoint = `/api/${apiBase}/download/zip-by-class`; // ✅ dinamis
+  const payload = {
+    kelas: tabKelas, // backend sudah normalisasi "9-A"/"9 A"/"9A"
+  };
+  if (tahunAjaran) payload.tahun_ajaran = tahunAjaran;
 
-  const payload = { kelas: kelasName };
-  if (tahunAjaran) payload.tahun_ajaran = tahunAjaran; // ✅ untuk arsip, optional
-
-  const res = await fetch(endpoint, {
+  const res = await fetch(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
     body: JSON.stringify(payload),
   });
 
   if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || "Gagal download zip.");
+    let errJson = null;
+    try {
+      errJson = await res.json();
+    } catch {}
+    throw new Error(
+      errJson?.error ? JSON.stringify(errJson) : "Gagal download ZIP."
+    );
   }
 
   const blob = await res.blob();
-  const url = window.URL.createObjectURL(blob);
+  const contentDisposition = res.headers.get("content-disposition") || "";
+  const match = contentDisposition.match(/filename=([^;]+)/i);
+  const filename = match ? match[1].replace(/"/g, "") : "berkas_siswa.zip";
 
-  const a = document.createElement("a");
-  a.href = url;
-
-  // filename dari response (kalau ada)
-  const cd = res.headers.get("content-disposition") || "";
-  const match = cd.match(/filename=([^;]+)/i);
-  const filename = match
-    ? match[1].replaceAll('"', "").trim()
-    : "berkas_siswa.zip";
-  a.download = filename;
-
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.URL.revokeObjectURL(url);
-
-  return "Download berhasil.";
+  const link = document.createElement("a");
+  link.href = window.URL.createObjectURL(blob);
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 }
 
 // Fungsi untuk mencetak tabel

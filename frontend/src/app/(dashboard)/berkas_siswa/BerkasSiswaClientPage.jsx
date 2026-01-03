@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Modal, { safeOpenModal } from "@/components/Modal";
 import { makeAuthenticatedRequest } from "@/utils/auth";
+import Link from "next/link";
 import { api } from "@/utils/config";
 import ToolbarBerkasSiswaAction from "@/components/berkas_siswa/ToolbarBerkasSiswaAction";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@/components/berkas_siswa/uploadBerkasSiswaFormModal";
 import ActionButtonsBerkasSiswa from "@/components/berkas_siswa/ActionButtonsBerkasSiswa";
 import Icon from "@/components/ui/Icon";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 
 // --- HELPERS: SORT KELAS (agar urut 9A, 9B, 9C meski format 9-A / 9 A / 9A) ---
 const normalizeKelasKey = (kelas) =>
@@ -394,6 +396,8 @@ export default function BerkasSiswaClientPage({
           />
           <div className="title">
             <h1 className="title-berkas-siswa">{titleMain}</h1>
+            {/* A. Breadcrumb Component */}
+            <Breadcrumb />
           </div>
 
           {/* SEARCH INPUT */}
@@ -416,6 +420,20 @@ export default function BerkasSiswaClientPage({
             {classes.length > 0 && (
               <div className="tabs-container">
                 <div className="tabs">
+                  {/* TOMBOL KEMBALI DI TAB */}
+                  {/* <div className="header-action-row">
+                    <Link
+                      href="/berkas_siswa/arsip"
+                      className="btn-back-nav"
+                      title="Kembali ke Daftar Tahun"
+                    >
+                      <Icon
+                        src="/icons/arrow-left.svg"
+                        className="icon-back-arrow"
+                      />
+                      <span>Back</span>
+                    </Link>
+                  </div> */}
                   {classes.map((kelas) => (
                     <button
                       key={kelas}

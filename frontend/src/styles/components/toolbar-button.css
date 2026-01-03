@@ -1,0 +1,86 @@
+/* --- Layout Dasar --- */
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+/* --- Base Button Style --- */
+.toolbar-actions button {
+  outline: none !important;
+  /* Gunakan border transparent agar layout tidak loncat saat di-hover */
+  border: 1px solid transparent !important;
+  border-radius: 5px;
+  background-color: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out; /* Efek transisi halus */
+  padding: 4px; /* Sedikit padding agar border tidak menempel ikon */
+}
+
+/* Ukuran Ikon */
+.toolbar-actions button .toolbar-button {
+  width: 1.5rem;
+  height: 1.5rem;
+  display: block; /* Pastikan ikon dianggap blok agar rapi */
+}
+
+/* ---------------------------------------------------------
+   PENGATURAN WARNA PER IKON & HOVER TOMBOLNYA
+   Menggunakan :has() selector untuk mewarnai border tombol
+   berdasarkan class ikon yang ada di dalamnya.
+--------------------------------------------------------- */
+
+/* 1. Add Siswa (Biru - #007bff) */
+.toolbar-button.add-siswa-icon {
+  color: #007bff;
+}
+.toolbar-actions button:has(.add-siswa-icon):hover {
+  border-color: #007bff !important;
+  background-color: rgba(0, 123, 255, 0.1); /* Biru transparan */
+}
+
+/* 2. Upload Batch (Abu Gelap - #2b2b2b) */
+.toolbar-button.upload-batch-icon {
+  color: #2b2b2b;
+}
+.toolbar-actions button:has(.upload-batch-icon):hover {
+  border-color: #2b2b2b !important;
+  background-color: rgba(43, 43, 43, 0.1);
+}
+
+/* 3. Arsipkan Berkas (Oranye - #ffaa00) */
+.toolbar-button.arsipkan-berkas-icon {
+  color: #ffaa00;
+}
+.toolbar-actions button:has(.arsipkan-berkas-icon):hover {
+  border-color: #ffaa00 !important;
+  background-color: rgba(255, 170, 0, 0.1);
+}
+
+/* 4. Zip (Ungu - #6a1c7d) */
+.toolbar-button.zip-icon {
+  color: #6a1c7d;
+}
+.toolbar-actions button:has(.zip-icon):hover {
+  border-color: #6a1c7d !important;
+  background-color: rgba(106, 28, 125, 0.1);
+}
+
+/* 5. Print (Hitam - #000000) */
+.toolbar-button.print-icon {
+  color: #000000;
+}
+.toolbar-actions button:has(.print-icon):hover {
+  border-color: #000000 !important;
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+/* 6. Delete All (Merah - #cf1212) */
+.toolbar-button.delete-all-icon {
+  color: #cf1212;
+}
+.toolbar-actions button:has(.delete-all-icon):hover {
+  border-color: #cf1212 !important;
+  background-color: rgba(207, 18, 18, 0.1);
+}

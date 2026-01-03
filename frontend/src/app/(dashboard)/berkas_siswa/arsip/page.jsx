@@ -87,7 +87,7 @@ export default async function ArsipBerkasSiswaIndexPage() {
                     {ta}
                   </div>
                   <div className="decoration">
-                    <span className="right-arrow">&#10140;</span>
+                    <span className="right-arrow">➜</span>
                     <img
                       src="/illustrations/realistic-books-illustration.png"
                       alt=""

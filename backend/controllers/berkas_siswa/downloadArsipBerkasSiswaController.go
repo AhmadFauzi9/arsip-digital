@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"path"
+	"sort"
 	"strings"
 	"time"
 
@@ -19,7 +21,7 @@ import (
 
 type DownloadZipArsipByClassRequest struct {
 	TahunAjaran string `json:"tahun_ajaran"`
-	Kelas       string `json:"kelas" binding:"required"`
+	Kelas       string `json:"kelas" binding:"required"` // "9" / "9A" / "9-A"
 }
 
 func normalizeKelasForQuery(kelas string) string {
@@ -32,6 +34,159 @@ func normalizeKelasForQuery(kelas string) string {
 	return s
 }
 
+func normalizeKelasStrict(kelas string) string {
+	s := strings.ToUpper(strings.TrimSpace(kelas))
+	s = strings.ReplaceAll(s, "-", "")
+	s = strings.ReplaceAll(s, " ", "")
+	return s
+}
+
+func createFileNameForZip(label string, siswaName string, nisn string, noInduk string, originalFileName string) string {
+	ext := strings.ToLower(path.Ext(originalFileName))
+	if ext == "" {
+		ext = ".pdf"
+	}
+	nama := helper.SanitizeFileNameUpper(siswaName)
+	if nama == "" {
+		nama = "SISWA"
+	}
+	nisn = helper.SanitizeNamaFile(nisn)
+	noInduk = helper.SanitizeNamaFile(noInduk)
+
+	parts := []string{label, nama}
+	if nisn != "" {
+		parts = append(parts, nisn)
+	}
+	if noInduk != "" {
+		parts = append(parts, noInduk)
+	}
+	return strings.Join(parts, "_") + ext
+}
+
+func createCSVForZipArsip(data []models.BerkasSiswaArsip) ([]byte, error) {
+	var buf bytes.Buffer
+	w := csv.NewWriter(&buf)
+
+	header := []string{
+		"Nama Siswa", "No Induk", "NISN", "Kelas", "Tahun Ajaran", "Keterangan",
+		"Storage Type", "Archived At",
+	}
+	if err := w.Write(header); err != nil {
+		return nil, err
+	}
+
+	for _, r := range data {
+		archivedAt := ""
+		// kalau field ArchivedAt ada & time.Time
+		if !r.ArchivedAt.IsZero() {
+			archivedAt = r.ArchivedAt.Format(time.RFC3339)
+		}
+
+		row := []string{
+			r.NamaSiswa,
+			r.Induk,
+			r.NISN,
+			r.Kelas,
+			r.TahunAjaran,
+			r.Keterangan,
+			r.StorageType,
+			archivedAt,
+		}
+		if err := w.Write(row); err != nil {
+			return nil, err
+		}
+	}
+	w.Flush()
+	if err := w.Error(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// kandidat path: pakai path yang tersimpan dulu, kalau gagal coba path arsip yang seharusnya
+func buildCandidatePaths(storageType string, item models.BerkasSiswaArsip, storedPath string, storedFileName string, defaultFileName string) []string {
+	p := strings.TrimSpace(storedPath)
+	st := strings.ToUpper(strings.TrimSpace(storageType))
+
+	var out []string
+	if p != "" {
+		out = append(out, p)
+	}
+	if st != "DROPBOX" {
+		return out
+	}
+
+	archiveRoot := config.GetEnv("DROPBOX_MAIN_FOLDER_ARSIP_BERKAS", "/Arsip Berkas Siswa")
+	folder := path.Join(archiveRoot, fmt.Sprintf("Kelas %s TA %s", normalizeKelasStrict(item.Kelas), strings.TrimSpace(item.TahunAjaran)))
+
+	// nama file: prioritas NamaFile* -> basename dari storedPath -> default
+	name := strings.TrimSpace(storedFileName)
+	name = strings.TrimPrefix(name, "/")
+	if name == "" && p != "" {
+		base := path.Base(p)
+		if base != "." && base != "/" {
+			name = base
+		}
+	}
+	if name == "" {
+		name = defaultFileName
+	}
+	name = strings.TrimPrefix(name, "/")
+
+	alt := path.Join(folder, name)
+	if alt != "" && alt != p {
+		out = append(out, alt)
+	}
+
+	// unik
+	seen := map[string]bool{}
+	uniq := make([]string, 0, len(out))
+	for _, v := range out {
+		if vv := strings.TrimSpace(v); vv != "" && !seen[vv] {
+			seen[vv] = true
+			uniq = append(uniq, vv)
+		}
+	}
+	return uniq
+}
+
+func addDropboxFileToZip(zipWriter *zip.Writer, zipFolder string, item models.BerkasSiswaArsip, filePath string, fileName string, label string, defaultFileName string) error {
+	storageType := strings.ToUpper(strings.TrimSpace(item.StorageType))
+	if storageType == "" {
+		storageType = "DROPBOX"
+	}
+
+	candidates := buildCandidatePaths(storageType, item, filePath, fileName, defaultFileName)
+
+	var lastErr error
+	for _, p := range candidates {
+		reader, _, err := helper.DownloadFile(storageType, p)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		defer reader.Close()
+
+		zipEntryName := createFileNameForZip(label, item.NamaSiswa, item.NISN, item.Induk, fileName)
+		zipEntryPath := zipFolder + "/" + zipEntryName
+
+		w, err := zipWriter.Create(zipEntryPath)
+		if err != nil {
+			reader.Close()
+			return err
+		}
+
+		if _, err := io.Copy(w, reader); err != nil {
+			reader.Close()
+			return err
+		}
+		reader.Close()
+		return nil
+	}
+
+	return fmt.Errorf("dropbox download error: %v (coba path: %v)", lastErr, candidates)
+}
+
 func DownloadArsipBerkasSiswaByClass(c *gin.Context) {
 	var req DownloadZipArsipByClassRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -40,9 +195,7 @@ func DownloadArsipBerkasSiswaByClass(c *gin.Context) {
 	}
 
 	tahun := strings.TrimSpace(req.TahunAjaran)
-	kelasRaw := strings.TrimSpace(req.Kelas)
-	kelasNorm := normalizeKelasForQuery(kelasRaw)
-
+	kelasNorm := normalizeKelasForQuery(req.Kelas)
 	if kelasNorm == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "kelas wajib diisi"})
 		return
@@ -52,16 +205,14 @@ func DownloadArsipBerkasSiswaByClass(c *gin.Context) {
 	if tahun != "" {
 		q = q.Where("tahun_ajaran = ?", tahun)
 	}
-
-	// arsip: field Kelas idealnya sudah ternormalisasi (9A, 9B, dst)
-	if len(kelasNorm) == 1 { // "9" => semua prefix 9
+	if len(kelasNorm) == 1 { // "9" -> prefix 9
 		q = q.Where("kelas LIKE ?", kelasNorm+"%")
 	} else {
-		q = q.Where("kelas = ?", kelasNorm)
+		q = q.Where("UPPER(REPLACE(REPLACE(kelas,'-',''),' ','')) = ?", kelasNorm)
 	}
 
 	var data []models.BerkasSiswaArsip
-	if err := q.Order("kelas asc").Order("nama_siswa asc").Find(&data).Error; err != nil {
+	if err := q.Find(&data).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data arsip"})
 		return
 	}
@@ -70,154 +221,81 @@ func DownloadArsipBerkasSiswaByClass(c *gin.Context) {
 		return
 	}
 
-	zipFileName := fmt.Sprintf("ArsipBerkasSiswaKelas_%s", kelasNorm)
+	// urutkan biar rapi
+	sort.Slice(data, func(i, j int) bool {
+		if data[i].Kelas == data[j].Kelas {
+			return data[i].NamaSiswa < data[j].NamaSiswa
+		}
+		return data[i].Kelas < data[j].Kelas
+	})
+
+	zipFileName := fmt.Sprintf("Arsip_Berkas_Siswa_Kelas_%s", kelasNorm)
 	if tahun != "" {
-		zipFileName = fmt.Sprintf("%s_TA_%s", zipFileName, strings.ReplaceAll(tahun, "/", "-"))
+		zipFileName += "_TA_" + strings.ReplaceAll(tahun, "/", "-")
 	}
 	zipFileName += ".zip"
 
-	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
+	zipFolder := fmt.Sprintf("Kelas_%s", kelasNorm)
+	if tahun != "" {
+		zipFolder += "_TA_" + strings.ReplaceAll(tahun, "/", "-")
+	}
+	zipFolder = helper.SanitizeFileNamePreserve(zipFolder)
 
-	// ✅ Rekap CSV (mirip zip berkas_siswa)
-	if err := addRekapCSVToZipArsip(zw, data, kelasNorm, tahun); err != nil {
-		_ = zw.Close()
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	var zipBuffer bytes.Buffer
+	zipWriter := zip.NewWriter(&zipBuffer)
+
+	// ✅ CSV (excel)
+	csvBytes, err := createCSVForZipArsip(data)
+	if err != nil {
+		zipWriter.Close()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuat CSV"})
+		return
+	}
+	csvEntry, err := zipWriter.Create(zipFolder + "/Rekap_Data_Berkas_Siswa.csv")
+	if err != nil {
+		zipWriter.Close()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menambahkan CSV ke ZIP"})
+		return
+	}
+	if _, err := csvEntry.Write(csvBytes); err != nil {
+		zipWriter.Close()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menulis CSV ke ZIP"})
 		return
 	}
 
-	// ✅ File per siswa
-	for _, s := range data {
-		storage := strings.ToUpper(strings.TrimSpace(s.StorageType))
-		if storage == "" {
-			storage = "DROPBOX"
-		}
-
-		if strings.TrimSpace(s.DriveFileIDIjazahDepan) != "" {
-			if err := addFileToZipArsip(zw, storage, s, "Ijazah_Depan", s.DriveFileIDIjazahDepan); err != nil {
-				_ = zw.Close()
-				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	// file berkas
+	for _, item := range data {
+		// ijazah depan
+		if item.HasIjazahDepan && strings.TrimSpace(item.DriveFileIDIjazahDepan) != "" {
+			if err := addDropboxFileToZip(zipWriter, zipFolder, item, item.DriveFileIDIjazahDepan, item.NamaFileIjazahDepan, "Ijazah_Depan", "Ijazah_Depan.pdf"); err != nil {
+				zipWriter.Close()
+				c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Gagal menambahkan ijazah depan (%s): %v", item.NamaSiswa, err)})
 				return
 			}
 		}
-		if strings.TrimSpace(s.DriveFileIDIjazahBelakang) != "" {
-			if err := addFileToZipArsip(zw, storage, s, "Transkrip", s.DriveFileIDIjazahBelakang); err != nil {
-				_ = zw.Close()
-				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		// transkrip / belakang
+		if item.HasIjazahBelakang && strings.TrimSpace(item.DriveFileIDIjazahBelakang) != "" {
+			if err := addDropboxFileToZip(zipWriter, zipFolder, item, item.DriveFileIDIjazahBelakang, item.NamaFileIjazahBelakang, "Transkrip", "Transkrip.pdf"); err != nil {
+				zipWriter.Close()
+				c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Gagal menambahkan transkrip (%s): %v", item.NamaSiswa, err)})
 				return
 			}
 		}
-		if strings.TrimSpace(s.DriveFileIDKK) != "" {
-			if err := addFileToZipArsip(zw, storage, s, "KK", s.DriveFileIDKK); err != nil {
-				_ = zw.Close()
-				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		// KK
+		if item.HasKK && strings.TrimSpace(item.DriveFileIDKK) != "" {
+			if err := addDropboxFileToZip(zipWriter, zipFolder, item, item.DriveFileIDKK, item.NamaFileKK, "KK", "KK.pdf"); err != nil {
+				zipWriter.Close()
+				c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Gagal menambahkan KK (%s): %v", item.NamaSiswa, err)})
 				return
 			}
 		}
 	}
 
-	if err := zw.Close(); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyelesaikan zip"})
+	if err := zipWriter.Close(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menutup ZIP"})
 		return
 	}
 
 	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", zipFileName))
-	c.Data(http.StatusOK, "application/zip", buf.Bytes())
-}
-
-func addFileToZipArsip(zipWriter *zip.Writer, storage string, siswa models.BerkasSiswaArsip, fileLabel string, driveFileID string) error {
-	// samakan gaya penamaan dengan zip berkas_siswa
-	nama := strings.TrimSpace(siswa.NamaSiswa)
-	if nama == "" {
-		nama = fmt.Sprintf("siswa_%d", siswa.ID)
-	}
-	nisn := strings.TrimSpace(siswa.NISN)
-	if nisn == "" {
-		nisn = fmt.Sprintf("ID_%d", siswa.ID)
-	}
-
-	entryName := fmt.Sprintf("%s_%s_%s.pdf",
-		fileLabel,
-		sanitizeFileNameForZip(nama),
-		sanitizeFileNameForZip(nisn),
-	)
-
-	reader, _, err := helper.DownloadFile(storage, driveFileID)
-	if err != nil {
-		return fmt.Errorf("gagal download (%s): %v", entryName, err)
-	}
-	defer reader.Close()
-
-	w, err := zipWriter.Create(entryName)
-	if err != nil {
-		return fmt.Errorf("gagal membuat entry zip: %v", err)
-	}
-
-	if _, err := io.Copy(w, reader); err != nil {
-		return fmt.Errorf("gagal menulis ke zip: %v", err)
-	}
-	return nil
-}
-
-func addRekapCSVToZipArsip(zipWriter *zip.Writer, siswaList []models.BerkasSiswaArsip, kelasKey string, tahun string) error {
-	fileName := fmt.Sprintf("Rekap_Data_%s.csv", kelasKey)
-
-	w, err := zipWriter.Create(fileName)
-	if err != nil {
-		return fmt.Errorf("gagal membuat file csv di zip: %v", err)
-	}
-
-	cw := csv.NewWriter(w)
-	defer cw.Flush()
-
-	_ = cw.Write([]string{
-		"NamaSiswa", "INDUK", "NISN", "Kelas", "TahunAjaran",
-		"AdaIjazahDepan", "AdaTranskrip", "AdaKK",
-	})
-
-	for _, s := range siswaList {
-		_ = cw.Write([]string{
-			strings.TrimSpace(s.NamaSiswa),
-			strings.TrimSpace(s.Induk),
-			strings.TrimSpace(s.NISN),
-			strings.TrimSpace(s.Kelas),
-			strings.TrimSpace(s.TahunAjaran),
-			boolToYA(s.HasIjazahDepan),
-			boolToYA(s.HasIjazahBelakang),
-			boolToYA(s.HasKK),
-		})
-	}
-
-	if err := cw.Error(); err != nil {
-		return fmt.Errorf("gagal menulis csv: %v", err)
-	}
-	_ = tahun // biar mudah kalau mau dipakai nanti
-	return nil
-}
-
-func boolToYA(v bool) string {
-	if v {
-		return "YA"
-	}
-	return "TIDAK"
-}
-
-func sanitizeFileNameForZip(s string) string {
-	s = strings.TrimSpace(s)
-	replacer := strings.NewReplacer(
-		"/", "-",
-		"\\", "-",
-		":", "-",
-		"*", "-",
-		"?", "-",
-		"\"", "-",
-		"<", "-",
-		">", "-",
-		"|", "-",
-	)
-	s = replacer.Replace(s)
-	if s == "" {
-		return fmt.Sprintf("item_%d", time.Now().Unix())
-	}
-	return s
+	c.Data(http.StatusOK, "application/zip", zipBuffer.Bytes())
 }

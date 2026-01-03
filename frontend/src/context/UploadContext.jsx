@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import { makeAuthenticatedRequest } from "@/utils/auth";
 import { api } from "@/utils/config";
-import FloatingProgressBar from "@/components/FloatingProgressBar";
+import FloatingProgressBar from "@/components/ui/FloatingProgressBar";
 import Modal from "@/components/Modal";
 
 const UploadContext = createContext();

@@ -8,8 +8,40 @@ import (
 )
 
 // SanitizeFileName mengubah nama siswa menjadi nama file yang aman untuk disimpan
+// SanitizeFileNameLegacy: default lama (lowercase) agar kompatibel
 func SanitizeFileName(nama string) string {
-	safe := strings.ToLower(nama)
+	return sanitizeFileNameWithCase(nama, "lower")
+}
+
+// SanitizeFileNameLower: paksa lowercase
+func SanitizeFileNameLower(nama string) string {
+	return sanitizeFileNameWithCase(nama, "lower")
+}
+
+// SanitizeFileNameUpper: paksa uppercase (berguna untuk penamaan folder "Kelas 9A")
+func SanitizeFileNameUpper(nama string) string {
+	return sanitizeFileNameWithCase(nama, "upper")
+}
+
+// SanitizeFileNamePreserve: pertahankan kapitalisasi asli (hanya bersihkan karakter berbahaya)
+func SanitizeFileNamePreserve(nama string) string {
+	return sanitizeFileNameWithCase(nama, "preserve")
+}
+
+func sanitizeFileNameWithCase(nama string, mode string) string {
+	safe := strings.TrimSpace(nama)
+
+	switch mode {
+	case "lower":
+		safe = strings.ToLower(safe)
+	case "upper":
+		safe = strings.ToUpper(safe)
+	case "preserve":
+		// do nothing
+	default:
+		safe = strings.ToLower(safe)
+	}
+
 	replacer := strings.NewReplacer(
 		" ", "_",
 		"/", "_",
@@ -22,7 +54,26 @@ func SanitizeFileName(nama string) string {
 		">", "_",
 		"|", "_",
 	)
-	return replacer.Replace(safe)
+	safe = replacer.Replace(safe)
+
+	// rapikan underscore beruntun
+	for strings.Contains(safe, "__") {
+		safe = strings.ReplaceAll(safe, "__", "_")
+	}
+	safe = strings.Trim(safe, "_")
+
+	return safe
+}
+
+// Kompatibilitas untuk kode yang memanggil nama lama:
+func SanitizeNamaFolder(nama string) string {
+	// folder biasanya lebih enak readable -> preserve
+	return SanitizeFileNamePreserve(nama)
+}
+
+func SanitizeNamaFile(nama string) string {
+	// file biasanya aman kalau preserve juga, tapi kamu bisa ganti ke Lower kalau mau konsisten
+	return SanitizeFileNamePreserve(nama)
 }
 
 // NormalizeNama memformat string nama agar mudah dicocokkan.

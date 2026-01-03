@@ -1,35 +1,53 @@
 /* Tabs Styling */
 .tabs-container {
   margin-bottom: 10px;
-  border-bottom: 2px solid #004085;
+  padding: 0 10px;
+  background-color: #fff;
+  border-radius: 6px;
 }
 
 .tabs {
   display: flex;
-  overflow-x: auto;
+  height: 32px;
   white-space: nowrap;
+  gap: 0.5rem;
+  overflow-x: auto;
+  /* Opsional: Garis tipis di bawah container agar terlihat seperti tab asli */
+  border-bottom: 1px solid #e9ecef;
 }
 
 .tab-button {
-  background-color: #e3e2e2;
-  border: none;
-  border-bottom: none;
-  padding: 8px 13px 5px;
+  background-color: transparent;
+  border: none; /* Reset border bawaan button */
+
+  /* PERBAIKAN UTAMA: */
+  /* Pasang border transparan sejak awal agar teks tidak melompat */
+  border-bottom: 2px solid transparent;
+
+  padding: 0 5px;
   cursor: pointer;
-  font-weight: bold;
-  transition: background-color 0.3s;
-  border-radius: 10px 10px 0 0;
-  margin-right: 4px;
+  font-weight: 800;
+
+  /* Transisi halus untuk warna dan border */
+  transition: all 0.3s ease;
+
+  color: #6c757d;
+
+  /* Pastikan teks rata tengah secara vertikal */
+  display: flex;
+  align-items: center;
+  height: 100%;
 }
 
 .tab-button:hover {
-  background-color: #b6b6b6;
+  /* Cukup ubah warnanya saja, ketebalan tetap sama */
+  color: #004085;
+  border-bottom-color: #004085;
 }
 
 .tab-button.active {
-  background-color: #004085;
-  color: white;
-  border-color: #004085;
+  color: #004085;
+  border-bottom-color: #004085;
 }
 
 /* Responsive untuk mobile */

@@ -12,39 +12,29 @@ export async function POST(req) {
     }
 
     const body = await req.json().catch(() => ({}));
+    const url = backendApi("/arsip_berkas_siswa/download/zip-by-class");
 
-    const res = await fetch(
-      backendApi("/arsip_berkas_siswa/download/zip-by-class"),
-      {
-        method: "POST",
-        cache: "no-store",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-      }
-    );
+    const res = await fetch(url, {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
 
-    const contentType = res.headers.get("content-type") || "";
-
-    // kalau backend balikin JSON error
-    if (!res.ok && contentType.includes("application/json")) {
-      const errData = await res.json().catch(() => null);
-      return NextResponse.json(
-        errData || { error: `HTTP Error ${res.status}` },
-        { status: res.status }
-      );
-    }
-
-    // kalau backend balikin zip/binary
     const buf = await res.arrayBuffer();
-    const headers = new Headers();
-    const cd = res.headers.get("content-disposition");
-    if (cd) headers.set("Content-Disposition", cd);
-    headers.set("Content-Type", contentType || "application/zip");
 
-    return new NextResponse(buf, { status: res.status, headers });
+    return new NextResponse(buf, {
+      status: res.status,
+      headers: {
+        "Content-Type": res.headers.get("Content-Type") || "application/zip",
+        "Content-Disposition":
+          res.headers.get("Content-Disposition") ||
+          "attachment; filename=download.zip",
+      },
+    });
   } catch (error) {
     return NextResponse.json(
       { error: error?.message || "Server error" },

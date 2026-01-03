@@ -30,10 +30,13 @@
 │   │   ├── authController.go
 │   │   ├── backupController.go
 │   │   ├── berkas_siswa
+│   │   │   ├── arsipBerkasSIswaController.go
 │   │   │   ├── deleteBerkasSiswaController.go
+│   │   │   ├── downloadArsipBerkasSiswaController.go
 │   │   │   ├── downloadBerkasSiswaController.go
 │   │   │   ├── getListBerkasSiswaController.go
 │   │   │   ├── restoreBerkasSiswaController.go
+│   │   │   ├── rolloverTahunAjaranController.go
 │   │   │   ├── trashBerkasSiswaController.go
 │   │   │   ├── updateBerkasSiswaController.go
 │   │   │   ├── uploadBerkasSiswaController.go
@@ -149,6 +152,7 @@
 │   ├── package.json
 │   ├── public
 │   │   ├── icons
+│   │   ├── illustrations
 │   │   └── logos
 │   └── src
 │       ├── all_my_scripts.txt
@@ -169,7 +173,9 @@
 │       │   │   │   ├── [tingkat]
 │       │   │   │   │   └── page.jsx
 │       │   │   │   ├── arsip
-│       │   │   │   │   └── [tahun]
+│       │   │   │   │   ├── [tahun]
+│       │   │   │   │   │   └── page.jsx
+│       │   │   │   │   └── page.jsx
 │       │   │   │   └── page.jsx
 │       │   │   ├── home
 │       │   │   │   └── page.jsx
@@ -193,11 +199,23 @@
 │       │   │   └── upload_skl
 │       │   │       └── page.jsx
 │       │   ├── api
+│       │   │   ├── arsip_berkas_siswa
+│       │   │   │   ├── [action]
+│       │   │   │   │   └── [id]
+│       │   │   │   │       └── [type]
+│       │   │   │   │           └── route.js
+│       │   │   │   ├── download
+│       │   │   │   │   └── zip-by-class
+│       │   │   │   │       └── route.js
+│       │   │   │   └── list
+│       │   │   │       └── route.js
 │       │   │   ├── berkas_siswa
 │       │   │   │   ├── [action]
 │       │   │   │   │   └── [id]
 │       │   │   │   │       └── [type]
 │       │   │   │   │           └── route.js
+│       │   │   │   ├── arsipkan-kelas-9
+│       │   │   │   │   └── route.js
 │       │   │   │   ├── delete
 │       │   │   │   │   └── [id]
 │       │   │   │   │       ├── [type]
@@ -214,6 +232,8 @@
 │       │   │   │   │   └── [id]
 │       │   │   │   │       └── [type]
 │       │   │   │   │           └── route.js
+│       │   │   │   ├── rollover-tahun-ajaran
+│       │   │   │   │   └── route.js
 │       │   │   │   ├── status
 │       │   │   │   │   └── [id]
 │       │   │   │   │       └── route.js
@@ -360,7 +380,6 @@
 │       ├── components
 │       │   ├── ClientShell.jsx
 │       │   ├── Filters.jsx
-│       │   ├── FloatingProgressBar.jsx
 │       │   ├── FloatingProgressBar_v2.jsx
 │       │   ├── ItemsPerPageSelector.jsx
 │       │   ├── MasterKelas.jsx
@@ -370,6 +389,7 @@
 │       │   ├── Pagination.jsx
 │       │   ├── RegisterModal.jsx
 │       │   ├── Sidebar.jsx
+│       │   ├── SmartDropdownWrapper.jsx
 │       │   ├── StorageSelector.jsx
 │       │   ├── TutorialModal.jsx
 │       │   ├── ViewDropdown.txt
@@ -391,8 +411,6 @@
 │       │   │   ├── ActionButtonsBerkasSiswa.jsx
 │       │   │   ├── BerkasSiswaContainer.txt
 │       │   │   ├── ToolbarBerkasSiswaAction.jsx
-│       │   │   ├── UploadBatchBerkasSiswa.txt
-│       │   │   ├── UploadDataBerkasSiswaForm.txt
 │       │   │   └── uploadBerkasSiswaFormModal.jsx
 │       │   ├── logs
 │       │   │   ├── FilterLog.jsx
@@ -400,6 +418,8 @@
 │       │   ├── trash_ijazah
 │       │   │   └── ToolbarTrashActions.jsx
 │       │   └── ui
+│       │       ├── Breadcrumb.jsx
+│       │       ├── FloatingProgressBar.jsx
 │       │       └── Icon.jsx
 │       ├── context
 │       │   ├── SidebarContext.jsx
@@ -407,8 +427,10 @@
 │       │   └── UserContext.jsx
 │       ├── styles
 │       │   ├── arsip-ijazah.css
+│       │   ├── arsip_berkas_siswa.css
 │       │   ├── berkas_siswa.css
 │       │   ├── components
+│       │   │   ├── breadcrumbs.css
 │       │   │   ├── button.css
 │       │   │   ├── floating-progress.css
 │       │   │   ├── floating-progress_v2.css
@@ -416,8 +438,10 @@
 │       │   │   ├── modal-edit-ijazah.css
 │       │   │   ├── modal.css
 │       │   │   ├── pagination.css
+│       │   │   ├── smart-dropdown.css
 │       │   │   ├── spinner.css
 │       │   │   ├── tab.css
+│       │   │   ├── toolbar-button.css
 │       │   │   └── tutorial-modal.css
 │       │   ├── form.css
 │       │   ├── layout
@@ -449,4 +473,4 @@
 ├── setup_venv.sh
 └── struktur_folder.txt
 
-163 directories, 287 files
+173 directories, 301 files

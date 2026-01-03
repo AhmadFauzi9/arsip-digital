@@ -11,6 +11,9 @@ import {
   handlePrintTable,
   handleBulkSoftDeleteByKelas,
 } from "@/utils/berkasSiswaActionHandler";
+import Icon from "@/components/ui/Icon";
+
+import "@/styles/components/toolbar-button.css";
 
 function normalizeKelasForCompare(kelasRaw) {
   return (kelasRaw || "")
@@ -294,7 +297,7 @@ export default function ToolbarBerkasSiswaAction({
   return (
     <>
       <div className="container-filters berkas-siswa-toolbar">
-        <div className="toolbar-button">
+        <div className="toolbar-actions">
           {/* === TAMBAH SISWA (HIDE di arsip) === */}
           {!readOnly && (
             <button
@@ -302,14 +305,13 @@ export default function ToolbarBerkasSiswaAction({
               title="Tambah Data Siswa"
               onClick={onAddSiswa}
             >
-              <img
+              <Icon
                 src="/icons/add-profile-blue.svg"
                 alt="Add Siswa"
-                className="icons"
+                className="toolbar-button add-siswa-icon"
               />
             </button>
           )}
-
           {/* === UPLOAD BATCH (HIDE di arsip) === */}
           {!readOnly && (
             <button
@@ -317,14 +319,13 @@ export default function ToolbarBerkasSiswaAction({
               title="Upload Data Siswa (Excel)"
               onClick={onUploadBatch}
             >
-              <img
+              <Icon
                 src="/icons/upload-batch-black.svg"
                 alt="Upload Batch"
-                className="icons"
+                className="toolbar-button upload-batch-icon"
               />
             </button>
           )}
-
           {/* === ARSIPKAN KELAS (HANYA kelas 9 aktif) === */}
           {showArchiveButton && (
             <button
@@ -332,14 +333,13 @@ export default function ToolbarBerkasSiswaAction({
               title={`Arsipkan Kelas ${activeTab} (${tahunAjaran || "-"})`}
               onClick={handleArsipkanKelasAktif}
             >
-              <img
-                src="/icons/archive-black.svg"
+              <Icon
+                src="/icons/white-archive-bookfile.svg"
                 alt="Arsipkan Kelas"
-                className="icons"
+                className="toolbar-button arsipkan-berkas-icon"
               />
             </button>
           )}
-
           {/* === NAIKKAN KELAS 8 -> 9 (HANYA saat tab kelas 8 aktif) === */}
           {showNaikKelas8 && (
             <button
@@ -347,14 +347,13 @@ export default function ToolbarBerkasSiswaAction({
               title={`Naikkan Kelas 8 → 9 (${tahunAjaran || "-"})`}
               onClick={() => handleNaikkanKelas(8)}
             >
-              <img
+              <Icon
                 src="/icons/arrow-up.svg"
                 alt="Naikkan Kelas 8 ke 9"
-                className="icons"
+                className="toolbar-button arsipkan-berkas-icon"
               />
             </button>
           )}
-
           {/* === NAIKKAN KELAS 7 -> 8 (HANYA saat tab kelas 7 aktif) === */}
           {showNaikKelas7 && (
             <button
@@ -362,14 +361,13 @@ export default function ToolbarBerkasSiswaAction({
               title={`Naikkan Kelas 7 → 8 (${tahunAjaran || "-"})`}
               onClick={() => handleNaikkanKelas(7)}
             >
-              <img
+              <Icon
                 src="/icons/arrow-up.svg"
                 alt="Naikkan Kelas 7 ke 8"
-                className="icons"
+                className="toolbar-button arsipkan-berkas-icon"
               />
             </button>
           )}
-
           {/* === DOWNLOAD ZIP (boleh di arsip juga) === */}
           <button
             id="downloadZipBtn"
@@ -389,8 +387,7 @@ export default function ToolbarBerkasSiswaAction({
               try {
                 await handleDownloadZipByKelas(activeTab, {
                   apiBase,
-                  tahunAjaran:
-                    classInfo?.tahun_ajaran || classInfo?.TahunAjaran || "",
+                  tahunAjaran: tahunAjaran || "",
                 });
                 safeOpenModal(
                   "success",
@@ -408,13 +405,12 @@ export default function ToolbarBerkasSiswaAction({
               }
             }}
           >
-            <img
+            <Icon
               src="/icons/zip-file.svg"
               alt="Download ZIP"
-              className="icons"
+              className="toolbar-button zip-icon"
             />
           </button>
-
           {/* === PRINT TABLE (boleh di arsip juga) === */}
           <button
             id="printTableBtn"
@@ -427,13 +423,12 @@ export default function ToolbarBerkasSiswaAction({
               handlePrintTable();
             }}
           >
-            <img
+            <Icon
               src="/icons/print-black.svg"
               alt="Print Table"
-              className="icons"
+              className="toolbar-button print-icon"
             />
           </button>
-
           {/* === DELETE ALL (HIDE di arsip) === */}
           {!readOnly && canMutate && (
             <button
@@ -475,10 +470,10 @@ export default function ToolbarBerkasSiswaAction({
                 );
               }}
             >
-              <img
+              <Icon
                 src="/icons/trash-list.svg"
                 alt="Delete All"
-                className="icons"
+                className="toolbar-button delete-all-icon"
               />
             </button>
           )}

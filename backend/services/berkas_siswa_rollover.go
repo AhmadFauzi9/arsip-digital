@@ -160,6 +160,7 @@ func archiveKelas9AndDeleteFromActive(tahunAjaran string, kelasFilter string, ar
 		}
 
 		// 3) Pindahkan file fisik ke folder arsip
+		// 3) Pindahkan file fisik ke folder arsip
 		archiveRoot := config.GetEnv("DROPBOX_MAIN_FOLDER_ARSIP_BERKAS", "/Arsip Berkas Siswa")
 
 		for i := range kelas9 {
@@ -178,27 +179,24 @@ func archiveKelas9AndDeleteFromActive(tahunAjaran string, kelasFilter string, ar
 
 			moved := map[string]bool{}
 
-			// ✅ moveOne update field DriveFileID ke path baru
-			moveOne := func(fileID *string, fileName, fallback string) error {
-				id := strings.TrimSpace(*fileID)
+			moveOne := func(fileID, fileName, fallback string) (newPath string, usedName string, err error) {
+				id := strings.TrimSpace(fileID)
 				if id == "" {
-					return nil
+					return "", "", nil
 				}
 				if moved[id] {
-					return nil
+					// kalau double, jangan move ulang — anggap path lama sudah valid
+					return id, strings.TrimSpace(fileName), nil
 				}
 
 				name := sanitizeFilename(fileName, fallback)
-				targetPath := path.Join(destFolder, name)
+				target := path.Join(destFolder, name)
 
-				if err := helper.MoveFile(storageKey, id, targetPath); err != nil {
-					return fmt.Errorf("gagal move file (%s) ke '%s': %w", id, targetPath, err)
+				if err := helper.MoveFile(storageKey, id, target); err != nil {
+					return "", "", fmt.Errorf("gagal move file (%s) ke '%s': %w", id, target, err)
 				}
-
-				// ✅ inilah kuncinya: simpan path baru
-				*fileID = targetPath
 				moved[id] = true
-				return nil
+				return target, name, nil
 			}
 
 			base := strings.TrimSpace(r.NISN)
@@ -206,14 +204,35 @@ func archiveKelas9AndDeleteFromActive(tahunAjaran string, kelasFilter string, ar
 				base = fmt.Sprintf("id_%d", r.ID)
 			}
 
-			if err := moveOne(&r.DriveFileIDIjazahDepan, r.NamaFileIjazahDepan, fmt.Sprintf("Ijazah_Depan_%s.pdf", base)); err != nil {
+			// IMPORTANT: update path di struct r -> nanti yang masuk arsip sudah path baru
+			if newPath, _, err := moveOne(
+				r.DriveFileIDIjazahDepan,
+				r.NamaFileIjazahDepan,
+				fmt.Sprintf("Ijazah_Depan_%s.pdf", base),
+			); err != nil {
 				return err
+			} else if newPath != "" {
+				r.DriveFileIDIjazahDepan = newPath
 			}
-			if err := moveOne(&r.DriveFileIDIjazahBelakang, r.NamaFileIjazahBelakang, fmt.Sprintf("Transkrip_%s.pdf", base)); err != nil {
+
+			if newPath, _, err := moveOne(
+				r.DriveFileIDIjazahBelakang,
+				r.NamaFileIjazahBelakang,
+				fmt.Sprintf("Transkrip_%s.pdf", base),
+			); err != nil {
 				return err
+			} else if newPath != "" {
+				r.DriveFileIDIjazahBelakang = newPath
 			}
-			if err := moveOne(&r.DriveFileIDKK, r.NamaFileKK, fmt.Sprintf("KK_%s.pdf", base)); err != nil {
+
+			if newPath, _, err := moveOne(
+				r.DriveFileIDKK,
+				r.NamaFileKK,
+				fmt.Sprintf("KK_%s.pdf", base),
+			); err != nil {
 				return err
+			} else if newPath != "" {
+				r.DriveFileIDKK = newPath
 			}
 		}
 
