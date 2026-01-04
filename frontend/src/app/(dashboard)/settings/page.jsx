@@ -8,6 +8,7 @@ import StorageSelector from "@/components/StorageSelector";
 import MasterKelas from "@/components/MasterKelas";
 import MasterTahun from "@/components/MasterTahun";
 import { requiredLogin, makeAuthenticatedRequest, api } from "@/utils/auth";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 
 import "@/styles/settings.css";
 
@@ -89,6 +90,7 @@ export default function SettingsPage() {
           />
           <div className="title">
             <h1>Settings</h1>
+            <Breadcrumb />
           </div>
         </div>
 

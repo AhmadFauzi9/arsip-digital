@@ -15,6 +15,8 @@ import Pagination from "@/components/Pagination";
 import ToolbarLogActions from "@/components/logs/ToolbarLogActions";
 import ItemsPerPageSelector from "@/components/ItemsPerPageSelector";
 import FilterLog from "@/components/logs/FilterLog";
+import Breadcrumb from "@/components/ui/Breadcrumb";
+import Icon from "@/components/ui/Icon";
 
 import "@/styles/arsip-ijazah.css";
 
@@ -722,14 +724,14 @@ export default function LogPerubahanIjazahPage() {
     <div className="arsip-ijazah-body">
       <div className="container">
         <div className="card-header">
-          <img
-            src="/icons/log-black.svg"
+          <Icon
+            src="/icons/history.svg"
             alt="Log Icon"
-            width={24}
-            height={24}
+            className="icon-title"
           />
           <div className="title">
-            <h1>Log Perubahan Data Ijazah</h1>
+            <h1>Riwayat Ijazah</h1>
+            <Breadcrumb />
           </div>
           <div className="title">
             <div className="container-search">

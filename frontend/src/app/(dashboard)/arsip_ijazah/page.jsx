@@ -11,6 +11,7 @@ import { applyFiltersAndSort, setFilter, setSort } from "@/utils/filterAndSort";
 import { convertDateToDDMMYYYY } from "@/utils/formatter";
 import ActionButtons from "@/components/arsip_ijazah/ActionButtons";
 import Filters from "@/components/Filters";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 import ToolbarActions from "@/components/arsip_ijazah/ToolbarIjazahActions";
 
 import "@/styles/arsip-ijazah.css";
@@ -241,6 +242,7 @@ export default function ArsipIjazahPage() {
           />
           <div className="title">
             <h1>Arsip Ijazah</h1>
+            <Breadcrumb />
           </div>
           <div className="title">
             <div className="container-search">

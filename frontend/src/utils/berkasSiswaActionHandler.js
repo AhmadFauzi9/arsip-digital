@@ -237,51 +237,106 @@ export async function handlePermanentDelete(item, onActionSuccess) {
 }
 
 // Fungsi untuk soft delete ijazah siswa by ID
-export async function handleDeleteIjazah(item, onSuccess) {
+// fileType bisa: "ijazah" | "ijazah_depan" | "ijazah_belakang"
+export async function handleDeleteIjazah(item, onSuccess, fileType = "ijazah") {
   try {
     const id = item.ID ?? item.id;
     if (!id) throw new Error("ID tidak valid");
 
+    const normalizedType = String(fileType || "ijazah").toLowerCase();
+
+    const label =
+      normalizedType === "ijazah_depan"
+        ? "Ijazah Depan"
+        : normalizedType === "ijazah_belakang"
+        ? "Transkrip"
+        : "Ijazah";
+
+    // Validasi ketersediaan file per bagian (aman walau dipanggil tanpa disabled UI)
+    const hasIjazahDepan = Boolean(
+      item?.has_ijazah_depan ??
+        item?.HasIjazahDepan ??
+        item?.link_drive_ijazah_depan ??
+        item?.LinkDriveIjazahDepan
+    );
+    const hasIjazahBelakang = Boolean(
+      item?.has_ijazah_belakang ??
+        item?.HasIjazahBelakang ??
+        item?.link_drive_ijazah_belakang ??
+        item?.LinkDriveIjazahBelakang
+    );
+
+    if (normalizedType === "ijazah_depan" && !hasIjazahDepan) {
+      safeOpenModal("info", "File Ijazah Depan belum tersedia.", "Info");
+      return;
+    }
+    if (normalizedType === "ijazah_belakang" && !hasIjazahBelakang) {
+      safeOpenModal("info", "File Transkrip belum tersedia.", "Info");
+      return;
+    }
+
+    // Konfirmasi tambahan jika file depan & belakang memakai file drive yang sama (gabungan 2 halaman)
+    const driveDepan =
+      item?.drive_file_id_ijazah_depan ?? item?.DriveFileIDIjazahDepan ?? "";
+    const driveBelakang =
+      item?.drive_file_id_ijazah_belakang ??
+      item?.DriveFileIDIjazahBelakang ??
+      "";
+
+    const sharedNote =
+      driveDepan &&
+      driveBelakang &&
+      String(driveDepan) === String(driveBelakang) &&
+      (normalizedType === "ijazah_depan" ||
+        normalizedType === "ijazah_belakang")
+        ? "\n\n⚠️ Konfirmasi tambahan: File ini gabungan satu file (2 halaman). Jika Anda menghapus maka akan terhapus halaman depan dan belakang."
+        : "";
+
     safeOpenModal(
       "confirm",
-      "Apakah Anda yakin ingin menghapus ijazah ini?",
+      `Apakah Anda yakin ingin menghapus ${label} ini?` + sharedNote,
       "Konfirmasi",
       async () => {
         try {
           // 1. TAMPILKAN LOADING
           safeOpenModal(
             "loading",
-            "Sedang menghapus file ijazah...",
+            `Sedang menghapus file ${label}...`,
             "Memproses"
           );
 
           // 2. Lakukan Request ke API
           await makeAuthenticatedRequest(
-            api(`/berkas_siswa/delete/${id}/ijazah`),
-            {
-              method: "DELETE",
-            }
+            api(`/berkas_siswa/delete/${id}/${normalizedType}`),
+            { method: "DELETE" }
           );
 
           // 3. Tutup Loading & Tampilkan Sukses
           safeCloseModal();
-          safeOpenModal("success", "Ijazah berhasil dihapus", "Berhasil");
+          safeOpenModal("success", `${label} berhasil dihapus`, "Berhasil");
 
           if (onSuccess) onSuccess();
         } catch (error) {
-          // 4. Handle Error
           safeCloseModal();
           safeOpenModal(
             "error",
-            error.message || "Gagal menghapus ijazah",
+            error.message || `Gagal menghapus ${label}`,
             "Error"
           );
         }
       }
     );
   } catch (error) {
-    safeOpenModal("error", error.message || "Gagal menghapus ijazah", "Error");
+    safeOpenModal("error", error.message || "Gagal menghapus file", "Error");
   }
+}
+// Wrapper soft delete per bagian (fitur utama di halaman utama)
+export async function handleDeleteIjazahDepan(item, onSuccess) {
+  return handleDeleteIjazah(item, onSuccess, "ijazah_depan");
+}
+
+export async function handleDeleteIjazahBelakang(item, onSuccess) {
+  return handleDeleteIjazah(item, onSuccess, "ijazah_belakang");
 }
 
 // Fungsi untuk soft delete KK siswa by ID
@@ -325,35 +380,196 @@ export async function handleDeleteKK(item, onSuccess) {
   }
 }
 
-// Fungsi untuk menghapus ijazah secara PERMANEN
+// =========================
+// PERMANENT DELETE PER BAGIAN (utama untuk halaman Trash Berkas Siswa)
+// =========================
+export async function handlePermanentDeleteIjazahDepan(item, onSuccess) {
+  try {
+    const id = item.ID ?? item.id;
+    if (!id) throw new Error("ID tidak valid");
+
+    const hasDepan = Boolean(
+      item?.has_ijazah_depan ??
+        item?.HasIjazahDepan ??
+        item?.link_drive_ijazah_depan ??
+        item?.LinkDriveIjazahDepan
+    );
+    if (!hasDepan) {
+      safeOpenModal("info", "File Ijazah Depan belum tersedia.", "Info");
+      return;
+    }
+
+    const driveDepan =
+      item?.drive_file_id_ijazah_depan ?? item?.DriveFileIDIjazahDepan ?? "";
+    const driveBelakang =
+      item?.drive_file_id_ijazah_belakang ??
+      item?.DriveFileIDIjazahBelakang ??
+      "";
+
+    const sharedNote =
+      driveDepan &&
+      driveBelakang &&
+      String(driveDepan) === String(driveBelakang)
+        ? "\n\n⚠️ Konfirmasi tambahan: File ini gabungan satu file (2 halaman). Jika Anda menghapus maka akan terhapus halaman depan dan belakang."
+        : "";
+
+    safeOpenModal(
+      "confirm",
+      "⚠️ PERINGATAN: Apakah Anda yakin ingin menghapus file Ijazah Depan ini secara PERMANEN?\n\nFile fisik di cloud storage akan dihapus total dan tidak dapat dikembalikan." +
+        sharedNote,
+      "Hapus Permanen",
+      async () => {
+        try {
+          safeOpenModal(
+            "loading",
+            "Sedang menghapus permanen file Ijazah Depan...",
+            "Memproses"
+          );
+
+          await makeAuthenticatedRequest(
+            api(`/berkas_siswa/permanent-delete/${id}/ijazah_depan`),
+            { method: "DELETE" }
+          );
+
+          safeCloseModal();
+          safeOpenModal(
+            "success",
+            "File Ijazah Depan berhasil dihapus permanen",
+            "Berhasil"
+          );
+
+          if (onSuccess) onSuccess();
+        } catch (error) {
+          safeCloseModal();
+          safeOpenModal(
+            "error",
+            error.message || "Gagal menghapus permanen Ijazah Depan",
+            "Error"
+          );
+        }
+      }
+    );
+  } catch (error) {
+    safeOpenModal(
+      "error",
+      error.message || "Gagal memproses permintaan",
+      "Error"
+    );
+  }
+}
+
+export async function handlePermanentDeleteIjazahBelakang(item, onSuccess) {
+  try {
+    const id = item.ID ?? item.id;
+    if (!id) throw new Error("ID tidak valid");
+
+    const hasBelakang = Boolean(
+      item?.has_ijazah_belakang ??
+        item?.HasIjazahBelakang ??
+        item?.link_drive_ijazah_belakang ??
+        item?.LinkDriveIjazahBelakang
+    );
+    if (!hasBelakang) {
+      safeOpenModal("info", "File Transkrip belum tersedia.", "Info");
+      return;
+    }
+
+    const driveDepan =
+      item?.drive_file_id_ijazah_depan ?? item?.DriveFileIDIjazahDepan ?? "";
+    const driveBelakang =
+      item?.drive_file_id_ijazah_belakang ??
+      item?.DriveFileIDIjazahBelakang ??
+      "";
+
+    const sharedNote =
+      driveDepan &&
+      driveBelakang &&
+      String(driveDepan) === String(driveBelakang)
+        ? "\n\n⚠️ Konfirmasi tambahan: File ini gabungan satu file (2 halaman). Jika Anda menghapus maka akan terhapus halaman depan dan belakang."
+        : "";
+
+    safeOpenModal(
+      "confirm",
+      "⚠️ PERINGATAN: Apakah Anda yakin ingin menghapus file Transkrip ini secara PERMANEN?\n\nFile fisik di cloud storage akan dihapus total dan tidak dapat dikembalikan." +
+        sharedNote,
+      "Hapus Permanen",
+      async () => {
+        try {
+          safeOpenModal(
+            "loading",
+            "Sedang menghapus permanen file Transkrip...",
+            "Memproses"
+          );
+
+          await makeAuthenticatedRequest(
+            api(`/berkas_siswa/permanent-delete/${id}/ijazah_belakang`),
+            { method: "DELETE" }
+          );
+
+          safeCloseModal();
+          safeOpenModal(
+            "success",
+            "File Transkrip berhasil dihapus permanen",
+            "Berhasil"
+          );
+
+          if (onSuccess) onSuccess();
+        } catch (error) {
+          safeCloseModal();
+          safeOpenModal(
+            "error",
+            error.message || "Gagal menghapus permanen Transkrip",
+            "Error"
+          );
+        }
+      }
+    );
+  } catch (error) {
+    safeOpenModal(
+      "error",
+      error.message || "Gagal memproses permintaan",
+      "Error"
+    );
+  }
+}
+
+// Fungsi untuk menghapus ijazah secara PERMANEN (compat lama: /ijazah)
 export async function handlePermanentDeleteIjazah(item, onSuccess) {
   try {
     const id = item.ID ?? item.id;
     if (!id) throw new Error("ID tidak valid");
 
+    const driveDepan =
+      item?.drive_file_id_ijazah_depan ?? item?.DriveFileIDIjazahDepan ?? "";
+    const driveBelakang =
+      item?.drive_file_id_ijazah_belakang ??
+      item?.DriveFileIDIjazahBelakang ??
+      "";
+    const sharedNote =
+      driveDepan &&
+      driveBelakang &&
+      String(driveDepan) === String(driveBelakang)
+        ? "\n\n⚠️ Catatan: File Ijazah Depan & Transkrip terdeteksi gabungan satu file (2 halaman). Menghapus permanen akan menghapus halaman depan dan belakang."
+        : "";
+
     safeOpenModal(
       "confirm",
-      "⚠️ PERINGATAN: Apakah Anda yakin ingin menghapus file Ijazah ini secara PERMANEN? \n\nFile fisik di cloud storage akan dihapus total dan tidak dapat dikembalikan.",
+      "⚠️ PERINGATAN: Apakah Anda yakin ingin menghapus file Ijazah ini secara PERMANEN?\n\nFile fisik di cloud storage akan dihapus total dan tidak dapat dikembalikan." +
+        sharedNote,
       "Hapus Permanen",
       async () => {
         try {
-          // 1. TAMPILKAN LOADING
           safeOpenModal(
             "loading",
             "Sedang menghapus permanen file ijazah...",
             "Memproses"
           );
 
-          // 2. Lakukan Request ke API
-          // Endpoint: /berkas_siswa/permanent-delete/:id/ijazah
           await makeAuthenticatedRequest(
             api(`/berkas_siswa/permanent-delete/${id}/ijazah`),
-            {
-              method: "DELETE",
-            }
+            { method: "DELETE" }
           );
 
-          // 3. Tutup Loading & Tampilkan Sukses
           safeCloseModal();
           safeOpenModal(
             "success",
@@ -363,7 +579,6 @@ export async function handlePermanentDeleteIjazah(item, onSuccess) {
 
           if (onSuccess) onSuccess();
         } catch (error) {
-          // 4. Handle Error
           safeCloseModal();
           safeOpenModal(
             "error",

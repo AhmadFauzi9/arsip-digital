@@ -10,6 +10,7 @@ import Pagination from "@/components/Pagination";
 import ToolbarLogActions from "@/components/logs/ToolbarLogActions";
 import ItemsPerPageSelector from "@/components/ItemsPerPageSelector";
 import FilterLog from "@/components/logs/FilterLog";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 
 import "@/styles/arsip-ijazah.css";
 
@@ -467,6 +468,7 @@ export default function LogUploadedPage() {
           />
           <div className="title">
             <h1>Log Upload Batch SKL</h1>
+            <Breadcrumb />
           </div>
           <div className="title">
             <div className="container-search">

@@ -11,6 +11,7 @@ import ActionButtonsSKL from "@/components/arsip_skl/ActionButtonsSKL";
 import Filters from "@/components/Filters";
 import ToolbarSKLAction from "@/components/arsip_skl/ToolbarSKLAction";
 import { convertDateToDDMMYYYY } from "@/utils/formatter";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 
 import "@/styles/arsip-ijazah.css";
 
@@ -224,6 +225,7 @@ export default function ListSKLPage() {
           />
           <div className="title">
             <h1>SKL (Surat Keterangan Lulus)</h1>
+            <Breadcrumb />
           </div>
           <div className="title">
             <div className="container-search">

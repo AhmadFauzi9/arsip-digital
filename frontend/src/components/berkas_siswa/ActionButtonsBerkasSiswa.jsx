@@ -10,6 +10,8 @@ import {
   handleViewIjazah,
   handleViewKK,
   handlePermanentDeleteIjazah,
+  handlePermanentDeleteIjazahDepan,
+  handlePermanentDeleteIjazahBelakang,
   handlePermanentDeleteKK,
 } from "@/utils/berkasSiswaActionHandler";
 import { useUser } from "@/context/UserContext";
@@ -79,10 +81,17 @@ export default function ActionButtonsBerkasSiswa({
   const { role } = useUser();
 
   const triggerDeleteFile = (type) => {
-    if (type === "ijazah") {
-      handlePermanentDeleteIjazah(item, onActionSuccess);
-    } else if (type === "kk") {
+    if (type === "ijazah_depan") {
+      handlePermanentDeleteIjazahDepan(item, onActionSuccess);
+      return;
+    }
+    if (type === "ijazah_belakang") {
+      handlePermanentDeleteIjazahBelakang(item, onActionSuccess);
+      return;
+    }
+    if (type === "kk") {
       handlePermanentDeleteKK(item, onActionSuccess);
+      return;
     }
   };
 
@@ -117,7 +126,6 @@ export default function ActionButtonsBerkasSiswa({
   const hasIjazahDepan = item.has_ijazah_depan;
   const hasIjazahBelakang = item.has_ijazah_belakang;
   const hasKK = item.has_kk;
-  const hasAnyIjazah = hasIjazahDepan || hasIjazahBelakang;
 
   return (
     <td className="btn-action">
@@ -208,16 +216,35 @@ export default function ActionButtonsBerkasSiswa({
               title="Hapus File Spesifik"
             >
               <button
-                className={`dropdown-item ${!hasAnyIjazah ? "disabled" : ""}`}
-                onClick={() => hasAnyIjazah && triggerDeleteFile("ijazah")}
+                className={`dropdown-item ${!hasIjazahDepan ? "disabled" : ""}`}
+                onClick={() =>
+                  hasIjazahDepan && triggerDeleteFile("ijazah_depan")
+                }
               >
                 <span
                   className={`dot-indicator ${
-                    hasAnyIjazah ? "dot-green" : "dot-red"
+                    hasIjazahDepan ? "dot-green" : "dot-red"
                   }`}
                 ></span>
-                Hapus Ijazah
+                Hapus Ijazah Depan
               </button>
+
+              <button
+                className={`dropdown-item ${
+                  !hasIjazahBelakang ? "disabled" : ""
+                }`}
+                onClick={() =>
+                  hasIjazahBelakang && triggerDeleteFile("ijazah_belakang")
+                }
+              >
+                <span
+                  className={`dot-indicator ${
+                    hasIjazahBelakang ? "dot-green" : "dot-red"
+                  }`}
+                ></span>
+                Hapus Transkrip
+              </button>
+
               <div className="dropdown-divider"></div>
               <button
                 className={`dropdown-item ${!hasKK ? "disabled" : ""}`}

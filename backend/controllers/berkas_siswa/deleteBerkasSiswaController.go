@@ -53,7 +53,6 @@ func archiveOneFile(storageType string, berkas *models.BerkasSiswa, tipeFile str
 		}
 		newPath := path.Join(trashFolderName, archiveName)
 		if err = helper.MoveFile(storageType, *driveID, newPath); err != nil {
-			// Jika gagal move, jangan stop, return error tapi biarkan ID lama
 			return *driveID, fmt.Errorf("gagal memindahkan file %s Dropbox: %w", tipeFile, err)
 		}
 		newID = newPath
@@ -93,6 +92,53 @@ func archiveOneFile(storageType string, berkas *models.BerkasSiswa, tipeFile str
 	return newID, nil
 }
 
+func updateKeteranganBerkas(berkas *models.BerkasSiswa) {
+	lengkapIjazah := berkas.HasIjazahDepan && berkas.HasIjazahBelakang
+
+	if lengkapIjazah && berkas.HasKK {
+		berkas.Keterangan = "Lengkap"
+	} else if lengkapIjazah && !berkas.HasKK {
+		berkas.Keterangan = "Kurang KK"
+	} else if !lengkapIjazah && berkas.HasKK {
+		if !berkas.HasIjazahDepan && !berkas.HasIjazahBelakang {
+			berkas.Keterangan = "Kurang Ijazah"
+		} else if !berkas.HasIjazahDepan {
+			berkas.Keterangan = "Kurang Ijazah (Depan)"
+		} else {
+			berkas.Keterangan = "Kurang Ijazah (Transkrip)"
+		}
+	} else {
+		berkas.Keterangan = "Belum Lengkap"
+	}
+}
+
+func isCombinedIjazah(berkas *models.BerkasSiswa) bool {
+	return berkas.DriveFileIDIjazahDepan != "" &&
+		berkas.DriveFileIDIjazahBelakang != "" &&
+		berkas.DriveFileIDIjazahDepan == berkas.DriveFileIDIjazahBelakang
+}
+
+func clearIjazahDepan(berkas *models.BerkasSiswa) {
+	berkas.DriveFileIDIjazahDepan = ""
+	berkas.NamaFileIjazahDepan = ""
+	berkas.LinkDriveIjazahDepan = ""
+	berkas.HasIjazahDepan = false
+}
+
+func clearIjazahBelakang(berkas *models.BerkasSiswa) {
+	berkas.DriveFileIDIjazahBelakang = ""
+	berkas.NamaFileIjazahBelakang = ""
+	berkas.LinkDriveIjazahBelakang = ""
+	berkas.HasIjazahBelakang = false
+}
+
+func clearKK(berkas *models.BerkasSiswa) {
+	berkas.DriveFileIDKK = ""
+	berkas.NamaFileKK = ""
+	berkas.LinkDriveKK = ""
+	berkas.HasKK = false
+}
+
 // 🗑️ SoftDeleteBerkasSiswa: Memindahkan semua file (Depan, Belakang, KK) ke trash dan soft-delete data DB
 func SoftDeleteBerkasSiswa(c *gin.Context) {
 	id := c.Param("id")
@@ -108,18 +154,42 @@ func SoftDeleteBerkasSiswa(c *gin.Context) {
 		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 	}
 
-	// Archive Ijazah Depan
-	newIDDepan, err := archiveOneFile(storageType, &berkas, "IJAZAH_DEPAN")
-	if err == nil && newIDDepan != "" {
-		berkas.DriveFileIDIjazahDepan = newIDDepan
-		berkas.HasIjazahDepan = false
-	}
+	// Archive IJAZAH (handle gabungan)
+	if isCombinedIjazah(&berkas) {
+		tipe := "IJAZAH_DEPAN"
+		if berkas.NamaFileIjazahDepan == "" && berkas.NamaFileIjazahBelakang != "" {
+			tipe = "IJAZAH_BELAKANG"
+		}
 
-	// Archive Ijazah Belakang
-	newIDBelakang, err := archiveOneFile(storageType, &berkas, "IJAZAH_BELAKANG")
-	if err == nil && newIDBelakang != "" {
-		berkas.DriveFileIDIjazahBelakang = newIDBelakang
-		berkas.HasIjazahBelakang = false
+		newID, err := archiveOneFile(storageType, &berkas, tipe)
+		if err == nil && newID != "" {
+			archiveName := berkas.NamaFileIjazahDepan
+			if tipe == "IJAZAH_BELAKANG" {
+				archiveName = berkas.NamaFileIjazahBelakang
+			}
+
+			berkas.DriveFileIDIjazahDepan = newID
+			berkas.DriveFileIDIjazahBelakang = newID
+			if archiveName != "" {
+				berkas.NamaFileIjazahDepan = archiveName
+				berkas.NamaFileIjazahBelakang = archiveName
+			}
+
+			berkas.HasIjazahDepan = false
+			berkas.HasIjazahBelakang = false
+		}
+	} else {
+		newIDDepan, err := archiveOneFile(storageType, &berkas, "IJAZAH_DEPAN")
+		if err == nil && newIDDepan != "" {
+			berkas.DriveFileIDIjazahDepan = newIDDepan
+			berkas.HasIjazahDepan = false
+		}
+
+		newIDBelakang, err := archiveOneFile(storageType, &berkas, "IJAZAH_BELAKANG")
+		if err == nil && newIDBelakang != "" {
+			berkas.DriveFileIDIjazahBelakang = newIDBelakang
+			berkas.HasIjazahBelakang = false
+		}
 	}
 
 	// Archive KK
@@ -135,8 +205,11 @@ func SoftDeleteBerkasSiswa(c *gin.Context) {
 		return
 	}
 
-	// Simpan perubahan path file di record yang sudah di-soft delete
-	config.DB.Save(&berkas)
+	// Simpan perubahan path file di record yang sudah di-soft delete (wajib Unscoped)
+	if err := config.DB.Unscoped().Save(&berkas).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan perubahan arsip: " + err.Error()})
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Data siswa dan berkas berhasil diarsipkan (soft-deleted)."})
 }
@@ -172,22 +245,55 @@ func SoftDeleteBerkasSiswaByClass(c *gin.Context) {
 			storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 		}
 
-		// Archive Files
-		archiveOneFile(storageType, &siswa, "IJAZAH_DEPAN")
-		archiveOneFile(storageType, &siswa, "IJAZAH_BELAKANG")
-		archiveOneFile(storageType, &siswa, "KK")
+		// Archive IJAZAH (handle gabungan)
+		if isCombinedIjazah(&siswa) {
+			tipe := "IJAZAH_DEPAN"
+			if siswa.NamaFileIjazahDepan == "" && siswa.NamaFileIjazahBelakang != "" {
+				tipe = "IJAZAH_BELAKANG"
+			}
+			newID, err := archiveOneFile(storageType, &siswa, tipe)
+			if err != nil {
+				errors = append(errors, fmt.Sprintf("Gagal arsip ijazah %s: %s", siswa.NamaSiswa, err.Error()))
+				continue
+			}
+			if newID != "" {
+				archiveName := siswa.NamaFileIjazahDepan
+				if tipe == "IJAZAH_BELAKANG" {
+					archiveName = siswa.NamaFileIjazahBelakang
+				}
+				siswa.DriveFileIDIjazahDepan = newID
+				siswa.DriveFileIDIjazahBelakang = newID
+				if archiveName != "" {
+					siswa.NamaFileIjazahDepan = archiveName
+					siswa.NamaFileIjazahBelakang = archiveName
+				}
+				siswa.HasIjazahDepan = false
+				siswa.HasIjazahBelakang = false
+			}
+		} else {
+			if newID, err := archiveOneFile(storageType, &siswa, "IJAZAH_DEPAN"); err == nil && newID != "" {
+				siswa.DriveFileIDIjazahDepan = newID
+				siswa.HasIjazahDepan = false
+			}
+			if newID, err := archiveOneFile(storageType, &siswa, "IJAZAH_BELAKANG"); err == nil && newID != "" {
+				siswa.DriveFileIDIjazahBelakang = newID
+				siswa.HasIjazahBelakang = false
+			}
+		}
 
-		// Update Flags
-		siswa.HasIjazahDepan = false
-		siswa.HasIjazahBelakang = false
-		siswa.HasKK = false
+		// Archive KK
+		if newID, err := archiveOneFile(storageType, &siswa, "KK"); err == nil && newID != "" {
+			siswa.DriveFileIDKK = newID
+			siswa.HasKK = false
+		}
 
 		// Soft Delete
 		if err := config.DB.Delete(&siswa).Error; err != nil {
 			errors = append(errors, fmt.Sprintf("Gagal delete %s", siswa.NamaSiswa))
 			continue
 		}
-		config.DB.Save(&siswa)
+		// Save perubahan ke record soft deleted
+		_ = config.DB.Unscoped().Save(&siswa).Error
 		successCount++
 	}
 
@@ -231,16 +337,19 @@ func DeletePermanentBerkasSiswaByClass(c *gin.Context) {
 			storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 		}
 
-		// Helper delete local untuk loop ini
+		seen := map[string]struct{}{}
 		del := func(fileID string) {
-			if fileID != "" {
-				// Abaikan error delete file fisik agar proses loop tidak berhenti,
-				// tapi file ID akan hilang dari DB setelah ini.
-				_ = helper.DeleteFile(storageType, fileID)
+			if fileID == "" {
+				return
 			}
+			if _, ok := seen[fileID]; ok {
+				return
+			}
+			seen[fileID] = struct{}{}
+			_ = helper.DeleteFile(storageType, fileID)
 		}
 
-		// Hapus Fisik File
+		// Hapus Fisik File (dedup)
 		del(siswa.DriveFileIDIjazahDepan)
 		del(siswa.DriveFileIDIjazahBelakang)
 		del(siswa.DriveFileIDKK)
@@ -275,11 +384,16 @@ func PermanentDeleteBerkasSiswa(c *gin.Context) {
 		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 	}
 
-	// Helper delete local
+	seen := map[string]struct{}{}
 	del := func(fileID string) {
-		if fileID != "" {
-			_ = helper.DeleteFile(storageType, fileID)
+		if fileID == "" {
+			return
 		}
+		if _, ok := seen[fileID]; ok {
+			return
+		}
+		seen[fileID] = struct{}{}
+		_ = helper.DeleteFile(storageType, fileID)
 	}
 
 	del(berkas.DriveFileIDIjazahDepan)
@@ -294,7 +408,7 @@ func PermanentDeleteBerkasSiswa(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Data dihapus permanen."})
 }
 
-// 🗑️ SoftDeleteSingleFileBerkasSiswa: Hapus spesifik file (Ijazah Depan, Belakang, atau KK)
+// 🗑️ SoftDeleteSingleFileBerkasSiswa: Hapus spesifik file (Ijazah Depan, Transkrip, atau KK)
 // Param :file_type bisa: 'ijazah' (hapus semua ijazah), 'ijazah_depan', 'ijazah_belakang', 'kk'
 func SoftDeleteSingleFileBerkasSiswa(c *gin.Context) {
 	id := c.Param("id")
@@ -313,41 +427,103 @@ func SoftDeleteSingleFileBerkasSiswa(c *gin.Context) {
 
 	msg := ""
 
-	// LOGIC HAPUS FILE
 	switch fileType {
 	case "IJAZAH":
-		// Hapus Depan & Belakang (Legacy compatibility)
-		archiveOneFile(storageType, &berkas, "IJAZAH_DEPAN")
-		berkas.DriveFileIDIjazahDepan = ""
-		berkas.NamaFileIjazahDepan = ""
-		berkas.HasIjazahDepan = false
+		// Legacy: hapus depan & belakang (handle gabungan)
+		if isCombinedIjazah(&berkas) {
+			tipe := "IJAZAH_DEPAN"
+			if berkas.NamaFileIjazahDepan == "" && berkas.NamaFileIjazahBelakang != "" {
+				tipe = "IJAZAH_BELAKANG"
+			}
+			if _, err := archiveOneFile(storageType, &berkas, tipe); err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengarsipkan file ijazah gabungan: " + err.Error()})
+				return
+			}
+			clearIjazahDepan(&berkas)
+			clearIjazahBelakang(&berkas)
+			msg = "File gabungan Ijazah (Depan & Transkrip) dihapus."
+		} else {
+			if _, err := archiveOneFile(storageType, &berkas, "IJAZAH_DEPAN"); err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengarsipkan Ijazah Depan: " + err.Error()})
+				return
+			}
+			clearIjazahDepan(&berkas)
 
-		archiveOneFile(storageType, &berkas, "IJAZAH_BELAKANG")
-		berkas.DriveFileIDIjazahBelakang = ""
-		berkas.NamaFileIjazahBelakang = ""
-		berkas.HasIjazahBelakang = false
+			if _, err := archiveOneFile(storageType, &berkas, "IJAZAH_BELAKANG"); err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengarsipkan Transkrip: " + err.Error()})
+				return
+			}
+			clearIjazahBelakang(&berkas)
 
-		msg = "Semua file Ijazah (Depan & Belakang) dihapus."
+			msg = "Semua file Ijazah (Depan & Transkrip) dihapus."
+		}
 
 	case "IJAZAH_DEPAN":
-		archiveOneFile(storageType, &berkas, "IJAZAH_DEPAN")
-		berkas.DriveFileIDIjazahDepan = ""
-		berkas.NamaFileIjazahDepan = ""
-		berkas.HasIjazahDepan = false
-		msg = "File Ijazah Bagian Depan dihapus."
+		if berkas.DriveFileIDIjazahDepan == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "File Ijazah Depan tidak ditemukan."})
+			return
+		}
+
+		// Jika gabungan, hapus keduanya
+		if isCombinedIjazah(&berkas) {
+			tipe := "IJAZAH_DEPAN"
+			if berkas.NamaFileIjazahDepan == "" && berkas.NamaFileIjazahBelakang != "" {
+				tipe = "IJAZAH_BELAKANG"
+			}
+			if _, err := archiveOneFile(storageType, &berkas, tipe); err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengarsipkan file ijazah gabungan: " + err.Error()})
+				return
+			}
+			clearIjazahDepan(&berkas)
+			clearIjazahBelakang(&berkas)
+			msg = "File gabungan Ijazah (Depan & Transkrip) dihapus."
+		} else {
+			if _, err := archiveOneFile(storageType, &berkas, "IJAZAH_DEPAN"); err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengarsipkan Ijazah Depan: " + err.Error()})
+				return
+			}
+			clearIjazahDepan(&berkas)
+			msg = "File Ijazah Depan dihapus."
+		}
 
 	case "IJAZAH_BELAKANG":
-		archiveOneFile(storageType, &berkas, "IJAZAH_BELAKANG")
-		berkas.DriveFileIDIjazahBelakang = ""
-		berkas.NamaFileIjazahBelakang = ""
-		berkas.HasIjazahBelakang = false
-		msg = "File Ijazah Bagian Belakang dihapus."
+		if berkas.DriveFileIDIjazahBelakang == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "File Transkrip tidak ditemukan."})
+			return
+		}
+
+		// Jika gabungan, hapus keduanya
+		if isCombinedIjazah(&berkas) {
+			tipe := "IJAZAH_DEPAN"
+			if berkas.NamaFileIjazahDepan == "" && berkas.NamaFileIjazahBelakang != "" {
+				tipe = "IJAZAH_BELAKANG"
+			}
+			if _, err := archiveOneFile(storageType, &berkas, tipe); err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengarsipkan file ijazah gabungan: " + err.Error()})
+				return
+			}
+			clearIjazahDepan(&berkas)
+			clearIjazahBelakang(&berkas)
+			msg = "File gabungan Ijazah (Depan & Transkrip) dihapus."
+		} else {
+			if _, err := archiveOneFile(storageType, &berkas, "IJAZAH_BELAKANG"); err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengarsipkan Transkrip: " + err.Error()})
+				return
+			}
+			clearIjazahBelakang(&berkas)
+			msg = "File Transkrip dihapus."
+		}
 
 	case "KK":
-		archiveOneFile(storageType, &berkas, "KK")
-		berkas.DriveFileIDKK = ""
-		berkas.NamaFileKK = ""
-		berkas.HasKK = false
+		if berkas.DriveFileIDKK == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "File KK tidak ditemukan."})
+			return
+		}
+		if _, err := archiveOneFile(storageType, &berkas, "KK"); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengarsipkan KK: " + err.Error()})
+			return
+		}
+		clearKK(&berkas)
 		msg = "File KK dihapus."
 
 	default:
@@ -355,26 +531,8 @@ func SoftDeleteSingleFileBerkasSiswa(c *gin.Context) {
 		return
 	}
 
-	// UPDATE KETERANGAN OTOMATIS
-	lengkapIjazah := berkas.HasIjazahDepan && berkas.HasIjazahBelakang
+	updateKeteranganBerkas(&berkas)
 
-	if lengkapIjazah && berkas.HasKK {
-		berkas.Keterangan = "Lengkap"
-	} else if lengkapIjazah && !berkas.HasKK {
-		berkas.Keterangan = "Kurang KK"
-	} else if !lengkapIjazah && berkas.HasKK {
-		if !berkas.HasIjazahDepan && !berkas.HasIjazahBelakang {
-			berkas.Keterangan = "Kurang Ijazah"
-		} else if !berkas.HasIjazahDepan {
-			berkas.Keterangan = "Kurang Ijazah (Depan)"
-		} else {
-			berkas.Keterangan = "Kurang Ijazah (Transkrip)"
-		}
-	} else {
-		berkas.Keterangan = "Belum Lengkap"
-	}
-
-	// Simpan DB
 	if err := config.DB.Save(&berkas).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal update database: " + err.Error()})
 		return
@@ -390,7 +548,8 @@ func PermanentDeleteSingleFileBerkasSiswa(c *gin.Context) {
 	fileType := strings.ToUpper(c.Param("file_type"))
 
 	var berkas models.BerkasSiswa
-	if err := config.DB.First(&berkas, id).Error; err != nil {
+	// Unscoped: agar bisa dipakai juga pada record yang sudah soft-deleted (halaman Trash)
+	if err := config.DB.Unscoped().First(&berkas, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Data tidak ditemukan"})
 		return
 	}
@@ -400,51 +559,72 @@ func PermanentDeleteSingleFileBerkasSiswa(c *gin.Context) {
 		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 	}
 
-	// Helper delete local scope (Hapus Fisik)
+	seen := map[string]struct{}{}
 	del := func(fileID string) {
-		if fileID != "" {
-			_ = helper.DeleteFile(storageType, fileID)
+		if fileID == "" {
+			return
 		}
+		if _, ok := seen[fileID]; ok {
+			return
+		}
+		seen[fileID] = struct{}{}
+		_ = helper.DeleteFile(storageType, fileID)
 	}
 
 	msg := ""
 
-	// LOGIC HAPUS FILE PERMANEN
 	switch fileType {
 	case "IJAZAH":
-		// Hapus Depan
+		// delete depan & belakang (handle gabungan via dedup)
 		del(berkas.DriveFileIDIjazahDepan)
-		berkas.DriveFileIDIjazahDepan = ""
-		berkas.NamaFileIjazahDepan = ""
-		berkas.HasIjazahDepan = false
-
-		// Hapus Belakang
 		del(berkas.DriveFileIDIjazahBelakang)
-		berkas.DriveFileIDIjazahBelakang = ""
-		berkas.NamaFileIjazahBelakang = ""
-		berkas.HasIjazahBelakang = false
-
-		msg = "Semua file Ijazah (Depan & Belakang) dihapus permanen."
+		clearIjazahDepan(&berkas)
+		clearIjazahBelakang(&berkas)
+		msg = "Semua file Ijazah (Depan & Transkrip) dihapus permanen."
 
 	case "IJAZAH_DEPAN":
-		del(berkas.DriveFileIDIjazahDepan)
-		berkas.DriveFileIDIjazahDepan = ""
-		berkas.NamaFileIjazahDepan = ""
-		berkas.HasIjazahDepan = false
-		msg = "File Ijazah Bagian Depan dihapus permanen."
+		if berkas.DriveFileIDIjazahDepan == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "File Ijazah Depan tidak ditemukan."})
+			return
+		}
+
+		// Jika gabungan, hapus keduanya (sesuai konfirmasi frontend)
+		if isCombinedIjazah(&berkas) {
+			del(berkas.DriveFileIDIjazahDepan)
+			clearIjazahDepan(&berkas)
+			clearIjazahBelakang(&berkas)
+			msg = "File gabungan Ijazah (Depan & Transkrip) dihapus permanen."
+		} else {
+			del(berkas.DriveFileIDIjazahDepan)
+			clearIjazahDepan(&berkas)
+			msg = "File Ijazah Depan dihapus permanen."
+		}
 
 	case "IJAZAH_BELAKANG":
-		del(berkas.DriveFileIDIjazahBelakang)
-		berkas.DriveFileIDIjazahBelakang = ""
-		berkas.NamaFileIjazahBelakang = ""
-		berkas.HasIjazahBelakang = false
-		msg = "File Ijazah Bagian Belakang dihapus permanen."
+		if berkas.DriveFileIDIjazahBelakang == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "File Transkrip tidak ditemukan."})
+			return
+		}
+
+		// Jika gabungan, hapus keduanya (sesuai konfirmasi frontend)
+		if isCombinedIjazah(&berkas) {
+			del(berkas.DriveFileIDIjazahBelakang)
+			clearIjazahDepan(&berkas)
+			clearIjazahBelakang(&berkas)
+			msg = "File gabungan Ijazah (Depan & Transkrip) dihapus permanen."
+		} else {
+			del(berkas.DriveFileIDIjazahBelakang)
+			clearIjazahBelakang(&berkas)
+			msg = "File Transkrip dihapus permanen."
+		}
 
 	case "KK":
+		if berkas.DriveFileIDKK == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "File KK tidak ditemukan."})
+			return
+		}
 		del(berkas.DriveFileIDKK)
-		berkas.DriveFileIDKK = ""
-		berkas.NamaFileKK = ""
-		berkas.HasKK = false
+		clearKK(&berkas)
 		msg = "File KK dihapus permanen."
 
 	default:
@@ -452,27 +632,10 @@ func PermanentDeleteSingleFileBerkasSiswa(c *gin.Context) {
 		return
 	}
 
-	// UPDATE KETERANGAN OTOMATIS (Sama persis dengan Soft Delete untuk menjaga konsistensi data)
-	lengkapIjazah := berkas.HasIjazahDepan && berkas.HasIjazahBelakang
+	updateKeteranganBerkas(&berkas)
 
-	if lengkapIjazah && berkas.HasKK {
-		berkas.Keterangan = "Lengkap"
-	} else if lengkapIjazah && !berkas.HasKK {
-		berkas.Keterangan = "Kurang KK"
-	} else if !lengkapIjazah && berkas.HasKK {
-		if !berkas.HasIjazahDepan && !berkas.HasIjazahBelakang {
-			berkas.Keterangan = "Kurang Ijazah"
-		} else if !berkas.HasIjazahDepan {
-			berkas.Keterangan = "Kurang Ijazah (Depan)"
-		} else {
-			berkas.Keterangan = "Kurang Ijazah (Belakang)"
-		}
-	} else {
-		berkas.Keterangan = "Belum Lengkap"
-	}
-
-	// Simpan DB
-	if err := config.DB.Save(&berkas).Error; err != nil {
+	// Unscoped Save: agar bisa menyimpan perubahan meski record soft-deleted
+	if err := config.DB.Unscoped().Save(&berkas).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal update database: " + err.Error()})
 		return
 	}

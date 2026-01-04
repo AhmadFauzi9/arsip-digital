@@ -1,22 +1,24 @@
 .arsip-berkas-siswa-container {
-  display: flex !important;
-  flex-direction: row;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  justify-content: center !important;
+  align-items: center !important;
 }
 
 .card-arsip-berkas-siswa {
-  flex: auto;
+  flex: 1 1 250px;
   height: fit-content;
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
-  background: linear-gradient(-65deg, #04616d, #05193f);
+  background: linear-gradient(-110deg, #058191, #07265e);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.305);
 
-  margin: 12px 0;
+  margin: 1rem;
   border-radius: 15px;
 }
 .card-arsip-berkas-siswa:hover {
   box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
-  transform: scale(1.02);
+  transform: scale(1.01);
   transition: all 0.3s ease-in-out;
   cursor: pointer;
 }
@@ -31,10 +33,10 @@
   text-align: right !important;
   justify-content: right !important;
   align-items: flex-start !important;
-  color: #00000060;
+  color: #ffffff4f;
 }
 .card-arsip-berkas-siswa .tahun {
-  font-size: 2rem;
+  font-size: 1.5rem;
   font-weight: bold;
   margin: 0.5rem;
   padding: 0 1rem;
@@ -46,23 +48,32 @@
 }
 .card-arsip-berkas-siswa .tahun span {
   text-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
-  font-size: 1.2rem;
+  font-size: 1rem;
   display: block;
-  font-weight: normal !important;
+  font-weight: 300 !important;
+  color: #ffffffda;
 }
 .decoration {
   display: flex;
+  flex-direction: column;
+  margin-top: auto;
   width: 100%;
+  height: 5rem;
   box-sizing: border-box;
+  position: relative;
   /* overflow: hidden; */
 }
 .decoration img {
   width: 35%;
-  margin-right: -0.6rem;
-  margin-bottom: -0.2rem;
-  justify-content: right !important;
-  align-items: end !important;
+  max-width: 200px;
+  min-width: 120px;
   height: auto;
+  display: block;
+  margin-right: -4%;
+  margin-bottom: -0.4rem;
+  position: absolute;
+  bottom: 0;
+  right: 1%;
 }
 span.right-arrow {
   flex: auto;
@@ -74,4 +85,6 @@ span.right-arrow {
   color: #fff;
   text-align: left !important;
   justify-content: left !important;
+  position: absolute;
+  bottom: 40%;
 }

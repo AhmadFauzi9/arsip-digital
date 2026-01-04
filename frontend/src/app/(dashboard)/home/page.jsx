@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useUser } from "@/context/UserContext";
 import Icon from "@/components/ui/Icon";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 
 export default function DashboardPage() {
   const { user, role, loading } = useUser();
@@ -14,11 +15,14 @@ export default function DashboardPage() {
       <div className="container">
         <div className="card-header">
           <Icon
-            src="/icons/dashboard-black.svg"
-            alt="Dashboard Icon"
+            src="/icons/home-alt.svg"
+            alt="Home Icon"
             className="icon-title"
           />
-          <h1>Dashboard</h1>
+          <div className="title">
+            <h1>Home</h1>
+            <Breadcrumb />
+          </div>
         </div>
 
         <div className="card" id="dashboardContent">

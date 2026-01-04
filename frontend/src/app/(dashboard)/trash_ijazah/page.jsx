@@ -11,6 +11,7 @@ import { makeAuthenticatedRequest } from "@/utils/auth";
 import { api } from "@/utils/config";
 import { applyFiltersAndSort, setFilter, setSort } from "@/utils/filterAndSort";
 import { convertDateToDDMMYYYY } from "@/utils/formatter";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 
 import "@/styles/arsip-ijazah.css";
 
@@ -199,6 +200,7 @@ export default function TrashIjazahPage() {
           <img src="/icons/trash-black.svg" alt="Trash" className="icons" />
           <div className="title">
             <h1>Trash Arsip Ijazah</h1>
+            <Breadcrumb />
           </div>
           <div className="title">
             <div className="container-search">

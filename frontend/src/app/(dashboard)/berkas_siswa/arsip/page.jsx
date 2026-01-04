@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import Icon from "@/components/ui/Icon";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,7 @@ export default async function ArsipBerkasSiswaIndexPage() {
         />
         <div className="title">
           <h1>Arsip Berkas Siswa</h1>
+          <Breadcrumb />
         </div>
       </div>
 
