@@ -13,8 +13,6 @@ import {
 } from "@/utils/berkasSiswaActionHandler";
 import Icon from "@/components/ui/Icon";
 
-import "@/styles/components/toolbar-button.css";
-
 function normalizeKelasForCompare(kelasRaw) {
   return (kelasRaw || "")
     .toString()
@@ -320,7 +318,7 @@ export default function ToolbarBerkasSiswaAction({
               onClick={onUploadBatch}
             >
               <Icon
-                src="/icons/upload-batch-black.svg"
+                src="/icons/upload-batch-alt.svg"
                 alt="Upload Batch"
                 className="toolbar-button upload-batch-icon"
               />

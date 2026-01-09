@@ -1,19 +1,19 @@
 // FILE: src/app/api/berkas_siswa/permanent-delete/[id]/[type]/route.js
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { backendApi } from "@/utils/config";
+import { requireAuth, requireRole, enforceCsrf } from "@/utils/serverAuth";
 
 export async function DELETE(request, { params }) {
   try {
     const { id, type } = await params; // type = 'ijazah' atau 'kk'
+    const csrf = enforceCsrf(request);
+    if (csrf) return csrf;
 
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
-
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
+    const auth = await requireAuth();
+    if (!auth.ok) return auth.res;
+    const { token, role } = auth;
+    const forbidden = requireRole(role, ["admin", "superuser"]);
+    if (forbidden) return forbidden;
     console.log(
       `🔥 Menghapus FILE SAJA (${type}) untuk ID ${id} ke: ${backendApi}`
     );

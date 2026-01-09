@@ -30,19 +30,13 @@ export function UploadBatchBerkasSiswaForm({
     onConfirm: null,
   });
 
-  // --- PERUBAHAN 1: Kembalikan handleSuccess ke versi sederhana dengan delay ---
   const handleSuccess = async () => {
-    closeFeedbackModal(); // Tutup modal sukses terlebih dahulu
+    closeFeedbackModal();
     try {
-      // Coba refresh data dari komponen induk
-      await onSuccess(); // Ini akan memanggil refreshData
-      // Jika berhasil, tutup modal upload utama
+      await onSuccess();
       onClose();
     } catch (error) {
-      // JIKA INI TERJADI, artinya refreshData GAGAL (error 500)
       console.error("Refresh data failed after upload:", error);
-
-      // Tampilkan pesan error yang jelas dan JANGAN tutup modal upload
       openFeedbackModal(
         "error",
         "Data berhasil diupload, tetapi tampilan gagal diperbarui secara otomatis. Silakan tutup pesan ini dan refresh halaman browser Anda (tekan F5).",
@@ -89,7 +83,7 @@ export function UploadBatchBerkasSiswaForm({
           }
 
           let expectedPrefixes = [];
-          let displayTingkat = ""; // Untuk menampilkan nama kelas yang benar
+          let displayTingkat = "";
           switch (expectedTingkat) {
             case "kelas_7":
               expectedPrefixes = ["VII", "7"];
@@ -128,13 +122,10 @@ export function UploadBatchBerkasSiswaForm({
             const isValid = expectedPrefixes.some((prefix) =>
               kelas.startsWith(prefix)
             );
-            if (!isValid) {
-              invalidRows.push({ baris: i + 1 });
-            }
+            if (!isValid) invalidRows.push({ baris: i + 1 });
           }
 
           if (invalidRows.length > 0) {
-            // --- PERUBAHAN KE PESAN ERROR SEDERHANA ---
             const errorMessage = `Data tidak valid. Anda hanya diperbolehkan mengupload data untuk kelas ${displayTingkat}. Periksa kembali file Excel Anda.`;
             reject(errorMessage);
             return;
@@ -174,7 +165,6 @@ export function UploadBatchBerkasSiswaForm({
       return;
     }
 
-    // Langkah 1: Validasi file di frontend
     try {
       setUploading(true);
       await validateExcelFile(excelFile, tingkat);
@@ -184,16 +174,13 @@ export function UploadBatchBerkasSiswaForm({
       return;
     }
 
-    // Langkah 2: Jika validasi berhasil, tampilkan modal loading dan upload
     openFeedbackModal(
       "loading",
       "Mohon tunggu, sedang memproses data...",
       "Uploading"
     );
 
-    if (tingkat) {
-      fd.append("tingkat", tingkat);
-    }
+    if (tingkat) fd.append("tingkat", tingkat);
 
     try {
       const res = await makeAuthenticatedRequest(
@@ -201,18 +188,15 @@ export function UploadBatchBerkasSiswaForm({
         {
           method: "POST",
           body: fd,
-          credentials: "include", // Penting untuk mengirim cookie
+          credentials: "include",
         }
       );
 
       setUploading(false);
-      closeFeedbackModal(); // Tutup modal loading
+      closeFeedbackModal();
       formElement.reset();
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      if (fileInputRef.current) fileInputRef.current.value = "";
 
-      // Tampilkan modal sukses
       openFeedbackModal(
         "success",
         res?.message || "Data siswa berhasil diunggah.",
@@ -233,6 +217,8 @@ export function UploadBatchBerkasSiswaForm({
     }
   };
 
+  const FORM_ID = "batchUploadBerkasSiswaForm";
+
   return (
     <>
       <div className="modal-overlay active">
@@ -251,10 +237,11 @@ export function UploadBatchBerkasSiswaForm({
                   </h1>
                 </div>
               </div>
+
               <div className="card">
                 <div className="form-section">
                   <form
-                    id="batchUploadBerkasSiswaForm"
+                    id={FORM_ID}
                     className="upload-form"
                     onSubmit={handleSubmit}
                   >
@@ -272,37 +259,44 @@ export function UploadBatchBerkasSiswaForm({
                       Kolom wajib di file excel: <b>Induk</b>, <b>NISN</b>,{" "}
                       <b>NamaSiswa</b>, <b>Kelas</b>, <b>TahunAjaran</b>
                     </span>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "flex-end",
-                        marginTop: "20px",
-                        gap: "10px",
-                      }}
-                    >
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        onClick={onClose}
-                        disabled={uploading}
-                      >
-                        Batal
-                      </button>
-                      <button
-                        type="submit"
-                        className="btn btn-primary"
-                        disabled={uploading}
-                      >
-                        {uploading ? "Memvalidasi..." : "Upload"}
-                      </button>
-                    </div>
                   </form>
                 </div>
+              </div>
+
+              {/* ✅ Tombol dipindah ke modal-footer (di luar form) */}
+              <div
+                className="modal-footer"
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  marginTop: "20px",
+                  gap: "10px",
+                }}
+              >
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={onClose}
+                  disabled={uploading}
+                >
+                  Batal
+                </button>
+
+                {/* ✅ Submit dari luar form: tetap trigger handleSubmit */}
+                <button
+                  type="submit"
+                  form={FORM_ID}
+                  className="btn btn-primary"
+                  disabled={uploading}
+                >
+                  {uploading ? "Memvalidasi..." : "Upload"}
+                </button>
               </div>
             </div>
           </div>
         </div>
       </div>
+
       <Modal
         isOpen={modalFeedback.isOpen}
         type={modalFeedback.type}

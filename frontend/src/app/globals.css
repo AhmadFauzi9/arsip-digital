@@ -52,6 +52,8 @@ a {
 @import url("../styles/form.css");
 
 /* --- Components Styles --- */
+@import url("../styles/components/help-icon.css");
+@import url("../styles/components/toolbar-button.css");
 @import url("../styles/components/breadcrumbs.css");
 @import url("../styles/components/button.css");
 @import url("../styles/components/modal.css");

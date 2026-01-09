@@ -3,6 +3,7 @@
 
 import { resetFiltersAndDom } from "@/utils/filterAndSort";
 import React from "react";
+import Icon from "@/components/ui/Icon";
 import {
   safeOpenModal,
   safeCloseModal,
@@ -113,14 +114,18 @@ export default function ToolbarTrashActions({
 
   return (
     <div className="container-filters">
-      <div className="toolbar-button">
+      <div className="toolbar-actions">
         {/* === RESTORE BATCH === */}
         <button
           id="restoreSelectedBtn"
           onClick={() => handleConfirmAndDo("restore")}
           title="Restore Selected"
         >
-          <img src="/icons/undo-green.svg" alt="Restore" className="icons" />
+          <Icon
+            src="/icons/undo-green.svg"
+            alt="Restore"
+            className="toolbar-button restore-icon"
+          />
         </button>
 
         {/* === DELETE PERMANEN BATCH === */}
@@ -129,10 +134,10 @@ export default function ToolbarTrashActions({
           onClick={() => handleConfirmAndDo("delete")}
           title="Permanen Delete Selected"
         >
-          <img
+          <Icon
             src="/icons/trash-list.svg"
             alt="Delete Permanent"
-            className="icons"
+            className="toolbar-button delete-all-icon"
           />
         </button>
       </div>

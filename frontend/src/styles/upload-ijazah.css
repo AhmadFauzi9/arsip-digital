@@ -48,8 +48,8 @@ body .upload-ijazah-body {
   font-size: 0.5rem;
 }
 
-.content .container .container-upload .card .form-section {
-  margin: 10px 0 0 0;
+.card .form-section {
+  padding: 0 10px;
 }
 
 .upload-batch .upload-form h2.input-zip {

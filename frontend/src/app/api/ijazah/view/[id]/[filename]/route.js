@@ -1,7 +1,6 @@
 // src/app/api/ijazah/view/[id]/[filename]/route.js
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-
+import { requireAuth, requireRole, enforceCsrf } from "@/utils/serverAuth";
 export async function GET(request, { params }) {
   try {
     // Tangani params untuk Next.js 15 / 14
@@ -12,15 +11,9 @@ export async function GET(request, { params }) {
     console.log(`🔍 [NEXT.JS] Request Masuk!`);
     console.log(`👉 ID: ${id}`);
     console.log(`👉 Filename: ${filename}`);
-
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
-
-    if (!token) {
-      console.log("❌ Token tidak ada");
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
+    const auth = await requireAuth();
+    if (!auth.ok) return auth.res;
+    const { token, role } = auth;
     // Cek URL Backend yang ditembak
     const BACKEND_API_BASE =
       process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";

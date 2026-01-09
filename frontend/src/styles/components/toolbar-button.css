@@ -15,7 +15,7 @@
   background-color: transparent;
   cursor: pointer;
   transition: all 0.2s ease-in-out; /* Efek transisi halus */
-  padding: 4px; /* Sedikit padding agar border tidak menempel ikon */
+  padding: 5px;
 }
 
 /* Ukuran Ikon */
@@ -49,13 +49,13 @@
   background-color: rgba(43, 43, 43, 0.1);
 }
 
-/* 3. Arsipkan Berkas (Oranye - #ffaa00) */
+/* 3. Arsipkan Berkas (Oranye - #ff9500) */
 .toolbar-button.arsipkan-berkas-icon {
-  color: #ffaa00;
+  color: #ff9500;
 }
 .toolbar-actions button:has(.arsipkan-berkas-icon):hover {
-  border-color: #ffaa00 !important;
-  background-color: rgba(255, 170, 0, 0.1);
+  border-color: #ff9500 !important;
+  background-color: #ff950020;
 }
 
 /* 4. Zip (Ungu - #6a1c7d) */
@@ -83,4 +83,24 @@
 .toolbar-actions button:has(.delete-all-icon):hover {
   border-color: #cf1212 !important;
   background-color: rgba(207, 18, 18, 0.1);
+}
+
+/* 7. Edit Batch (Biru - #1257cf) */
+.toolbar-button.edit-batch-icon {
+  color: #1257cf;
+}
+.toolbar-actions button:has(.edit-batch-icon):hover {
+  border-color: #1257cf !important;
+  background-color: rgba(18, 87, 207, 0.1);
+}
+
+/* 8. Export Excel dan Restore (Hijau - #008307) */
+.toolbar-button.excel-icon,
+.toolbar-button.restore-icon {
+  color: #008307;
+}
+.toolbar-actions button:has(.restore-icon):hover,
+.toolbar-actions button:has(.excel-icon):hover {
+  border-color: #008307 !important;
+  background-color: rgba(0, 131, 7, 0.1);
 }

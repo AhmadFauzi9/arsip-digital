@@ -11,6 +11,7 @@
 │   │   ├── arsip_ijazahs
 │   │   │   ├── deleteIjazahController.go
 │   │   │   ├── downloadIjazahController.go
+│   │   │   ├── duplicate_error_helper.go
 │   │   │   ├── getListIjazahController.go
 │   │   │   ├── restoreBatchIjazahController.go
 │   │   │   ├── restoreIjazahController.go
@@ -192,6 +193,8 @@
 │       │   │   │   └── page.jsx
 │       │   │   ├── settings
 │       │   │   │   └── page.jsx
+│       │   │   ├── trash_berkas_siswa
+│       │   │   │   └── page.jsx
 │       │   │   ├── trash_ijazah
 │       │   │   │   └── page.jsx
 │       │   │   ├── upload_ijazah
@@ -209,6 +212,13 @@
 │       │   │   │   │       └── route.js
 │       │   │   │   └── list
 │       │   │   │       └── route.js
+│       │   │   ├── auth
+│       │   │   │   ├── login
+│       │   │   │   │   └── route.js
+│       │   │   │   ├── logout
+│       │   │   │   │   └── route.js
+│       │   │   │   └── register
+│       │   │   │       └── route.js
 │       │   │   ├── berkas_siswa
 │       │   │   │   ├── [action]
 │       │   │   │   │   └── [id]
@@ -217,10 +227,13 @@
 │       │   │   │   ├── arsipkan-kelas-9
 │       │   │   │   │   └── route.js
 │       │   │   │   ├── delete
-│       │   │   │   │   └── [id]
-│       │   │   │   │       ├── [type]
-│       │   │   │   │       │   └── route.js
-│       │   │   │   │       └── route.js
+│       │   │   │   │   ├── [id]
+│       │   │   │   │   │   ├── [type]
+│       │   │   │   │   │   │   └── route.js
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   └── permanent
+│       │   │   │   │       └── batch
+│       │   │   │   │           └── route.js
 │       │   │   │   ├── delete-by-tingkat
 │       │   │   │   │   └── route.js
 │       │   │   │   ├── download
@@ -230,13 +243,21 @@
 │       │   │   │   │   └── route.js
 │       │   │   │   ├── permanent-delete
 │       │   │   │   │   └── [id]
-│       │   │   │   │       └── [type]
-│       │   │   │   │           └── route.js
+│       │   │   │   │       ├── [type]
+│       │   │   │   │       │   └── route.js
+│       │   │   │   │       └── route.js
+│       │   │   │   ├── restore
+│       │   │   │   │   ├── [id]
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   └── batch
+│       │   │   │   │       └── route.js
 │       │   │   │   ├── rollover-tahun-ajaran
 │       │   │   │   │   └── route.js
 │       │   │   │   ├── status
 │       │   │   │   │   └── [id]
 │       │   │   │   │       └── route.js
+│       │   │   │   ├── trash
+│       │   │   │   │   └── route.js
 │       │   │   │   ├── upload_batch
 │       │   │   │   │   └── route.js
 │       │   │   │   └── upload_satuan
@@ -332,13 +353,14 @@
 │       │   │   │       │       └── route.js
 │       │   │   │       └── list
 │       │   │   │           └── route.js
-│       │   │   ├── login
-│       │   │   │   └── route.js
 │       │   │   ├── master
 │       │   │   │   └── tahun
 │       │   │   │       └── route.js
 │       │   │   ├── register
 │       │   │   │   └── route.js
+│       │   │   ├── session
+│       │   │   │   └── ping
+│       │   │   │       └── route.js
 │       │   │   └── skl
 │       │   │       ├── batch_status
 │       │   │       │   └── [batch_id]
@@ -388,6 +410,7 @@
 │       │   ├── ModalManager.jsx
 │       │   ├── Pagination.jsx
 │       │   ├── RegisterModal.jsx
+│       │   ├── SessionHeartbeat.jsx
 │       │   ├── Sidebar.jsx
 │       │   ├── SmartDropdownWrapper.jsx
 │       │   ├── StorageSelector.jsx
@@ -399,7 +422,8 @@
 │       │   │   ├── ToolbarIjazahActions.jsx
 │       │   │   ├── UploadBatchForm.jsx
 │       │   │   ├── UploadIjazahForm.jsx
-│       │   │   └── UploadIjazahForm_Force_Update.jsx
+│       │   │   ├── UploadIjazahForm_Force_Update.jsx
+│       │   │   └── uploadIjazahFormModal.jsx
 │       │   ├── arsip_skl
 │       │   │   ├── ActionButtonsSKL.jsx
 │       │   │   ├── EditModalSKL.jsx
@@ -409,22 +433,26 @@
 │       │   │   └── UploadSKLForm_Force_Update.jsx
 │       │   ├── berkas_siswa
 │       │   │   ├── ActionButtonsBerkasSiswa.jsx
-│       │   │   ├── BerkasSiswaContainer.txt
 │       │   │   ├── ToolbarBerkasSiswaAction.jsx
 │       │   │   └── uploadBerkasSiswaFormModal.jsx
 │       │   ├── logs
 │       │   │   ├── FilterLog.jsx
 │       │   │   └── ToolbarLogActions.jsx
+│       │   ├── trash_berkas_siswa
+│       │   │   ├── ActionButtonsTrashBerkasSiswa.jsx
+│       │   │   └── ToolbarTrashBerkasSiswaActions.jsx
 │       │   ├── trash_ijazah
 │       │   │   └── ToolbarTrashActions.jsx
 │       │   └── ui
 │       │       ├── Breadcrumb.jsx
 │       │       ├── FloatingProgressBar.jsx
+│       │       ├── HelpIcon.jsx
 │       │       └── Icon.jsx
 │       ├── context
 │       │   ├── SidebarContext.jsx
 │       │   ├── UploadContext.jsx
 │       │   └── UserContext.jsx
+│       ├── middleware.js
 │       ├── styles
 │       │   ├── arsip-ijazah.css
 │       │   ├── arsip_berkas_siswa.css
@@ -434,6 +462,7 @@
 │       │   │   ├── button.css
 │       │   │   ├── floating-progress.css
 │       │   │   ├── floating-progress_v2.css
+│       │   │   ├── help-icon.css
 │       │   │   ├── modal-edit-berkas-siswa.css
 │       │   │   ├── modal-edit-ijazah.css
 │       │   │   ├── modal.css
@@ -465,12 +494,12 @@
 │           ├── filterAndSort.js
 │           ├── formatter.js
 │           ├── ijazahActionHandler.js
-│           ├── middleware.js
 │           ├── role.js
+│           ├── serverAuth.js
 │           ├── sklActionHandler.js
 │           └── validation.js
 ├── requirements.txt
 ├── setup_venv.sh
 └── struktur_folder.txt
 
-173 directories, 301 files
+186 directories, 317 files

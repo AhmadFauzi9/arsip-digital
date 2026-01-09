@@ -1,7 +1,7 @@
 // src/app/api/berkas_siswa/upload_satuan/route.js
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { backendApi } from "@/utils/config";
+import { requireAuth, requireRole, enforceCsrf } from "@/utils/serverAuth";
 
 // Izinkan durasi eksekusi lebih lama di Vercel/Next.js (jika deploy serverless)
 export const maxDuration = 300; // 5 menit
@@ -9,13 +9,14 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
+    const csrf = enforceCsrf(request);
+    if (csrf) return csrf;
 
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
+    const auth = await requireAuth();
+    if (!auth.ok) return auth.res;
+    const { token, role } = auth;
+    const forbidden = requireRole(role, ["admin", "superuser"]);
+    if (forbidden) return forbidden;
     const formData = await request.formData();
     console.log(
       `🚀 [Next.js] Mulai Upload Metadata Berkas Siswa ke Backend...`

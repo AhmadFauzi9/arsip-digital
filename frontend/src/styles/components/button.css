@@ -84,6 +84,7 @@ button.btn-delete {
 }
 
 /* Tombol Download (Hijau Custom) */
+.btn-restore .icon-mask,
 .btn-download .icon-mask {
   background-color: #00b259;
 }

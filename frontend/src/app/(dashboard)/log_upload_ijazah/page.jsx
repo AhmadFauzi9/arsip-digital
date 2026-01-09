@@ -11,8 +11,7 @@ import ToolbarLogActions from "@/components/logs/ToolbarLogActions";
 import ItemsPerPageSelector from "@/components/ItemsPerPageSelector";
 import FilterLog from "@/components/logs/FilterLog";
 import Breadcrumb from "@/components/ui/Breadcrumb";
-
-import "@/styles/arsip-ijazah.css";
+import Icon from "@/components/ui/Icon";
 
 // Helper safeGet untuk mengambil data dari berbagai kemungkinan key (PascalCase/snake_case)
 function safeGet(item, ...keys) {
@@ -391,11 +390,10 @@ export default function LogUploadedPage() {
               title="Hapus"
               onClick={() => handleDeleteSingle(id)}
             >
-              <img
+              <Icon
                 src="/icons/delete-red.svg"
-                width={18}
-                height={18}
                 alt="Hapus"
+                className="icon-title"
               />
             </button>
           </td>
@@ -408,12 +406,10 @@ export default function LogUploadedPage() {
     <div className="arsip-ijazah-body">
       <div className="container">
         <div className="card-header">
-          <img
-            src="/icons/log-black.svg"
+          <Icon
+            src="/icons/log-white.svg"
             alt="Log Icon"
-            width={24}
-            height={24}
-            className="icons"
+            className="icon-title"
           />
           <div className="title">
             <h1>Log Upload File Ijazah</h1>

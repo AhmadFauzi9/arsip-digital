@@ -1,18 +1,17 @@
 // FILE: src/app/api/berkas_siswa/delete/[id]/route.js
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-
+import { requireAuth, requireRole, enforceCsrf } from "@/utils/serverAuth";
 export async function DELETE(request, { params }) {
   try {
     const { id } = await params; // Hanya ID saja
+    const csrf = enforceCsrf(request);
+    if (csrf) return csrf;
 
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
-
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
+    const auth = await requireAuth();
+    if (!auth.ok) return auth.res;
+    const { token, role } = auth;
+    const forbidden = requireRole(role, ["admin", "superuser"]);
+    if (forbidden) return forbidden;
     const BACKEND_API_BASE =
       process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
 

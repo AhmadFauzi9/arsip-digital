@@ -1,27 +1,20 @@
 // src/app/upload-ijazah/page.jsx
+// NOTE:
+// Menu navigasi Upload Ijazah sudah dipindahkan ke toolbar di halaman Arsip Ijazah.
+// Halaman ini dipertahankan untuk backward-compatibility (kalau ada link lama),
+// dan akan mengarahkan pengguna ke halaman Arsip Ijazah.
+
 "use client";
 
-import { useEffect, useState } from "react";
-import UploadForm from "@/components/arsip_ijazah/UploadIjazahForm";
-import UploadBatchForm from "@/components/arsip_ijazah/UploadBatchForm";
-
-import "@/styles/form.css";
-import "@/styles/upload-ijazah.css";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export default function UploadIjazahPage() {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
-    const saved = localStorage.getItem("sidebarCollapsed") === "true";
-    setIsSidebarCollapsed(saved);
-  }, []);
+    router.replace("/arsip_ijazah");
+  }, [router]);
 
-  return (
-    <div className="upload-ijazah">
-      <div className="container">
-        <UploadForm />
-        <UploadBatchForm />
-      </div>
-    </div>
-  );
+  return null;
 }

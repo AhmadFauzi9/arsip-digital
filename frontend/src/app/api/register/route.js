@@ -2,34 +2,50 @@
 
 import { NextResponse } from "next/server";
 import { backendApi } from "@/utils/config";
+import { enforceCsrf, requireAuth, requireRole } from "@/utils/serverAuth";
 
-export async function POST(req) {
+export const dynamic = "force-dynamic";
+
+export async function POST(request) {
   try {
-    const body = await req.json();
+    const csrf = enforceCsrf(request);
+    if (csrf) return csrf;
 
-    // Validasi sederhana di sisi server Next.js
-    if (!body.name || !body.password || !body.role) {
+    const auth = await requireAuth();
+    if (!auth.ok) return auth.res;
+    const { token, role } = auth;
+
+    // Hanya superuser/admin yang boleh membuat akun baru
+    const forbidden = requireRole(role, ["admin", "superuser"]);
+    if (forbidden) return forbidden;
+
+    const body = await request.json();
+
+    if (!body?.name || !body?.password || !body?.role) {
       return NextResponse.json(
         { error: "Nama, Password, dan Role wajib diisi." },
         { status: 400 }
       );
     }
 
-    // Teruskan data ke Backend Go
-    // Backend Go mengharapkan JSON: { name, email, password, role }
     const backendResponse = await fetch(backendApi("/register"), {
       method: "POST",
       headers: {
+        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
         Accept: "application/json",
       },
+      cache: "no-store",
       body: JSON.stringify(body),
     });
 
-    const result = await backendResponse.json();
+    const result = await backendResponse.json().catch(() => null);
 
     if (!backendResponse.ok) {
-      return NextResponse.json(result, { status: backendResponse.status });
+      return NextResponse.json(
+        result || { error: `HTTP Error ${backendResponse.status}` },
+        { status: backendResponse.status }
+      );
     }
 
     return NextResponse.json(
@@ -39,7 +55,7 @@ export async function POST(req) {
   } catch (err) {
     console.error("Error in /api/register:", err);
     return NextResponse.json(
-      { error: "Gagal memproses registrasi di server Next.js" },
+      { error: "Gagal memproses registrasi di server Next.js", details: err.message },
       { status: 500 }
     );
   }

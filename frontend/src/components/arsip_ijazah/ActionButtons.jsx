@@ -3,6 +3,7 @@
 
 import { resetFiltersAndDom } from "@/utils/filterAndSort";
 import React from "react";
+import Icon from "@/components/ui/Icon";
 import {
   handleDetail,
   handleDownload,
@@ -71,7 +72,7 @@ export default function ActionButtons({
           }
           data-id={item.ID}
         >
-          <img src="/icons/restore-green.svg" alt="Restore" />
+          <Icon src="/icons/restore-green.svg" alt="Restore" />
         </button>
         {/* DELETE */}
         <button
@@ -110,7 +111,7 @@ export default function ActionButtons({
           }
           data-id={item.ID}
         >
-          <img src="/icons/delete-red.svg" alt="Delete Permanent" />
+          <Icon src="/icons/delete-red.svg" alt="Delete Permanent" />
         </button>
       </td>
     );
@@ -142,7 +143,7 @@ export default function ActionButtons({
         data-storage={storageTypeVal}
         data-link={item.LinkDrive || ""}
       >
-        <img src="/icons/view-eye-black.svg" alt="View" />
+        <Icon src="/icons/view-eye-black.svg" alt="View" />
       </button>
 
       {/* EDIT */}
@@ -154,7 +155,7 @@ export default function ActionButtons({
         }}
         data-id={item.ID}
       >
-        <img src="/icons/edit-blue.svg" alt="Edit" />
+        <Icon src="/icons/edit-blue.svg" alt="Edit" />
       </button>
 
       {/* DOWNLOAD */}
@@ -185,7 +186,7 @@ export default function ActionButtons({
         data-storage={storageTypeVal}
         data-link={item.LinkDrive || ""}
       >
-        <img src="/icons/download-green.svg" alt="Download" />
+        <Icon src="/icons/download-green.svg" alt="Download" />
       </button>
 
       {/* DELETE */}
@@ -228,7 +229,7 @@ export default function ActionButtons({
         data-storage={storageTypeVal}
         data-link={item.LinkDrive || ""}
       >
-        <img src="/icons/delete-red.svg" alt="Delete" />
+        <Icon src="/icons/delete-red.svg" alt="Delete" />
       </button>
     </td>
   );

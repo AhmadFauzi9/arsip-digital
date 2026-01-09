@@ -8,6 +8,7 @@ import { useUser } from "@/context/UserContext";
 import Modal from "@/components/Modal";
 import Link from "next/link";
 import Image from "next/image";
+import { logout } from "@/utils/auth";
 import Icon from "@/components/ui/Icon";
 
 import "@/styles/layout/sidebar.css";
@@ -215,15 +216,21 @@ export default function Sidebar() {
       type: "confirm",
       title: "Konfirmasi Logout",
       message: "Apakah Anda yakin ingin keluar dari aplikasi?",
-      onConfirm: () => {
-        // Hapus local storage & preference sidebar
-        localStorage.clear();
+      onConfirm: async () => {
+        // Bersihkan storage lokal (sesuaikan jika ada data yang ingin dipertahankan)
+        try {
+          localStorage.clear();
+        } catch (e) {}
+
         // reset cookie sidebar (opsional, supaya balik default setelah logout)
         try {
           resetSidebarPreference?.();
         } catch (e) {}
 
-        router.push("/login");
+        // Wajib: hapus cookie HttpOnly via API logout (kalau tidak, middleware akan redirect balik ke /home)
+        await logout(router);
+
+        // Jika modal masih terlihat (race), tutup.
         setModal((prev) => ({ ...prev, isOpen: false }));
       },
     });
@@ -467,8 +474,24 @@ export default function Sidebar() {
           </Link>
         </div>
 
+        {/* Dashboard */}
+        <div className="list-item">
+          <Link
+            href="/berkas_siswa"
+            data-tooltip="Berkas Siswa"
+            className={isActive("/berkas_siswa") ? "active" : ""}
+          >
+            <Icon
+              src="/icons/list-check-2-white.svg"
+              className="icon"
+              aria-hidden="true"
+            />
+            <span className="description">Berkas Siswa</span>
+          </Link>
+        </div>
+
         {/* BERKAS SISWA (Parent Dropdown) */}
-        <div
+        {/* <div
           className={`list-item parent-dropdown ${
             openMenu === "berkas" ? "open" : ""
           }`}
@@ -541,6 +564,22 @@ export default function Sidebar() {
             </li>
             <li>
               <Link
+                href="/berkas_siswa/trash_berkas_siswa"
+                className={
+                  isActive("/berkas_siswa/trash_berkas_siswa") ? "active" : ""
+                }
+                data-tooltip="Sampah"
+              >
+                <Icon
+                  src="/icons/trash-white.svg"
+                  className="icon"
+                  aria-hidden="true"
+                />
+                <span className="description">Sampah</span>
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/berkas_siswa/arsip"
                 className={isActive("/berkas_siswa/arsip") ? "active" : ""}
                 data-tooltip="Arsip"
@@ -554,7 +593,7 @@ export default function Sidebar() {
               </Link>
             </li>
           </ul>
-        </div>
+        </div> */}
 
         {/* RAPORT SISWA */}
         <div
@@ -664,20 +703,6 @@ export default function Sidebar() {
             >
               <li>
                 <Link
-                  href="/upload_ijazah"
-                  className={isActive("/upload_ijazah") ? "active" : ""}
-                  data-tooltip="Upload Ijazah"
-                >
-                  <Icon
-                    src="/icons/upload-cloud.svg"
-                    className="icon"
-                    aria-hidden="true"
-                  />
-                  <span className="description">Upload Ijazah</span>
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/arsip_ijazah"
                   className={isActive("/arsip_ijazah") ? "active" : ""}
                   data-tooltip="Arsip Ijazah"
@@ -711,7 +736,7 @@ export default function Sidebar() {
                   data-tooltip="Riwayat Ijazah"
                 >
                   <Icon
-                    src="/icons/layout-4-white.svg"
+                    src="/icons/event-date-&-time.svg"
                     className="icon"
                     aria-hidden="true"
                   />

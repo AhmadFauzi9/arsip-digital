@@ -725,7 +725,7 @@ export default function LogPerubahanIjazahPage() {
       <div className="container">
         <div className="card-header">
           <Icon
-            src="/icons/history.svg"
+            src="/icons/event-date-&-time.svg"
             alt="Log Icon"
             className="icon-title"
           />

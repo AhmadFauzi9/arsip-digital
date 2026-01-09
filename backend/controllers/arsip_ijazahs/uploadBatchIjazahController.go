@@ -156,18 +156,16 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 
 	for i, f := range files {
 		var (
-			filePath       = filepath.Join(extractedDir, f.Name())
-			errorReason    string
-			ocrResult      models.OCRResult // UPDATED: Pakai struct
-			matchedSiswa   *common.DataSiswaExel
-			namaFileBaru   string
-			newPath        string
-			existingByNISN models.ArsipIjazah
-			existingNo     models.ArsipIjazah
-			uploadResult   helper.UploadResult
-			filePDF        *os.File
-			skl            models.SKL
-			save           models.ArsipIjazah
+			filePath     = filepath.Join(extractedDir, f.Name())
+			errorReason  string
+			ocrResult    models.OCRResult // UPDATED: Pakai struct
+			matchedSiswa *common.DataSiswaExel
+			namaFileBaru string
+			newPath      string
+			uploadResult helper.UploadResult
+			filePDF      *os.File
+			skl          models.SKL
+			save         models.ArsipIjazah
 
 			// Variabel untuk No Ijazah Pointer
 			finalNoIjazah *string
@@ -232,9 +230,13 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			goto HandleError
 		}
 
-		// Cek Duplikat NISN
-		if err := config.DB.Where("nisn = ?", matchedSiswa.NISN).First(&existingByNISN).Error; err == nil {
-			errorReason = fmt.Sprintf("Data NISN %s sudah ada (Duplikat)", matchedSiswa.NISN)
+		// Cek Duplikat NISN (termasuk data yang sudah masuk Trash / soft delete)
+		if msg, found, err := CheckDuplicateNISNMessage(matchedSiswa.NISN, matchedSiswa.Nama); err != nil {
+			errorReason = "Gagal memeriksa duplikat NISN: " + err.Error()
+			os.Remove(newPath)
+			goto HandleError
+		} else if found {
+			errorReason = msg
 			os.Remove(newPath)
 			goto HandleError
 		}
@@ -243,12 +245,18 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 		rawNoIjazah = helper.SanitizeUTF8(ocrResult.NomorIjazah) // Ambil dari struct
 
 		if rawNoIjazah != "" && rawNoIjazah != "-" {
-			// Cek duplikat di DB hanya jika string valid
-			if config.DB.Where("no_ijazah = ?", rawNoIjazah).First(&existingNo).RowsAffected > 0 {
-				errorReason = fmt.Sprintf("Nomor ijazah %s sudah digunakan oleh siswa lain", rawNoIjazah)
+
+			// Cek unik No Ijazah (termasuk data yang sudah masuk Trash / soft delete)
+			if msg, found, err := CheckDuplicateNoIjazahMessage(rawNoIjazah, matchedSiswa.Nama); err != nil {
+				errorReason = "Gagal memeriksa duplikat Nomor Ijazah: " + err.Error()
+				os.Remove(newPath)
+				goto HandleError
+			} else if found {
+				errorReason = msg
 				os.Remove(newPath)
 				goto HandleError
 			}
+
 			// Assign alamat string ke pointer
 			finalNoIjazah = &rawNoIjazah
 		}
@@ -271,14 +279,13 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 
 		// Prepare DB Data
 		{
-			tempatLahir := ocrResult.TempatLahir // dari struct
+			tempatLahir := ocrResult.TempatLahir
 			if tempatLahir == "" {
 				tempatLahir = matchedSiswa.TempatLahir
 			}
 
 			var tanggalLahir time.Time
-			if tglStr := ocrResult.TanggalLahir; tglStr != "" { // dari struct
-				// Parse fuzzy
+			if tglStr := ocrResult.TanggalLahir; tglStr != "" {
 				parsed, _ := helper.ParseTanggalLahir(tglStr)
 				tanggalLahir = parsed
 			} else {
@@ -286,7 +293,7 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			}
 
 			finalTahunLulus := matchedSiswa.Tahun
-			if tl := ocrResult.TahunLulus; tl != "" { // dari struct
+			if tl := ocrResult.TahunLulus; tl != "" {
 				tlClean := strings.ReplaceAll(tl, "/", "-")
 				if tahunLulusRegex.MatchString(tlClean) {
 					finalTahunLulus = tlClean
@@ -306,18 +313,21 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 				StorageType:  storageType,
 				Keterangan:   helper.SanitizeUTF8(helper.NormalizeKeterangan(matchedSiswa.Keterangan)),
 				NoIjazah:     finalNoIjazah,                                 // Pointer
-				NoKeputusan:  helper.SanitizeUTF8(ocrResult.NomorKeputusan), // dari struct
-				// Jenjang:      ocrResult.JenjangPendidikan,                   // dari struct (MA/MTS/SMA)
-				// NamaSekolah:  ocrResult.NamaSekolah,                         // Metadata
-				// Npsn:         ocrResult.NPSN,                                // Metadata
-				UploadedBy: userID,
+				NoKeputusan:  helper.SanitizeUTF8(ocrResult.NomorKeputusan), // NEW
+				UploadedBy:   userID,
 			}
 		}
 
 		if err := config.DB.Create(&save).Error; err != nil {
-			errorReason = "DB Error: " + err.Error()
 			helper.DeleteFile(storageType, uploadResult.FileID)
 			os.Remove(newPath)
+
+			// Jika error duplikat (1062), tampilkan pesan yang lebih informatif (termasuk status Trash)
+			if friendly, ok := TryBuildFriendlyDuplicateMessageFromDBErr(err, save.NamaSiswa); ok {
+				errorReason = friendly
+			} else {
+				errorReason = "DB Error: " + err.Error()
+			}
 			goto HandleError
 		}
 

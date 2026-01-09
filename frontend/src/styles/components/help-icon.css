@@ -1,0 +1,59 @@
+.container-label {
+  display: flex;
+  align-content: center !important;
+  gap: 8px;
+}
+.container-label label {
+  margin: auto 0;
+  font-size: 0.8rem;
+}
+
+.help-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.help-icon-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid #cfcfcf;
+  background: #ffffff;
+  color: #1f2937;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.help-icon-btn:hover {
+  border-color: #9ca3af;
+}
+
+.help-icon-popover {
+  position: absolute;
+  z-index: 9999;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  padding: 10px 12px;
+  min-width: 220px;
+}
+
+.help-icon-title {
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #0f172a;
+}
+
+.help-icon-message {
+  font-size: 13px;
+  line-height: 1.35rem;
+  color: #334155;
+}

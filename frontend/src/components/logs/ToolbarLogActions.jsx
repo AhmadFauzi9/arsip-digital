@@ -10,6 +10,7 @@ import {
   buatPesanModal,
 } from "@/components/Modal";
 import { resetFiltersAndDom } from "@/utils/filterAndSort";
+import Icon from "@/components/ui/Icon";
 
 /**
  * ToolbarLogAction
@@ -117,13 +118,17 @@ export default function ToolbarLogAction({
 
   return (
     <div className="container-filters">
-      <div className="toolbar-button">
+      <div className="toolbar-actions">
         <button
           id="exportExcelBtn"
           onClick={handleExportClick}
           title="Export Excel"
         >
-          <img src="/icons/excel2.svg" alt="Export Excel" className="icons" />
+          <Icon
+            src="/icons/excel.svg"
+            alt="Export Excel"
+            className="toolbar-button excel-icon"
+          />
         </button>
 
         <button
@@ -131,10 +136,10 @@ export default function ToolbarLogAction({
           onClick={handleDeleteConfirm}
           title="Hapus Terpilih"
         >
-          <img
+          <Icon
             src="/icons/trash-list.svg"
             alt="Hapus Terpilih"
-            className="icons"
+            className="toolbar-button delete-all-icon"
           />
         </button>
       </div>

@@ -151,7 +151,7 @@ func UploadSatuanIjazah(c *gin.Context) {
 	// --- 4. PROSES OCR (MODULAR PYTHON ENGINE) ---
 	log.Println("⏳ [DEBUG] Memulai OCR Python Modular...")
 
-	// PERUBAHAN: ScanOCR kini mengembalikan Struct models.OCRResult, bukan string JSON
+	// ScanOCR mengembalikan Struct models.OCRResult
 	ocrResult, err := helper.ScanOCR(tempFilePath)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memproses OCR: " + err.Error()})
@@ -162,17 +162,15 @@ func UploadSatuanIjazah(c *gin.Context) {
 		ocrResult.NISN, ocrResult.NamaSiswa, ocrResult.JenjangPendidikan)
 
 	// 5. Validasi Jenis Dokumen
-	// Cek field JenjangPendidikan dari hasil OCR Python
 	if ocrResult.JenjangPendidikan == "SKL" || ocrResult.JenjangPendidikan == "SKL_MTS" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "File terdeteksi sebagai SKL (Surat Keterangan Lulus). Silakan upload di menu SKL."})
 		return
 	}
 
-	// --- 6. PENGGABUNGAN DATA (LOGIC FIX) ---
+	// --- 6. PENGGABUNGAN DATA ---
 
 	// NAMA
 	finalNama := namaForm
-	// Fix Safety: Cek Blacklist agar kata "LULUS" tidak masuk jadi nama
 	ocrNama := strings.ToUpper(strings.TrimSpace(ocrResult.NamaSiswa))
 	blacklistNama := []string{"LULUS", "SEKOLAH", "IJAZAH", "AGAMA", "NEGERI", "MADRASAH"}
 	isBlacklisted := false
@@ -182,9 +180,8 @@ func UploadSatuanIjazah(c *gin.Context) {
 			break
 		}
 	}
-
 	if !isBlacklisted && len(ocrNama) > 3 {
-		finalNama = ocrResult.NamaSiswa // Gunakan data dari Struct
+		finalNama = ocrResult.NamaSiswa
 	}
 
 	// NISN
@@ -208,14 +205,12 @@ func UploadSatuanIjazah(c *gin.Context) {
 		tglSource = ocrResult.TanggalLahir
 	}
 
-	// Parsing fuzzy logic (memperbaiki typo bulan OCR)
 	cleanDate := convertBulanIndoFuzzy(tglSource)
 	parsedDate, errDate := helper.ParseTanggalLahir(cleanDate)
 
 	if errDate == nil {
 		finalTanggalLahir = parsedDate
 	} else {
-		// Fallback ke input form user
 		if formDate := c.PostForm("tanggal_lahir"); formDate != "" {
 			if t, err := helper.ParseTanggalLahir(formDate); err == nil {
 				finalTanggalLahir = t
@@ -225,8 +220,6 @@ func UploadSatuanIjazah(c *gin.Context) {
 
 	// KELAS
 	finalKelas := kelasForm
-	// Jika nanti Python Engine support deteksi kelas di Ijazah, mapping disini:
-	// if ocrResult.Kelas != "" { finalKelas = ocrResult.Kelas }
 
 	// TAHUN LULUS
 	finalTahunLulus := tahunLulusForm
@@ -250,13 +243,13 @@ func UploadSatuanIjazah(c *gin.Context) {
 		return
 	}
 
-	// Cek Duplikat NISN
-	var existingIjazah models.ArsipIjazah
-	if config.DB.Where("nisn = ?", finalNISN).First(&existingIjazah).RowsAffected > 0 {
-		// PERUBAHAN DISINI: Menggunakan helper baru dengan status "GAGAL"
-		helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "GAGAL", fmt.Sprintf("NISN %s sudah ada", finalNISN), userID, startTotal)
-
-		c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("Data Ijazah dengan NISN %s sudah ada.", finalNISN)})
+	// Cek Duplikat NISN (termasuk data yang sudah masuk Trash / soft delete)
+	if msg, found, err := CheckDuplicateNISNMessage(finalNISN, finalNama); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memeriksa duplikat NISN: " + err.Error()})
+		return
+	} else if found {
+		helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "GAGAL", msg, userID, startTotal)
+		c.JSON(http.StatusConflict, gin.H{"error": msg})
 		return
 	}
 
@@ -274,13 +267,13 @@ func UploadSatuanIjazah(c *gin.Context) {
 		sanitized := helper.SanitizeUTF8(rawNoIjazah)
 		finalNoIjazah = &sanitized
 
-		// Cek Unik HANYA jika No Ijazah valid (bukan null)
-		var existingNo models.ArsipIjazah
-		if config.DB.Where("no_ijazah = ?", sanitized).First(&existingNo).RowsAffected > 0 {
-			// PERUBAHAN DISINI: Menggunakan helper baru dengan status "GAGAL"
-			helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "GAGAL", fmt.Sprintf("No Ijazah %s duplikat", sanitized), userID, startTotal)
-
-			c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("Nomor ijazah %s sudah digunakan.", sanitized)})
+		// Cek unik No Ijazah (termasuk data yang sudah masuk Trash / soft delete)
+		if msg, found, err := CheckDuplicateNoIjazahMessage(sanitized, finalNama); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memeriksa duplikat Nomor Ijazah: " + err.Error()})
+			return
+		} else if found {
+			helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "GAGAL", msg, userID, startTotal)
+			c.JSON(http.StatusConflict, gin.H{"error": msg})
 			return
 		}
 	}
@@ -334,6 +327,14 @@ func UploadSatuanIjazah(c *gin.Context) {
 
 	if err := config.DB.Create(&data).Error; err != nil {
 		_ = helper.DeleteFile(storageType, uploadResult.FileID)
+
+		// Jika error duplikat (1062), tampilkan pesan yang lebih informatif (termasuk status Trash)
+		if friendly, ok := TryBuildFriendlyDuplicateMessageFromDBErr(err, finalNama); ok {
+			helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "GAGAL", friendly, userID, startTotal)
+			c.JSON(http.StatusConflict, gin.H{"error": friendly})
+			return
+		}
+
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "DB Error: " + err.Error()})
 		return
 	}

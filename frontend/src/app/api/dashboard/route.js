@@ -2,50 +2,64 @@
 
 import { NextResponse } from "next/server";
 import { backendApi } from "@/utils/config";
+import { enforceCsrf, requireAuth, requireRole } from "@/utils/serverAuth";
 
 export const dynamic = "force-dynamic";
 
-async function forward(req) {
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+async function forward(request) {
   try {
+    const method = request.method || "GET";
+
+    // CSRF guard untuk method yang mengubah data
+    if (!SAFE_METHODS.has(method)) {
+      const csrf = enforceCsrf(request);
+      if (csrf) return csrf;
+    }
+
+    // Auth
+    const auth = await requireAuth();
+    if (!auth.ok) return auth.res;
+    const { token, role } = auth;
+
+    // Dashboard non-GET (kalau dipakai) hanya untuk admin/superuser
+    if (!SAFE_METHODS.has(method)) {
+      const forbidden = requireRole(role, ["admin", "superuser"]);
+      if (forbidden) return forbidden;
+    }
+
     const url = backendApi("/dashboard");
-
-    const method = req.method || "GET";
-
-    // Ambil token dari Cookie (ini yang paling aman & benar)
-    const token = req.cookies.get("token")?.value;
 
     const response = await fetch(url, {
       method,
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        // Sisipkan token ke header Authorization agar Backend Go mau menerima request
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        Authorization: `Bearer ${token}`,
       },
       body:
-        method !== "GET" && method !== "HEAD" ? await req.text() : undefined,
+        method !== "GET" && method !== "HEAD"
+          ? await request.text()
+          : undefined,
       cache: "no-store",
     });
 
-    // Handle response text/json dengan aman
     const text = await response.text();
     let data;
     try {
       data = text ? JSON.parse(text) : {};
-    } catch (e) {
-      data = { message: text }; // Fallback jika response bukan JSON
+    } catch {
+      data = { message: text };
     }
 
-    // Jika Backend Go menolak (misal 401 Unauthorized atau 500 Error)
     if (!response.ok) {
-      const bodyForClient =
+      return NextResponse.json(
         typeof data === "object" && data !== null
           ? data
-          : { error: String(data) || `HTTP ${response.status}` };
-
-      // Jika error 401 (Token Expired), teruskan status 401 ke frontend
-      // agar frontend tahu harus redirect ke login.
-      return NextResponse.json(bodyForClient, { status: response.status });
+          : { error: String(data) },
+        { status: response.status }
+      );
     }
 
     return NextResponse.json(data, { status: 200 });
@@ -58,7 +72,6 @@ async function forward(req) {
   }
 }
 
-// Export method yang didukung
 export async function GET(req) {
   return forward(req);
 }

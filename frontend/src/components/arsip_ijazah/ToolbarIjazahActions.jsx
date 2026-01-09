@@ -1,10 +1,12 @@
 // src/components/ToolbarIjazahActions.jsx
 "use client";
 
-import { resetFiltersAndDom } from "@/utils/filterAndSort";
 import React from "react";
+import { resetFiltersAndDom } from "@/utils/filterAndSort";
+import Icon from "@/components/ui/Icon";
 import {
-  handleBulkEdit, // Catatan: Bulk Edit di file ini TIDAK DIPAKAI karena parent (ArsipIjazahPage) yang menangani edit modal.
+  // Catatan: Bulk Edit di file ini TIDAK DIPAKAI karena parent (ArsipIjazahPage) yang menangani edit modal.
+  handleBulkEdit,
   handleBulkDelete,
   handleDownloadZip,
   handleDownloadExcel,
@@ -21,18 +23,46 @@ export default function ToolbarActions({
   onClearSelection,
   openModal, // dari parent (digunakan untuk fallback di aksi download)
   onActionSuccess = () => {},
+  onUploadSingle,
+  onUploadBatch,
 }) {
   return (
-    <div className="container-filters">
-      <div className="toolbar-button">
+    <div className="container-filters berkas-siswa-toolbar">
+      <div className="toolbar-actions">
+        {/* === UPLOAD SINGLE IJAZAH (seperti tombol Tambah Data Siswa) === */}
+        <button
+          id="uploadSingleIjazahBtn"
+          title="Upload Single Ijazah"
+          onClick={() => {
+            if (typeof onUploadSingle === "function") onUploadSingle();
+          }}
+        >
+          <Icon
+            src="/icons/upload-2.svg"
+            alt=""
+            className="toolbar-button add-siswa-icon"
+          />
+        </button>
+
+        {/* === UPLOAD BATCH IJAZAH (seperti Upload Data Siswa Excel) === */}
+        <button
+          id="uploadBatchIjazahBtn"
+          title="Upload Batch Ijazah"
+          onClick={() => {
+            if (typeof onUploadBatch === "function") onUploadBatch();
+          }}
+        >
+          <Icon
+            src="/icons/upload-batch-alt.svg"
+            alt=""
+            className="toolbar-button upload-batch-icon"
+          />
+        </button>
+
         {/* === BULK EDIT === */}
-        {/* Catatan: Karena parent menggunakan modal khusus (EditModal), onBulkEdit
-            HANYA bertugas memicu EditModal di parent dan TIDAK perlu me-refresh
-            data di sini. Refresh data dilakukan di handleSaveEdited di parent. 
-            Logika fallback handleBulkEdit internal dihapus agar konsisten.
-        */}
         <button
           id="editSelectedBtn"
+          title="Edit Selected"
           onClick={() => {
             if (!selectedItems.length) {
               openModal(
@@ -42,21 +72,20 @@ export default function ToolbarActions({
               );
               return;
             }
-            // Panggil handler di parent untuk membuka EditModal
             onBulkEdit && onBulkEdit(selectedItems);
           }}
         >
-          <img
-            src="/icons/edit-list.svg"
+          <Icon
+            src="/icons/edit-report.svg"
             alt=""
-            title="Edit Selected"
-            className="icons"
+            className="toolbar-button edit-batch-icon"
           />
         </button>
 
         {/* === DOWNLOAD ZIP === */}
         <button
           id="downloadSelectedBtn"
+          title="Download ZIP Selected"
           onClick={async () => {
             if (!selectedItems.length) {
               openModal("info", "Tidak ada data yang dipilih.", "Peringatan");
@@ -65,12 +94,9 @@ export default function ToolbarActions({
             safeOpenModal("loading", "Sedang menyiapkan file ZIP...");
             try {
               await handleDownloadZip(selectedItems);
-              safeCloseModal(); // Tutup loading
+              safeCloseModal();
 
-              // Meskipun download tidak mengubah data, panggil onActionSuccess
-              // dan onClearSelection untuk konsistensi dan membersihkan tampilan.
               try {
-                // Tidak perlu await karena tidak ada perubahan data vital.
                 await Promise.resolve(onActionSuccess?.());
               } catch (e) {
                 console.warn("onActionSuccess error:", e);
@@ -83,7 +109,7 @@ export default function ToolbarActions({
 
               safeOpenModal("info", "File ZIP berhasil diunduh.", "Berhasil");
             } catch (err) {
-              safeCloseModal(); // Tutup loading
+              safeCloseModal();
               safeOpenModal(
                 "error",
                 `Gagal download ZIP: ${err.message}`,
@@ -92,17 +118,17 @@ export default function ToolbarActions({
             }
           }}
         >
-          <img
+          <Icon
             src="/icons/zip-file.svg"
             alt=""
-            title="Download ZIP Selected"
-            className="icons"
+            className="toolbar-button zip-icon"
           />
         </button>
 
         {/* === DOWNLOAD EXCEL === */}
         <button
           id="exportExcelBtn"
+          title="Download Excel Selected"
           onClick={async () => {
             if (!selectedItems.length) {
               openModal("info", "Tidak ada data yang dipilih.", "Peringatan");
@@ -111,10 +137,9 @@ export default function ToolbarActions({
             safeOpenModal("loading", "Sedang menyiapkan file Excel...");
             try {
               await handleDownloadExcel(selectedItems);
-              safeCloseModal(); // Tutup loading
+              safeCloseModal();
 
               try {
-                // Tidak perlu await
                 await Promise.resolve(onActionSuccess?.());
               } catch (e) {
                 console.warn("onActionSuccess error:", e);
@@ -126,7 +151,7 @@ export default function ToolbarActions({
               }
               safeOpenModal("info", "File Excel berhasil diunduh.", "Berhasil");
             } catch (err) {
-              safeCloseModal(); // Tutup loading
+              safeCloseModal();
               safeOpenModal(
                 "error",
                 `Gagal download Excel: ${err.message}`,
@@ -135,17 +160,17 @@ export default function ToolbarActions({
             }
           }}
         >
-          <img
-            src="/icons/excel2.svg"
+          <Icon
+            src="/icons/excel.svg"
             alt=""
-            title="Download Excel Selected"
-            className="icons"
+            className="toolbar-button excel-icon"
           />
         </button>
 
         {/* === DELETE BATCH (move to trash) === */}
         <button
           id="deleteSelectedBtn"
+          title="Delete Selected"
           onClick={() => {
             if (!selectedItems.length) {
               safeOpenModal(
@@ -170,7 +195,7 @@ export default function ToolbarActions({
                 try {
                   await handleBulkDelete(selectedItems);
                   resetFiltersAndDom();
-                  await Promise.resolve(onActionSuccess?.());
+
                   try {
                     await Promise.resolve(onActionSuccess?.());
                   } catch (e) {
@@ -211,11 +236,10 @@ export default function ToolbarActions({
             );
           }}
         >
-          <img
+          <Icon
             src="/icons/trash-list.svg"
             alt=""
-            title="Delete Selected"
-            className="icons"
+            className="toolbar-button delete-all-icon"
           />
         </button>
       </div>

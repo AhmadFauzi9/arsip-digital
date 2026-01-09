@@ -1,6 +1,7 @@
 // src/app/(dashboard)/layout.jsx
 
 import Sidebar from "@/components/Sidebar";
+import SessionHeartbeat from "@/components/SessionHeartbeat";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { UploadProvider } from "@/context/UploadContext";
 import { UserProvider } from "@/context/UserContext";
@@ -18,6 +19,7 @@ export default async function DashboardLayout({ children }) {
       <SidebarProvider initialCollapsed={initialCollapsed}>
         <UploadProvider>
           <div className="wrapper">
+            <SessionHeartbeat />
             <Sidebar />
             <main className="content">{children}</main>
           </div>

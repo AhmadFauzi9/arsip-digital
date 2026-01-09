@@ -1,38 +1,38 @@
 // src/app/api/ijazah/batch_status/[batch_id]/route.js
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { backendApi } from "@/utils/config";
+import { requireAuth } from "@/utils/serverAuth";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request, { params }) {
-  const { batch_id } = params;
-
-  // 1. Ambil token (sesuaikan nama cookie token Anda, misal 'token' atau 'auth_token')
-  const cookieStore = cookies();
-  const token = cookieStore.get("token")?.value;
-
   try {
-    // 2. Teruskan request ke Backend Go
+    const { batch_id } = await params;
+
+    const auth = await requireAuth();
+    if (!auth.ok) return auth.res;
+    const { token } = auth;
+
     const res = await fetch(backendApi(`/ijazah/batch_status/${batch_id}`), {
       method: "GET",
       headers: {
-        "Content-Type": "application/json",
-        // Sertakan token jika backend membutuhkannya (opsional untuk status cek, tapi disarankan)
-        ...(token && { Authorization: `Bearer ${token}` }),
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
       },
-      cache: "no-store", // Penting agar tidak di-cache oleh Next.js
+      cache: "no-store",
     });
 
-    // 3. Ambil respon dari Go
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
 
     if (!res.ok) {
-      return NextResponse.json(data, { status: res.status });
+      return NextResponse.json(data || { error: `HTTP Error ${res.status}` }, {
+        status: res.status,
+      });
     }
 
-    // 4. Kembalikan ke Frontend
-    return NextResponse.json(data);
+    return NextResponse.json(data ?? {}, { status: 200 });
   } catch (error) {
-    console.error("Error fetching batch status:", error);
+    console.error("Error fetching ijazah batch status:", error);
     return NextResponse.json(
       { error: "Gagal mengambil status batch dari server" },
       { status: 500 }

@@ -1,7 +1,7 @@
 // src/app/api/skl/view/[id]/[filename]/route.js
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { backendApi } from "@/utils/config";
+import { requireAuth, requireRole, enforceCsrf } from "@/utils/serverAuth";
 
 export async function GET(request, { params }) {
   try {
@@ -13,15 +13,9 @@ export async function GET(request, { params }) {
     console.log(`🔍 [NEXT.JS] Request Masuk!`);
     console.log(`👉 ID: ${id}`);
     console.log(`👉 Filename: ${filename}`);
-
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
-
-    if (!token) {
-      console.log("❌ Token tidak ada");
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
+    const auth = await requireAuth();
+    if (!auth.ok) return auth.res;
+    const { token, role } = auth;
     console.log(`📡 Tembak Backend: ${backendApi}`);
 
     const backendResponse = await fetch(

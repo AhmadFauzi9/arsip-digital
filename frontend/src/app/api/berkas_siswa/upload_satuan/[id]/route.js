@@ -1,7 +1,7 @@
 // FILE: src/app/api/berkas_siswa/upload_satuan/[id]/route.js
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { backendApi } from "@/utils/config";
+import { requireAuth, requireRole, enforceCsrf } from "@/utils/serverAuth";
 
 export async function POST(request, { params }) {
   try {
@@ -9,16 +9,14 @@ export async function POST(request, { params }) {
     console.log(`🚀 [Upload] Memulai proses untuk ID: ${id}`);
 
     // 1. Ambil Token
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
+    const csrf = enforceCsrf(request);
+    if (csrf) return csrf;
 
-    if (!token) {
-      return NextResponse.json(
-        { error: "Unauthorized: Token tidak ditemukan." },
-        { status: 401 }
-      );
-    }
-
+    const auth = await requireAuth();
+    if (!auth.ok) return auth.res;
+    const { token, role } = auth;
+    const forbidden = requireRole(role, ["admin", "superuser"]);
+    if (forbidden) return forbidden;
     // 2. Ambil FormData dari Frontend
     const formData = await request.formData();
 

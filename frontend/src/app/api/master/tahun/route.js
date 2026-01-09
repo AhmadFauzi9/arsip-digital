@@ -1,12 +1,11 @@
 // FILE: src/app/api/master/tahun/route.js
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-
+import { requireAuth, requireRole, enforceCsrf } from "@/utils/serverAuth";
 export async function GET(request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
-
+    const auth = await requireAuth();
+    if (!auth.ok) return auth.res;
+    const { token, role } = auth;
     const BACKEND_API_BASE =
       process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
     const backendUrl = `${BACKEND_API_BASE}/api/master/tahun`;

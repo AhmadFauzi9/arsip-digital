@@ -1,90 +1,150 @@
+/* CONTAINER GRID */
 .arsip-berkas-siswa-container {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  padding: 1rem;
   justify-content: center !important;
-  align-items: center !important;
 }
 
+/* BASE CARD STYLE */
 .card-arsip-berkas-siswa {
-  flex: 1 1 250px;
-  height: fit-content;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
-  background: linear-gradient(-110deg, #058191, #07265e);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.305);
+  position: relative;
+  min-height: 220px;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.4);
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
 
-  margin: 1rem;
-  border-radius: 15px;
+/* WARNA GRADASI */
+.card-arsip-berkas-siswa.kelas_7 {
+  background: linear-gradient(135deg, #00695c 0%, #004d40 100%);
+  background: radial-gradient(circle at top left, #26a69a, #004d40);
 }
+
+.card-arsip-berkas-siswa.kelas_8 {
+  background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+  background: radial-gradient(circle at top left, #42a5f5, #0d47a1);
+}
+
+.card-arsip-berkas-siswa.kelas_9 {
+  background: linear-gradient(135deg, #6a1b9a 0%, #4a148c 100%);
+  background: radial-gradient(circle at top left, #ab47bc, #4a148c);
+}
+
+/* Fallback (Default) */
+.card-arsip-berkas-siswa {
+  background: linear-gradient(135deg, #455a64 0%, #263238 100%);
+}
+
+/* HOVER EFFECT CARD */
 .card-arsip-berkas-siswa:hover {
-  box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
-  transform: scale(1.01);
-  transition: all 0.3s ease-in-out;
+  transform: translateY(-5px) scale(1.02);
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6);
+  z-index: 2;
   cursor: pointer;
+  border-color: rgba(255, 255, 255, 0.3);
 }
+
+/* --- PENGATURAN POSISI (LAYOUTING) --- */
+
+/* 1. Icon (Pojok Kanan Atas) */
 .card-title {
-  display: flex;
-  padding: 1rem 1rem 0;
-  justify-content: right !important;
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 1.5rem;
+  z-index: 1;
 }
+
 .card-title .icon-card {
-  width: 3rem !important;
-  height: 3rem !important;
-  text-align: right !important;
-  justify-content: right !important;
-  align-items: flex-start !important;
-  color: #ffffff4f;
+  width: 3.5rem !important;
+  height: 3.5rem !important;
+  color: rgba(255, 255, 255, 0.15);
+  transition: color 0.3s, transform 0.3s;
 }
+
+/* 2. Container Teks Judul */
 .card-arsip-berkas-siswa .tahun {
-  font-size: 1.5rem;
-  font-weight: bold;
-  margin: 0.5rem;
-  padding: 0 1rem;
-  justify-content: left;
-  align-items: left;
-  display: block;
-  text-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
-  color: #fff;
-}
-.card-arsip-berkas-siswa .tahun span {
-  text-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
-  font-size: 1rem;
-  display: block;
-  font-weight: 300 !important;
-  color: #ffffffda;
-}
-.decoration {
+  position: relative; /* KUNCI: Jangan absolute */
+
+  /* Memberi jarak kosong di atas agar teks TURUN ke bawah icon */
+  padding-top: 5rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+
+  z-index: 10;
   display: flex;
   flex-direction: column;
-  margin-top: auto;
-  width: 100%;
-  height: 5rem;
-  box-sizing: border-box;
-  position: relative;
-  /* overflow: hidden; */
 }
-.decoration img {
-  width: 35%;
-  max-width: 200px;
-  min-width: 120px;
-  height: auto;
-  display: block;
-  margin-right: -4%;
-  margin-bottom: -0.4rem;
-  position: absolute;
-  bottom: 0;
-  right: 1%;
+
+/* 3. Teks Kecil (ARSIP/TRASH) */
+.card-arsip-berkas-siswa .tahun span {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  font-weight: 600 !important;
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 0.3rem;
 }
-span.right-arrow {
-  flex: auto;
-  width: 1.5rem;
-  display: block;
-  margin-top: 3rem;
-  margin-left: 1.5rem;
-  font-size: 1.2rem;
+
+/* 4. Teks Besar (BERKAS SISWA) */
+.card-arsip-berkas-siswa .tahun {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.1;
   color: #fff;
-  text-align: left !important;
-  justify-content: left !important;
+  text-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Animasi Icon saat Hover */
+.card-arsip-berkas-siswa:hover .icon-card {
+  color: rgba(255, 255, 255, 0.4);
+  transform: rotate(-10deg) scale(1.1);
+}
+
+/* GAMBAR BUKU (DECORATION) */
+.decoration {
+  width: 100%;
+  height: 100%;
   position: absolute;
-  bottom: 40%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.decoration img {
+  width: 140px;
+  height: auto;
+  position: absolute;
+  bottom: -10px;
+  right: -10px;
+  opacity: 0.9;
+  filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.5));
+  transition: transform 0.4s ease;
+}
+
+.card-arsip-berkas-siswa:hover .decoration img {
+  transform: scale(1.1) rotate(-5deg);
+}
+
+/* PANAH (ARROW) */
+span.right-arrow {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  font-size: 1.5rem;
+  color: rgba(255, 255, 255, 0.6);
+  transition: transform 0.3s, color 0.3s;
+}
+
+.card-arsip-berkas-siswa:hover span.right-arrow {
+  color: #fff;
+  transform: translateX(10px);
 }

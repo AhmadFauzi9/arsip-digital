@@ -13,6 +13,10 @@ import ActionButtons from "@/components/arsip_ijazah/ActionButtons";
 import Filters from "@/components/Filters";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import ToolbarActions from "@/components/arsip_ijazah/ToolbarIjazahActions";
+import {
+  UploadBatchIjazahModal,
+  UploadSatuanIjazahModal,
+} from "@/components/arsip_ijazah/uploadIjazahFormModal";
 
 import "@/styles/arsip-ijazah.css";
 import "@/styles/style.css";
@@ -22,6 +26,10 @@ export default function ArsipIjazahPage() {
   const [filtered, setFiltered] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedItems, setSelectedItems] = useState([]);
+
+  // modal upload (single & batch) - dibuka dari toolbar, sama seperti pola berkas_siswa
+  const [isUploadSingleOpen, setIsUploadSingleOpen] = useState(false);
+  const [isUploadBatchOpen, setIsUploadBatchOpen] = useState(false);
 
   // modal state
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -79,6 +87,13 @@ export default function ArsipIjazahPage() {
       setLoading(false);
     }
   }
+
+  const handleUploadSingleSuccess = async () => {
+    // Tutup modal upload lalu refresh data agar tabel Arsip Ijazah ikut update
+    setIsUploadSingleOpen(false);
+    setSelectedItems([]);
+    await fetchData();
+  };
 
   useEffect(() => {
     setSort("Kelas", "asc");
@@ -274,6 +289,8 @@ export default function ArsipIjazahPage() {
               />
               <ToolbarActions
                 selectedItems={selectedItems}
+                onUploadSingle={() => setIsUploadSingleOpen(true)}
+                onUploadBatch={() => setIsUploadBatchOpen(true)}
                 onBulkEdit={(items) => {
                   if (!items.length) {
                     safeOpenModal(
@@ -350,6 +367,18 @@ export default function ArsipIjazahPage() {
           </div>
         </div>
       </div>
+
+      {/* === MODAL UPLOAD (dipanggil dari toolbar, seperti pola berkas_siswa) === */}
+      <UploadSatuanIjazahModal
+        isOpen={isUploadSingleOpen}
+        onClose={() => setIsUploadSingleOpen(false)}
+        onSuccess={handleUploadSingleSuccess}
+      />
+      <UploadBatchIjazahModal
+        isOpen={isUploadBatchOpen}
+        onClose={() => setIsUploadBatchOpen(false)}
+      />
+
       <EditModal
         isOpen={isEditOpen}
         onClose={closeEditModal}

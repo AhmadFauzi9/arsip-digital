@@ -1,16 +1,13 @@
 // src/app/api/log_perubahan_ijazah/list/route.js
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-
+import { requireAuth, requireRole, enforceCsrf } from "@/utils/serverAuth";
 export async function GET(request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
-
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
+    const auth = await requireAuth();
+    if (!auth.ok) return auth.res;
+    const { token, role } = auth;
+    const forbidden = requireRole(role, ["admin", "superuser"]);
+    if (forbidden) return forbidden;
     // Arahkan ke Backend Go Anda (Ganti URL backend sesuai endpoint asli Anda)
     const BACKEND_API_BASE =
       process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8084";
