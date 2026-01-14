@@ -1,4 +1,4 @@
-// middleware.js
+// src/middleware.js
 import { NextResponse } from "next/server";
 
 const IDLE_MAX_AGE = 60 * 30; // 30 menit

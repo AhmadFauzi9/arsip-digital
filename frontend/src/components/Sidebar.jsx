@@ -993,6 +993,7 @@ export default function Sidebar() {
                 <Link
                   href="#"
                   className={isActive("/register") ? "active" : ""}
+                  onClick={() => setIsRegisterOpen(true)}
                   data-tooltip="Register"
                 >
                   <Icon

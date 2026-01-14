@@ -116,6 +116,7 @@ func main() {
 		&models.BerkasSiswa{},
 		&models.WaliKelas{},
 		&models.BerkasSiswaArsip{},
+		&models.BerkasSiswaTrash{},
 	}
 
 	if err := config.DB.AutoMigrate(allModels...); err != nil {

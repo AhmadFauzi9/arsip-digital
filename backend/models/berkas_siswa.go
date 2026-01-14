@@ -8,53 +8,48 @@ import (
 )
 
 type BerkasSiswa struct {
-	ID        uint           `gorm:"primarykey" json:"id"`
-	CreatedAt time.Time      `json:"-"`
-	UpdatedAt time.Time      `json:"-"`
-	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
+	ID uint `gorm:"primaryKey" json:"id"`
 
-	// Metadata Siswa
-	NamaSiswa   string `gorm:"size:255;index" json:"nama_siswa"`
-	Induk       string `gorm:"type:varchar(20);index" json:"induk"`
-	NISN        string `gorm:"type:varchar(20);uniqueIndex:idx_berkas_nisn" json:"nisn"`
-	Kelas       string `gorm:"size:10;index" json:"kelas"`
-	TahunAjaran string `gorm:"size:50" json:"tahun_ajaran"`
+	// Nama siswa di-index => wajib VARCHAR (jangan TEXT/LONGTEXT)
+	NamaSiswa string `gorm:"type:varchar(255);index" json:"nama_siswa"`
 
-	// Status Global
-	Keterangan string `gorm:"size:255" json:"keterangan"`
+	// ✅ ikut unique agar konsisten dengan MySQL (dan supaya restore bisa validasi juga)
+	// UniqueIndex pada string => wajib VARCHAR dengan length jelas
+	Induk string `gorm:"type:varchar(20);column:induk;uniqueIndex" json:"induk"`
 
-	// --- FILE 1: IJAZAH BAGIAN DEPAN (Identitas) ---
-	HasIjazahDepan         bool   `gorm:"default:false" json:"has_ijazah_depan"`
-	NamaFileIjazahDepan    string `gorm:"size:255" json:"nama_file_ijazah_depan"`
-	LinkDriveIjazahDepan   string `gorm:"size:500" json:"link_drive_ijazah_depan"`
-	DriveFileIDIjazahDepan string `gorm:"size:255" json:"drive_file_id_ijazah_depan"`
+	// ✅ sudah unique
+	NISN string `gorm:"type:varchar(20);column:nisn;uniqueIndex" json:"nisn"`
 
-	// --- FILE 2: IJAZAH BAGIAN BELAKANG (Transkrip Nilai) ---
-	HasIjazahBelakang         bool   `gorm:"default:false" json:"has_ijazah_belakang"`
-	NamaFileIjazahBelakang    string `gorm:"size:255" json:"nama_file_ijazah_belakang"`
-	LinkDriveIjazahBelakang   string `gorm:"size:500" json:"link_drive_ijazah_belakang"`
-	DriveFileIDIjazahBelakang string `gorm:"size:255" json:"drive_file_id_ijazah_belakang"`
+	// Kelas/TahunAjaran sering difilter => aman dibuat VARCHAR juga
+	Kelas       string `gorm:"type:varchar(20);column:kelas;index" json:"kelas"`
+	TahunAjaran string `gorm:"type:varchar(50);column:tahun_ajaran;index" json:"tahun_ajaran"`
+	Keterangan  string `gorm:"type:varchar(255);column:keterangan" json:"keterangan"`
 
-	// --- FILE 3: KARTU KELUARGA (KK) ---
-	HasKK         bool   `gorm:"default:false" json:"has_kk"`
-	NamaFileKK    string `gorm:"size:255" json:"nama_file_kk"`
-	LinkDriveKK   string `gorm:"size:500" json:"link_drive_kk"`
-	DriveFileIDKK string `gorm:"size:255;index" json:"drive_file_id_kk"`
+	HasIjazahDepan         bool   `gorm:"column:has_ijazah_depan" json:"has_ijazah_depan"`
+	NamaFileIjazahDepan    string `gorm:"type:varchar(255);column:nama_file_ijazah_depan" json:"nama_file_ijazah_depan"`
+	LinkDriveIjazahDepan   string `gorm:"type:varchar(500);column:link_drive_ijazah_depan" json:"link_drive_ijazah_depan"`
+	DriveFileIDIjazahDepan string `gorm:"type:varchar(255);column:drive_file_id_ijazah_depan" json:"drive_file_id_ijazah_depan"`
 
-	StorageType string `json:"storage_type" gorm:"type:varchar(20);default:'dropbox'"`
-	UploadedBy  uint   `json:"uploaded_by"`
-}
+	HasIjazahBelakang         bool   `gorm:"column:has_ijazah_belakang" json:"has_ijazah_belakang"`
+	NamaFileIjazahBelakang    string `gorm:"type:varchar(255);column:nama_file_ijazah_belakang" json:"nama_file_ijazah_belakang"`
+	LinkDriveIjazahBelakang   string `gorm:"type:varchar(500);column:link_drive_ijazah_belakang" json:"link_drive_ijazah_belakang"`
+	DriveFileIDIjazahBelakang string `gorm:"type:varchar(255);column:drive_file_id_ijazah_belakang" json:"drive_file_id_ijazah_belakang"`
 
-func CompareBerkasSiswa(a, b BerkasSiswa) bool {
-	return a.NISN == b.NISN &&
-		a.NamaSiswa == b.NamaSiswa &&
-		a.Kelas == b.Kelas &&
-		a.TahunAjaran == b.TahunAjaran &&
-		a.HasIjazahDepan == b.HasIjazahDepan &&
-		a.HasIjazahBelakang == b.HasIjazahBelakang &&
-		a.HasKK == b.HasKK &&
-		a.DriveFileIDIjazahDepan == b.DriveFileIDIjazahDepan &&
-		a.DriveFileIDIjazahBelakang == b.DriveFileIDIjazahBelakang &&
-		a.DriveFileIDKK == b.DriveFileIDKK &&
-		a.Keterangan == b.Keterangan
+	HasKK         bool   `gorm:"column:has_kk" json:"has_kk"`
+	NamaFileKK    string `gorm:"type:varchar(255);column:nama_file_kk" json:"nama_file_kk"`
+	LinkDriveKK   string `gorm:"type:varchar(500);column:link_drive_kk" json:"link_drive_kk"`
+	DriveFileIDKK string `gorm:"type:varchar(255);column:drive_file_id_kk;index" json:"drive_file_id_kk"`
+
+	// Legacy (biar aman kalau kolom lama masih ada)
+	HasIjazah      bool   `gorm:"column:has_ijazah" json:"has_ijazah"`
+	IjazahFileName string `gorm:"type:varchar(255);column:ijazah_file_name" json:"ijazah_file_name"`
+	LinkDrive      string `gorm:"type:varchar(500);column:link_drive" json:"link_drive"`
+	DriveFileID    string `gorm:"type:varchar(255);column:drive_file_id" json:"drive_file_id"`
+
+	StorageType string `gorm:"type:varchar(20);column:storage_type" json:"storage_type"`
+	UploadedBy  uint   `gorm:"column:uploaded_by" json:"uploaded_by"`
+
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
+	DeletedAt gorm.DeletedAt `gorm:"index" json:"deleted_at"`
 }

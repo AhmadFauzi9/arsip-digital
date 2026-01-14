@@ -374,7 +374,7 @@ export default function EditModal({
                                 fontWeight: "bold",
                               }}
                             >
-                              —
+                              /
                             </span>
                             <input
                               className="tgl"
@@ -390,7 +390,7 @@ export default function EditModal({
                                 fontWeight: "bold",
                               }}
                             >
-                              —
+                              /
                             </span>
                             <input
                               className="tgl"

@@ -9,6 +9,11 @@ import {
   handleTrash,
   handleViewIjazah,
   handleViewKK,
+  // untuk SoftDelete ganti ke
+  // handleDeleteIjazah,
+  // handleDeleteIjazahDepan,
+  // handleDeleteIjazahBelakang,
+  // handleDeleteKK,
   handlePermanentDeleteIjazah,
   handlePermanentDeleteIjazahDepan,
   handlePermanentDeleteIjazahBelakang,
@@ -79,6 +84,7 @@ export default function ActionButtonsBerkasSiswa({
   };
 
   const { role } = useUser();
+  const roleNorm = String(role || "").toLowerCase();
 
   const triggerDeleteFile = (type) => {
     if (type === "ijazah_depan") {
@@ -207,9 +213,9 @@ export default function ActionButtonsBerkasSiswa({
         </button>
 
         {/* === 4 & 5. DELETE === */}
-        {!readOnly && (role === "superuser" || role === "admin") && (
+        {!readOnly && (roleNorm === "superuser" || roleNorm === "admin") && (
           <>
-            <SmartDropdownWrapper
+            {/* <SmartDropdownWrapper
               iconSrc="/icons/delete-file-red.svg"
               altText="Delete File"
               btnClass="btn-delete"
@@ -255,7 +261,7 @@ export default function ActionButtonsBerkasSiswa({
                 ></span>
                 Hapus KK
               </button>
-            </SmartDropdownWrapper>
+            </SmartDropdownWrapper> */}
 
             <button
               className="btn-delete"

@@ -877,25 +877,121 @@ export function handlePrintTable() {
 }
 
 // Fungsi untuk soft delete bulk berdasarkan kelas
-export async function handleBulkSoftDeleteByKelas(tingkat) {
+export async function handleBulkSoftDeleteByKelas(kelas, opts = {}) {
+  const apiBase = opts?.apiBase || "berkas_siswa";
+  const tingkat = String(kelas).split("-", "_")[0]; // "9-A" -> "9"
+
+  const payload = { tingkat, kelas };
+  if (opts.tahunAjaran) payload.tahun_ajaran = opts.tahunAjaran;
+
+  await makeAuthenticatedRequest(api(`/${apiBase}/delete-by-tingkat`), {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+// Batch restore (dipakai toolbar trash)
+// =========================
+// (OPSIONAL) BACKWARD COMPAT
+// Kalau masih ada komponen lain yang sudah terlanjur import fungsi ini
+// =========================
+export async function handleRestoreSelected({ ids, router, opts = {} } = {}) {
+  if (!Array.isArray(ids) || !ids.length) {
+    safeOpenModal("info", "Pilih minimal 1 data", "Info");
+    return false;
+  }
+
+  safeOpenModal("loading", "Memulihkan data...");
   try {
-    await makeAuthenticatedRequest(
-      api(`/berkas_siswa/delete-by-tingkat?tingkat=${tingkat}`),
-      { method: "DELETE" }
-    );
-  } catch (error) {
-    throw new Error(error.message || "Gagal menghapus data");
+    await restoreBerkasSiswaBatch(ids, opts);
+    safeCloseModal();
+    safeOpenModal("success", "Restore batch berhasil", "Berhasil");
+    try {
+      router?.refresh?.();
+    } catch {}
+    return true;
+  } catch (err) {
+    safeCloseModal();
+    safeOpenModal("error", err?.message || "Gagal restore batch", "Gagal");
+    return false;
   }
 }
 
-// Fungsi untuk delete bulk permanent berdasarkan kelas
-export async function handleBulkDeletePermanentByKelas(tingkat) {
-  try {
-    await makeAuthenticatedRequest(
-      api(`/berkas_siswa/delete-permanent-by-tingkat?tingkat=${tingkat}`),
-      { method: "DELETE" }
-    );
-  } catch (error) {
-    throw new Error(error.message || "Gagal menghapus data");
+// Batch permanent delete (dipakai toolbar trash)
+export async function handlePermanentDeleteSelected({
+  ids,
+  router,
+  opts = {},
+} = {}) {
+  if (!Array.isArray(ids) || !ids.length) {
+    safeOpenModal("info", "Pilih minimal 1 data", "Info");
+    return false;
   }
+
+  safeOpenModal(
+    "confirm",
+    "Hapus permanen batch? Semua file fisik juga akan dihapus dan tidak bisa dikembalikan.",
+    "Konfirmasi",
+    async () => {
+      safeOpenModal("loading", "Menghapus permanen data...");
+      try {
+        await permanentDeleteBerkasSiswaBatch(ids, opts);
+        safeCloseModal();
+        safeOpenModal("success", "Hapus permanen batch berhasil", "Berhasil");
+        try {
+          router?.refresh?.();
+        } catch {}
+      } catch (err) {
+        safeCloseModal();
+        safeOpenModal(
+          "error",
+          err?.message || "Gagal hapus permanen batch",
+          "Gagal"
+        );
+      }
+    }
+  );
+
+  return true;
+}
+
+// =========================
+// TRASH: BATCH ACTIONS (API ONLY) - agar Toolbar bersih
+// =========================
+function normalizeIds(itemsOrIds) {
+  if (!Array.isArray(itemsOrIds)) return [];
+  return itemsOrIds
+    .map((x) => (typeof x === "object" ? x?.ID ?? x?.id : x))
+    .filter(Boolean);
+}
+
+export async function restoreBerkasSiswaBatch(itemsOrIds, opts = {}) {
+  const apiBase = resolveApiBase(opts);
+  const ids = normalizeIds(itemsOrIds);
+
+  if (!ids.length) throw new Error("ids tidak boleh kosong");
+
+  await makeAuthenticatedRequest(api(`/${apiBase}/restore/batch`), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+
+  return true;
+}
+
+export async function permanentDeleteBerkasSiswaBatch(itemsOrIds, opts = {}) {
+  const apiBase = resolveApiBase(opts);
+  const ids = normalizeIds(itemsOrIds);
+
+  if (!ids.length) throw new Error("ids tidak boleh kosong");
+
+  await makeAuthenticatedRequest(api(`/${apiBase}/delete/permanent/batch`), {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+
+  return true;
 }

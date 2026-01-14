@@ -90,6 +90,7 @@
 │   │   ├── arsip_ijazahs.go
 │   │   ├── berkas_siswa.go
 │   │   ├── berkas_siswa_arsip.go
+│   │   ├── berkas_siswa_trash.go
 │   │   ├── guru.go
 │   │   ├── job_payload.go
 │   │   ├── log_perubahan_ijazahs.go
@@ -177,7 +178,9 @@
 │       │   │   │   │   ├── [tahun]
 │       │   │   │   │   │   └── page.jsx
 │       │   │   │   │   └── page.jsx
-│       │   │   │   └── page.jsx
+│       │   │   │   ├── page.jsx
+│       │   │   │   └── trash_berkas_siswa
+│       │   │   │       └── page.jsx
 │       │   │   ├── home
 │       │   │   │   └── page.jsx
 │       │   │   ├── layout.jsx
@@ -192,8 +195,6 @@
 │       │   │   ├── riwayat_ijazah
 │       │   │   │   └── page.jsx
 │       │   │   ├── settings
-│       │   │   │   └── page.jsx
-│       │   │   ├── trash_berkas_siswa
 │       │   │   │   └── page.jsx
 │       │   │   ├── trash_ijazah
 │       │   │   │   └── page.jsx
@@ -502,4 +503,4 @@
 ├── setup_venv.sh
 └── struktur_folder.txt
 
-186 directories, 317 files
+186 directories, 318 files

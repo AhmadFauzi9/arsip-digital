@@ -30,13 +30,6 @@ func AuthRoutes(r *gin.Engine) {
 		protected.GET("/dashboard", controllers.GetUserProfile)
 	}
 
-	// LEVEL 2: ZONA SISWA & DIATASNYA (Future Proof)
-	// siswaZone := protected.Group("/")
-	// siswaZone.Use(middleware.RequireRoles("superuser", "admin", "guru", "siswa"))
-	// {
-	//    siswaZone.GET("/my-files", ...)
-	// }
-
 	// LEVEL 3: ZONA GURU & STAFF (Guru, Admin, Superuser)
 	// Area kerja harian. Guru boleh Upload & Lihat, tapi TIDAK BOLEH Hapus Permanen.
 	guruZone := protected.Group("/")
@@ -64,6 +57,7 @@ func AuthRoutes(r *gin.Engine) {
 			// Cek Status Upload Background Job
 			berkasSiswa.GET("/status/:job_id", controllers.GetUploadStatus)
 		}
+
 		skl := guruZone.Group("/skl")
 		{
 			// SKL
@@ -73,6 +67,7 @@ func AuthRoutes(r *gin.Engine) {
 			skl.GET("/list", arsip_skls.GetListSKL)
 
 		}
+
 		// Arsip Berkas Siswa (read-only)
 		arsipBerkasSiswa := guruZone.Group("/arsip_berkas_siswa")
 		{
@@ -82,7 +77,6 @@ func AuthRoutes(r *gin.Engine) {
 			arsipBerkasSiswa.GET("/download/:id/:type", berkas_siswa.ViewBerkasSiswaArsip)
 			arsipBerkasSiswa.POST("/download/zip-by-class", berkas_siswa.DownloadArsipBerkasSiswaByClass)
 		}
-
 	}
 
 	// LEVEL 4: ZONA ADMIN (Superuser & Admin Only)
@@ -124,15 +118,25 @@ func AuthRoutes(r *gin.Engine) {
 		berkasRestricted := adminZone.Group("/berkas_siswa")
 		{
 			berkasRestricted.GET("/trash", berkas_siswa.ListTrashBerkasSiswa)
+
+			// ✅ restore satuan (tetap)
 			berkasRestricted.PUT("/restore/:id", berkas_siswa.RestoreBerkasSiswa)
 
-			// Delete Satuan
-			berkasRestricted.DELETE("/delete/:id/:file_type", berkas_siswa.SoftDeleteSingleFileBerkasSiswa)
-			berkasRestricted.DELETE("/permanent-delete/:id/:file_type", berkas_siswa.PermanentDeleteSingleFileBerkasSiswa)
+			// ✅ restore batch (baru)
+			berkasRestricted.PUT("/restore/batch", berkas_siswa.RestoreBerkasSiswaBatch)
 
-			// Delete Siswa Full
+			// ❌ Delete per-file DIHAPUS sesuai keputusanmu
+			// berkasRestricted.DELETE("/delete/:id/:file_type", berkas_siswa.SoftDeleteSingleFileBerkasSiswa)
+			// berkasRestricted.DELETE("/permanent-delete/:id/:file_type", berkas_siswa.PermanentDeleteSingleFileBerkasSiswa)
+
+			// Delete Siswa Full (soft delete => pindah ke trash table)
 			berkasRestricted.DELETE("/delete/:id", berkas_siswa.SoftDeleteBerkasSiswa)
+
+			// Permanent delete dari trash (1 item)
 			berkasRestricted.DELETE("/permanent-delete/:id", berkas_siswa.PermanentDeleteBerkasSiswa)
+
+			// ✅ Permanent delete batch dari trash (baru)
+			berkasRestricted.DELETE("/delete/permanent/batch", berkas_siswa.PermanentDeleteBerkasSiswaBatch)
 
 			// Delete Batch Kelas
 			berkasRestricted.DELETE("/delete-by-class", berkas_siswa.SoftDeleteBerkasSiswaByClass)
@@ -141,7 +145,6 @@ func AuthRoutes(r *gin.Engine) {
 			// Arsip & Rollover Tahun Ajaran
 			berkasRestricted.POST("/arsipkan-kelas-9", berkas_siswa.ArsipkanBerkasSiswaKelas9)
 			berkasRestricted.POST("/rollover-tahun-ajaran", berkas_siswa.RolloverTahunAjaranBerkasSiswa)
-
 		}
 
 		// --- Manajemen SKL (Admin Full Control) ---

@@ -9,8 +9,10 @@ import {
   safeCloseModal,
   buatPesanModal,
 } from "@/components/Modal";
-import { makeAuthenticatedRequest } from "@/utils/auth";
-import { api } from "@/utils/config";
+import {
+  restoreIjazahBatch,
+  permanentDeleteIjazahBatch,
+} from "@/utils/ijazahActionHandler";
 
 export default function ToolbarTrashActions({
   selectedItems = [],
@@ -18,24 +20,6 @@ export default function ToolbarTrashActions({
   onActionSuccess = () => {},
 }) {
   const count = Array.isArray(selectedItems) ? selectedItems.length : 0;
-
-  const performRestoreApi = async (items) => {
-    const ids = items.map((i) => i.ID ?? i.id).filter(Boolean);
-    await makeAuthenticatedRequest(api("/ijazah/restore/batch"), {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids }),
-    });
-  };
-
-  const performPermanentDeleteApi = async (items) => {
-    const ids = items.map((i) => i.ID ?? i.id).filter(Boolean);
-    await makeAuthenticatedRequest(api("/ijazah/delete/permanent/batch"), {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids }),
-    });
-  };
 
   const handleConfirmAndDo = (type) => {
     if (!count) {
@@ -47,46 +31,38 @@ export default function ToolbarTrashActions({
     const doingMsg =
       type === "restore" ? "Memulihkan data..." : "Menghapus data permanen...";
 
-    // Tampilkan modal konfirmasi (global)
     safeOpenModal(
       "confirm",
       buatPesanModal(`${verb}`, count, " data yang dipilih?"),
       "Konfirmasi",
       async () => {
-        // user menekan OK -> mulai loading
         safeOpenModal("loading", doingMsg);
 
         try {
-          // Lakukan request sendiri
           if (type === "restore") {
-            await performRestoreApi(selectedItems);
+            await restoreIjazahBatch(selectedItems);
           } else {
-            await performPermanentDeleteApi(selectedItems);
+            await permanentDeleteIjazahBatch(selectedItems);
           }
 
           resetFiltersAndDom();
 
-          // === PERBAIKAN: AWAIT onActionSuccess ===
           try {
             if (typeof onActionSuccess === "function") {
-              await onActionSuccess();
+              await Promise.resolve(onActionSuccess?.());
             }
           } catch (e) {
             console.warn("onActionSuccess error:", e);
           }
-          // ========================================
 
-          // Tutup loading setelah parent selesai refresh data
           safeCloseModal();
 
-          // Sekaligus panggil onClearSelection
           try {
             onClearSelection && onClearSelection();
           } catch (e) {
             console.warn("onClearSelection error:", e);
           }
 
-          // Tampilkan feedback sukses
           safeOpenModal(
             "info",
             buatPesanModal(
@@ -99,7 +75,6 @@ export default function ToolbarTrashActions({
             "Berhasil"
           );
         } catch (err) {
-          // Tutup loading lalu tampilkan error
           safeCloseModal();
           console.error(`${verb} gagal:`, err);
           safeOpenModal(
@@ -115,7 +90,6 @@ export default function ToolbarTrashActions({
   return (
     <div className="container-filters">
       <div className="toolbar-actions">
-        {/* === RESTORE BATCH === */}
         <button
           id="restoreSelectedBtn"
           onClick={() => handleConfirmAndDo("restore")}
@@ -128,7 +102,6 @@ export default function ToolbarTrashActions({
           />
         </button>
 
-        {/* === DELETE PERMANEN BATCH === */}
         <button
           id="deletePermanentBtn"
           onClick={() => handleConfirmAndDo("delete")}

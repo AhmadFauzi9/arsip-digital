@@ -9,8 +9,10 @@ import {
   safeCloseModal,
   buatPesanModal,
 } from "@/components/Modal";
-import { makeAuthenticatedRequest } from "@/utils/auth";
-import { api } from "@/utils/config";
+import {
+  restoreBerkasSiswaBatch,
+  permanentDeleteBerkasSiswaBatch,
+} from "@/utils/berkasSiswaActionHandler";
 
 export default function ToolbarTrashActions({
   selectedItems = [],
@@ -18,29 +20,6 @@ export default function ToolbarTrashActions({
   onActionSuccess,
 }) {
   const count = selectedItems?.length || 0;
-
-  const restoreBatch = async (items) => {
-    const ids = items.map((i) => i.ID ?? i.id).filter(Boolean);
-
-    return makeAuthenticatedRequest(api("/berkas_siswa/restore/batch"), {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids }),
-    });
-  };
-
-  const deletePermanentBatch = async (items) => {
-    const ids = items.map((i) => i.ID ?? i.id).filter(Boolean);
-
-    return makeAuthenticatedRequest(
-      api("/berkas_siswa/delete/permanent/batch"),
-      {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids }),
-      }
-    );
-  };
 
   const handleConfirmAndDo = (type) => {
     if (!count) {
@@ -61,9 +40,9 @@ export default function ToolbarTrashActions({
 
         try {
           if (type === "restore") {
-            await restoreBatch(selectedItems);
+            await restoreBerkasSiswaBatch(selectedItems);
           } else {
-            await deletePermanentBatch(selectedItems);
+            await permanentDeleteBerkasSiswaBatch(selectedItems);
           }
 
           // Pastikan refresh data selesai dulu

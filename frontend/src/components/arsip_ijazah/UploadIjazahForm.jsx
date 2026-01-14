@@ -238,6 +238,7 @@ export default function UploadIjazahForm({
               value={form.tanggal_dd}
               style={{ flex: 1 }}
             />
+            <span className="separator">/</span>
             <input
               type="number"
               name="tanggal_mm"
@@ -248,6 +249,7 @@ export default function UploadIjazahForm({
               value={form.tanggal_mm}
               style={{ flex: 1 }}
             />
+            <span className="separator">/</span>
             <input
               type="number"
               name="tanggal_yyyy"
@@ -278,6 +280,7 @@ export default function UploadIjazahForm({
               value={form.tahun_awal}
               style={{ flex: 1 }}
             />
+            <span className="separator">-</span>
             <input
               type="text"
               name="tahun_akhir"

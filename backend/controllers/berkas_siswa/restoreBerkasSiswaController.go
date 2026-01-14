@@ -1,4 +1,4 @@
-// File: backend/controllers/berkas_siswa/restoreBerkasSiswaController.go
+// FILE: backend/controllers/berkas_siswa/restoreBerkasSiswaController.go
 package berkas_siswa
 
 import (
@@ -6,154 +6,296 @@ import (
 	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
 	"fmt"
-	"log"
 	"net/http"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
-// Helper untuk memulihkan satu file
-// Fungsi ini akan mengembalikan file dari nama 'archive_...' ke nama aslinya
-// dan memindahkan file kembali ke folder kelas yang aktif.
-func restoreOneFile(storageType string, berkas *models.BerkasSiswa, tipeFile string) error {
-	var driveID *string
-	var namaFile *string
-	// Gunakan slice string untuk prefix agar support Legacy format (archive_IJAZAH_) dan New format (archive_IJAZAH_DEPAN_)
-	var possiblePrefixes []string
+type RestoreBatchRequest struct {
+	IDs []uint `json:"ids" binding:"required"`
+}
 
-	switch tipeFile {
+func normalizeKelasForFolder(kelas string) string {
+	s := strings.ToUpper(strings.TrimSpace(kelas))
+	s = strings.ReplaceAll(s, "-", "")
+	s = strings.ReplaceAll(s, " ", "")
+	if s == "" {
+		return "UNKNOWN"
+	}
+	return s
+}
+
+func buildKelasTaFolderName(kelas, tahunAjaran string) string {
+	k := normalizeKelasForFolder(kelas)
+	ta := strings.TrimSpace(tahunAjaran)
+	return fmt.Sprintf("Kelas %s TA %s", k, ta)
+}
+
+// buang prefix ARCHIVE_<timestamp>_<key>_
+func cleanArchivePrefix(name string) string {
+	n := strings.TrimSpace(name)
+	if n == "" {
+		return ""
+	}
+
+	upper := strings.ToUpper(n)
+	if strings.HasPrefix(upper, "ARCHIVE_") {
+		parts := strings.Split(n, "_")
+		// minimal: ARCHIVE, ts, key, filename...
+		if len(parts) >= 4 {
+			return strings.Join(parts[3:], "_")
+		}
+		return strings.TrimPrefix(n, parts[0]+"_")
+	}
+
+	// fallback kalau versi lama "archive_"
+	if strings.HasPrefix(strings.ToLower(n), "archive_") {
+		parts := strings.Split(n, "_")
+		if len(parts) >= 4 {
+			return strings.Join(parts[3:], "_")
+		}
+		return strings.TrimPrefix(n, parts[0]+"_")
+	}
+
+	return n
+}
+
+func restoreOneFile(storageType string, trash *models.BerkasSiswaTrash, restored *models.BerkasSiswa, fileType string) error {
+	ft := strings.ToUpper(strings.TrimSpace(fileType))
+
+	var has bool
+	var fileID, fileName string
+
+	switch ft {
 	case "IJAZAH_DEPAN":
-		driveID = &berkas.DriveFileIDIjazahDepan
-		namaFile = &berkas.NamaFileIjazahDepan
-		possiblePrefixes = []string{"archive_IJAZAH_DEPAN_", "archive_IJAZAH_"} // Support legacy "archive_IJAZAH_"
+		has = trash.HasIjazahDepan
+		fileID = strings.TrimSpace(trash.DriveFileIDIjazahDepan)
+		fileName = strings.TrimSpace(trash.NamaFileIjazahDepan)
 	case "IJAZAH_BELAKANG":
-		driveID = &berkas.DriveFileIDIjazahBelakang
-		namaFile = &berkas.NamaFileIjazahBelakang
-		possiblePrefixes = []string{"archive_IJAZAH_BELAKANG_"}
+		has = trash.HasIjazahBelakang
+		fileID = strings.TrimSpace(trash.DriveFileIDIjazahBelakang)
+		fileName = strings.TrimSpace(trash.NamaFileIjazahBelakang)
 	case "KK":
-		driveID = &berkas.DriveFileIDKK
-		namaFile = &berkas.NamaFileKK
-		possiblePrefixes = []string{"archive_KK_"}
+		has = trash.HasKK
+		fileID = strings.TrimSpace(trash.DriveFileIDKK)
+		fileName = strings.TrimSpace(trash.NamaFileKK)
 	default:
-		return fmt.Errorf("tipe file tidak valid")
+		return nil
 	}
 
-	// Cek apakah file ada (pointer tidak nil dan string tidak kosong)
-	if driveID == nil || *driveID == "" {
-		return nil // Tidak ada file, tidak perlu diproses
+	if !has || fileID == "" {
+		return nil
 	}
 
-	// 1. Tentukan folder utama sesuai Kelas dan Tahun Ajaran
 	mainFolder := config.GetEnv("DROPBOX_MAIN_FOLDER_BERKAS", "/Berkas Siswa")
-	kelasFolder := fmt.Sprintf("Berkas Siswa %s %s", berkas.Kelas, berkas.TahunAjaran)
-	fullMainFolder := path.Join(mainFolder, kelasFolder)
+	destFolder := path.Join(mainFolder, buildKelasTaFolderName(trash.Kelas, trash.TahunAjaran))
 
-	// 2. Bersihkan Nama File (Hapus Prefix 'archive_...')
-	cleanFileName := *namaFile
-	for _, prefix := range possiblePrefixes {
-		if strings.HasPrefix(cleanFileName, prefix) {
-			cleanFileName = strings.TrimPrefix(cleanFileName, prefix)
-			break // Keluar loop jika sudah ketemu prefix yang cocok
+	if strings.ToUpper(storageType) == "DROPBOX" {
+		if err := helper.PastikanFolderDropbox(destFolder); err != nil {
+			return fmt.Errorf("gagal memastikan folder '%s': %w", destFolder, err)
 		}
 	}
 
-	// Tujuan adalah path di folder utama/kelas dengan nama file yang bersih
-	destPath := path.Join(fullMainFolder, cleanFileName)
-
-	var err error
-
-	// 3. Pindahkan File di Storage
-	switch storageType {
-	case "DROPBOX":
-		// Pastikan folder tujuan utama ada
-		if err = helper.PastikanFolderDropbox(fullMainFolder); err != nil {
-			return fmt.Errorf("gagal pastikan folder utama dropbox: %w", err)
+	baseName := cleanArchivePrefix(fileName)
+	if baseName == "" {
+		key := strings.TrimSpace(trash.NISN)
+		if key == "" {
+			key = strings.TrimSpace(trash.Induk)
 		}
-
-		// Pindahkan file: MoveFileInDropbox
-		// Note: *driveID saat ini berisi path lama (mungkin di folder sampah atau path dengan nama archive)
-		if err = helper.MoveFileInDropbox(*driveID, destPath); err != nil {
-			// Log error tapi jangan gagalkan request sepenuhnya jika file fisik tidak ketemu (mungkin sudah dipindah manual)
-			log.Printf("[WARNING] Gagal memindahkan file %s ke arsip utama (Dropbox): %v", tipeFile, err)
-		} else {
-			// Hanya update path jika move berhasil
-			*driveID = destPath
+		if key == "" {
+			key = fmt.Sprintf("id_%d", trash.ID)
 		}
-
-	default:
-		log.Printf("Storage Type %s tidak mendukung file move otomatis untuk %s. Hanya restore data DB.", storageType, tipeFile)
+		switch ft {
+		case "IJAZAH_DEPAN":
+			baseName = fmt.Sprintf("Ijazah_Depan_%s.pdf", key)
+		case "IJAZAH_BELAKANG":
+			baseName = fmt.Sprintf("Transkrip_%s.pdf", key)
+		case "KK":
+			baseName = fmt.Sprintf("KK_%s.pdf", key)
+		}
 	}
 
-	// 4. Update NamaFile di Struct (Pointer ke struct asli)
-	*namaFile = cleanFileName
+	destPath := path.Join(destFolder, baseName)
+
+	if err := helper.MoveFile(storageType, fileID, destPath); err != nil {
+		return err
+	}
+
+	switch ft {
+	case "IJAZAH_DEPAN":
+		restored.HasIjazahDepan = true
+		restored.NamaFileIjazahDepan = baseName
+		restored.DriveFileIDIjazahDepan = destPath
+	case "IJAZAH_BELAKANG":
+		restored.HasIjazahBelakang = true
+		restored.NamaFileIjazahBelakang = baseName
+		restored.DriveFileIDIjazahBelakang = destPath
+	case "KK":
+		restored.HasKK = true
+		restored.NamaFileKK = baseName
+		restored.DriveFileIDKK = destPath
+	}
+
 	return nil
 }
 
-// RestoreBerkasSiswa mengembalikan data berkas siswa dari soft delete
+func restoreOne(tx *gorm.DB, trashID uint) error {
+	var t models.BerkasSiswaTrash
+	if err := tx.First(&t, trashID).Error; err != nil {
+		return fmt.Errorf("trash id %d tidak ditemukan", trashID)
+	}
+
+	// validasi uniq agar restore tidak bentrok dengan data aktif yang mungkin sudah dibuat ulang
+	if strings.TrimSpace(t.NISN) != "" {
+		var cnt int64
+		if err := tx.Model(&models.BerkasSiswa{}).Where("nisn = ?", t.NISN).Count(&cnt).Error; err != nil {
+			return err
+		}
+		if cnt > 0 {
+			return fmt.Errorf("restore gagal: NISN %s sudah ada di data aktif", t.NISN)
+		}
+	}
+	if strings.TrimSpace(t.Induk) != "" {
+		var cnt int64
+		if err := tx.Model(&models.BerkasSiswa{}).Where("induk = ?", t.Induk).Count(&cnt).Error; err != nil {
+			return err
+		}
+		if cnt > 0 {
+			return fmt.Errorf("restore gagal: INDUK %s sudah ada di data aktif", t.Induk)
+		}
+	}
+
+	storageType := strings.ToUpper(strings.TrimSpace(t.StorageType))
+	if storageType == "" {
+		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
+	}
+
+	restored := models.BerkasSiswa{
+		NamaSiswa: t.NamaSiswa,
+		Induk:     t.Induk,
+		NISN:      t.NISN,
+
+		Kelas:       t.Kelas,
+		TahunAjaran: t.TahunAjaran,
+		Keterangan:  t.Keterangan,
+
+		HasIjazahDepan:         false,
+		NamaFileIjazahDepan:    "",
+		LinkDriveIjazahDepan:   "",
+		DriveFileIDIjazahDepan: "",
+
+		HasIjazahBelakang:         false,
+		NamaFileIjazahBelakang:    "",
+		LinkDriveIjazahBelakang:   "",
+		DriveFileIDIjazahBelakang: "",
+
+		HasKK:         false,
+		NamaFileKK:    "",
+		LinkDriveKK:   "",
+		DriveFileIDKK: "",
+
+		HasIjazah:      t.HasIjazah,
+		IjazahFileName: t.IjazahFileName,
+		LinkDrive:      t.LinkDrive,
+		DriveFileID:    t.DriveFileID,
+
+		StorageType: t.StorageType,
+		UploadedBy:  t.UploadedBy,
+
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+
+	// handle ijazah gabungan: kalau path sama, move sekali
+	if strings.TrimSpace(t.DriveFileIDIjazahDepan) != "" &&
+		strings.TrimSpace(t.DriveFileIDIjazahBelakang) != "" &&
+		strings.TrimSpace(t.DriveFileIDIjazahDepan) == strings.TrimSpace(t.DriveFileIDIjazahBelakang) {
+
+		moveType := "IJAZAH_DEPAN"
+		if strings.TrimSpace(t.NamaFileIjazahDepan) == "" && strings.TrimSpace(t.NamaFileIjazahBelakang) != "" {
+			moveType = "IJAZAH_BELAKANG"
+		}
+
+		if err := restoreOneFile(storageType, &t, &restored, moveType); err != nil {
+			return fmt.Errorf("gagal restore ijazah gabungan: %w", err)
+		}
+
+		// samakan kedua field ke hasil restore
+		if moveType == "IJAZAH_DEPAN" && restored.DriveFileIDIjazahDepan != "" {
+			restored.HasIjazahBelakang = true
+			restored.DriveFileIDIjazahBelakang = restored.DriveFileIDIjazahDepan
+			restored.NamaFileIjazahBelakang = restored.NamaFileIjazahDepan
+		}
+		if moveType == "IJAZAH_BELAKANG" && restored.DriveFileIDIjazahBelakang != "" {
+			restored.HasIjazahDepan = true
+			restored.DriveFileIDIjazahDepan = restored.DriveFileIDIjazahBelakang
+			restored.NamaFileIjazahDepan = restored.NamaFileIjazahBelakang
+		}
+	} else {
+		if err := restoreOneFile(storageType, &t, &restored, "IJAZAH_DEPAN"); err != nil {
+			return fmt.Errorf("gagal restore ijazah depan: %w", err)
+		}
+		if err := restoreOneFile(storageType, &t, &restored, "IJAZAH_BELAKANG"); err != nil {
+			return fmt.Errorf("gagal restore transkrip: %w", err)
+		}
+	}
+
+	if err := restoreOneFile(storageType, &t, &restored, "KK"); err != nil {
+		return fmt.Errorf("gagal restore KK: %w", err)
+	}
+
+	if err := tx.Create(&restored).Error; err != nil {
+		return err
+	}
+
+	if err := tx.Delete(&models.BerkasSiswaTrash{}, t.ID).Error; err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func RestoreBerkasSiswa(c *gin.Context) {
-	id := c.Param("id")
-	var berkas models.BerkasSiswa
+	idStr := c.Param("id")
 
-	// 1. Ambil data yang sudah terhapus (Unscoped)
-	// Note: Karena kita sudah pakai AfterFind hook di model,
-	// field Legacy akan otomatis ter-mapping ke field IjazahDepan jika field baru kosong.
-	if err := config.DB.Unscoped().First(&berkas, id).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Data tidak ditemukan"})
+	var trash models.BerkasSiswaTrash
+	if err := config.DB.First(&trash, idStr).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Data trash tidak ditemukan"})
 		return
 	}
 
-	// Cek apakah data benar-benar sudah di-soft delete
-	if !berkas.DeletedAt.Valid {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Data aktif (bukan sampah), tidak perlu dipulihkan."})
+	if err := config.DB.Transaction(func(tx *gorm.DB) error {
+		return restoreOne(tx, trash.ID)
+	}); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal restore: " + err.Error()})
 		return
 	}
 
-	// 2. Pulihkan File Fisik (Rename & Move)
-	// Ijazah Depan
-	if err := restoreOneFile(berkas.StorageType, &berkas, "IJAZAH_DEPAN"); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memulihkan file Ijazah Depan", "details": err.Error()})
+	c.JSON(http.StatusOK, gin.H{"message": "Berhasil restore."})
+}
+
+func RestoreBerkasSiswaBatch(c *gin.Context) {
+	var req RestoreBatchRequest
+	if err := c.ShouldBindJSON(&req); err != nil || len(req.IDs) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ids wajib diisi"})
 		return
 	}
 
-	// Ijazah Belakang
-	if err := restoreOneFile(berkas.StorageType, &berkas, "IJAZAH_BELAKANG"); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memulihkan file Ijazah Belakang", "details": err.Error()})
+	if err := config.DB.Transaction(func(tx *gorm.DB) error {
+		for _, id := range req.IDs {
+			if err := restoreOne(tx, id); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal restore batch: " + err.Error()})
 		return
 	}
 
-	// KK
-	if err := restoreOneFile(berkas.StorageType, &berkas, "KK"); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memulihkan file KK", "details": err.Error()})
-		return
-	}
-
-	// 3. Update Status File (Boolean Flags)
-	// Pastikan flag Has... benar setelah restore
-	if berkas.DriveFileIDIjazahDepan != "" {
-		berkas.HasIjazahDepan = true
-	}
-	if berkas.DriveFileIDIjazahBelakang != "" {
-		berkas.HasIjazahBelakang = true
-	}
-	if berkas.DriveFileIDKK != "" {
-		berkas.HasKK = true
-	}
-
-	// 4. Restore DB (set deleted_at = NULL)
-	if err := config.DB.Unscoped().Model(&berkas).Update("deleted_at", nil).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memulihkan data DB", "details": err.Error()})
-		return
-	}
-
-	// 5. Simpan perubahan DriveFileID, NamaFile, dan Flag yang sudah diubah oleh restoreOneFile
-	// Menggunakan Save untuk memastikan semua field terupdate
-	if err := config.DB.Save(&berkas).Error; err != nil {
-		log.Printf("[RestoreBerkasSiswa] Gagal simpan data setelah restore: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan perubahan akhir", "details": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{"message": "Data siswa dan berkas berhasil dipulihkan."})
+	c.JSON(http.StatusOK, gin.H{"message": fmt.Sprintf("Berhasil restore %d item.", len(req.IDs))})
 }

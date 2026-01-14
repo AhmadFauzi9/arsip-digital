@@ -1,22 +1,33 @@
+// FILE: backend/controllers/berkas_siswa/trashBerkasSiswaController.go
 package berkas_siswa
 
 import (
 	"arsip-digital/backend/config"
 	"arsip-digital/backend/models"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
 
-// ListTrashBerkasSiswa: Tampilkan daftar data di Sampah
 func ListTrashBerkasSiswa(c *gin.Context) {
-	var berkasSiswa []models.BerkasSiswa
+	tahun := strings.TrimSpace(c.Query("tahun_ajaran"))
+	kelas := strings.TrimSpace(c.Query("kelas"))
 
-	// Ambil semua data yang soft-deleted (menggunakan Unscoped dan Where DeletedAt IS NOT NULL)
-	if err := config.DB.Unscoped().Where("deleted_at IS NOT NULL").Find(&berkasSiswa).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data sampah berkas siswa"})
+	q := config.DB.Model(&models.BerkasSiswaTrash{})
+	if tahun != "" {
+		q = q.Where("tahun_ajaran = ?", tahun)
+	}
+	if kelas != "" {
+		q = q.Where("kelas = ?", kelas)
+	}
+
+	var out []models.BerkasSiswaTrash
+	if err := q.Order("deleted_at desc").Order("kelas asc").Order("nama_siswa asc").Find(&out).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data trash: " + err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"data": berkasSiswa})
+	// ✅ frontend-mu expect array langsung
+	c.JSON(http.StatusOK, out)
 }

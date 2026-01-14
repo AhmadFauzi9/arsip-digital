@@ -330,6 +330,9 @@ export function UploadBerkasSiswaForm({
     "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjEx.../giphy.gif";
   const COMPRESS_WEBSITE_URL = "https://www.ilovepdf.com/compress_pdf";
 
+  // LINK COMPRESS JPG/PNG : https://www.compress2go.com/id/kompres-gambar
+  // LINK COMPRESS PDF : https://www.pdf2go.com/id/kompres-pdf
+
   const isEditMode = !!(item && (item.id || item.ID));
 
   // --- STATE FORM ---

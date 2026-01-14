@@ -295,3 +295,39 @@ export async function handlePermanentDelete(item) {
   });
   return true;
 }
+
+// =========================
+// TRASH: BATCH ACTIONS (API ONLY) - agar Toolbar bersih
+// =========================
+function normalizeIds(itemsOrIds) {
+  if (!Array.isArray(itemsOrIds)) return [];
+  return itemsOrIds
+    .map((x) => (typeof x === "object" ? x?.ID ?? x?.id : x))
+    .filter(Boolean);
+}
+
+export async function restoreIjazahBatch(itemsOrIds) {
+  const ids = normalizeIds(itemsOrIds);
+  if (!ids.length) throw new Error("ids tidak boleh kosong");
+
+  await makeAuthenticatedRequest(api("/ijazah/restore/batch"), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+
+  return true;
+}
+
+export async function permanentDeleteIjazahBatch(itemsOrIds) {
+  const ids = normalizeIds(itemsOrIds);
+  if (!ids.length) throw new Error("ids tidak boleh kosong");
+
+  await makeAuthenticatedRequest(api("/ijazah/delete/permanent/batch"), {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+
+  return true;
+}
