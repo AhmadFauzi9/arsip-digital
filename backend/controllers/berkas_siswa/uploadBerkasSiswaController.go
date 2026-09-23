@@ -5,6 +5,7 @@ import (
 	"arsip-digital/backend/config"
 	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
+	"bytes"
 	"context"
 	"fmt"
 	_ "image/jpeg" // Import untuk inisialisasi decoder JPEG
@@ -38,10 +39,10 @@ type UploadBerkasSiswaInput struct {
 	ConfirmOverwrite bool   `form:"confirm_overwrite"`
 }
 
-// Helper untuk memproses upload satu file (Diperbarui dengan Validasi Keamanan dan Konversi)
-func processFileUpload(c *gin.Context, storageType string, nisn string, namaSiswa string, kelas string, tipeFile string, fileHeader *multipart.FileHeader, fullFolder string) (helper.UploadResult, error) {
+// Helper untuk memvalidasi/mengonversi file dan menyiapkan MultiUploadTask
+func prepareUploadTask(fileHeader *multipart.FileHeader, tipeFile string, namaSiswa string, kelas string, fullFolder string) (helper.MultiUploadTask, error) {
 	if fileHeader == nil {
-		return helper.UploadResult{}, nil
+		return helper.MultiUploadTask{}, nil
 	}
 
 	originalFilename := fileHeader.Filename
@@ -53,11 +54,11 @@ func processFileUpload(c *gin.Context, storageType string, nisn string, namaSisw
 	if err != nil {
 		maxSizeMBInt = 1 // Default ke 1MB jika ada error
 	}
-	// PERBAIKAN 1: Konversi MaxFileSize ke int64 untuk mencocokkan tipe fileHeader.Size
+	// Konversi MaxFileSize ke int64 untuk mencocokkan tipe fileHeader.Size
 	MaxFileSize := int64(maxSizeMBInt) << 20 // Konversi MB ke Bytes
 
 	if fileHeader.Size > MaxFileSize {
-		return helper.UploadResult{}, fmt.Errorf("ukuran file %s melebihi batas (Max %dMB)", originalFilename, maxSizeMBInt)
+		return helper.MultiUploadTask{}, fmt.Errorf("ukuran file %s melebihi batas (Max %dMB)", originalFilename, maxSizeMBInt)
 	}
 
 	// 🔒 KEAMANAN 2: Validasi Tipe File
@@ -71,49 +72,42 @@ func processFileUpload(c *gin.Context, storageType string, nisn string, namaSisw
 		isImage = true
 		finalExtension = ".pdf" // Hasil konversi selalu PDF
 	default:
-		return helper.UploadResult{}, fmt.Errorf("tipe file %s tidak didukung. Hanya PDF, JPG, atau PNG yang diterima", extension)
+		return helper.MultiUploadTask{}, fmt.Errorf("tipe file %s tidak didukung. Hanya PDF, JPG, atau PNG yang diterima", extension)
 	}
 
-	// 🎯 Gunakan interface io.Reader saja.
+	// 🎯 Gunakan interface io.Reader
 	var fileToUpload io.Reader
-	var tempFilePath string
 
 	// 💡 KONVERSI OTOMATIS: Jika file adalah gambar, konversi ke PDF.
 	if isImage {
 		// Buka file header untuk mendapatkan io.Reader
 		originalFile, err := fileHeader.Open()
 		if err != nil {
-			return helper.UploadResult{}, fmt.Errorf("gagal membuka file gambar asli: %w", err)
+			return helper.MultiUploadTask{}, fmt.Errorf("gagal membuka file gambar asli: %w", err)
 		}
 		defer originalFile.Close()
 
-		// PERBAIKAN 2: Gunakan = bukan := untuk variabel yang sudah dideklarasikan
-		tempFilePath, err = helper.ConvertImageToPDF(originalFile, originalFilename)
+		tempFilePath, err := helper.ConvertImageToPDF(originalFile, originalFilename)
 		if err != nil {
-			return helper.UploadResult{}, fmt.Errorf("gagal konversi gambar ke PDF: %w", err)
+			return helper.MultiUploadTask{}, fmt.Errorf("gagal konversi gambar ke PDF: %w", err)
 		}
 
-		// Buka file PDF sementara (*os.File)
-		fileOpened, err := os.Open(tempFilePath)
+		// Baca hasil konversi ke memory buffer dan hapus file temp di disk
+		pdfBytes, err := os.ReadFile(tempFilePath)
+		_ = os.Remove(tempFilePath)
 		if err != nil {
-			return helper.UploadResult{}, fmt.Errorf("gagal membuka file PDF sementara: %w", err)
+			return helper.MultiUploadTask{}, fmt.Errorf("gagal membaca file PDF sementara: %w", err)
 		}
 
-		fileToUpload = fileOpened // *os.File memenuhi io.Reader
-
-		// ✅ Tutup file PDF sementara yang kita buat
-		defer fileOpened.Close()
-		// 🌟 Penting: Hapus file PDF sementara setelah selesai diunggah
-		defer os.Remove(tempFilePath)
+		fileToUpload = bytes.NewReader(pdfBytes)
 	} else {
-		// Jika PDF, buka file aslinya (multipart.File, yang memenuhi io.Reader)
+		// Jika PDF, buka stream filenya (multipart.File memenuhi io.Reader)
 		fileOpened, err := fileHeader.Open()
 		if err != nil {
-			return helper.UploadResult{}, fmt.Errorf("gagal membuka file %s: %w", tipeFile, err)
+			return helper.MultiUploadTask{}, fmt.Errorf("gagal membuka file %s: %w", tipeFile, err)
 		}
 
-		fileToUpload = fileOpened // multipart.File memenuhi io.Reader
-		// 🛑 JANGAN TUTUP stream fileOpened (multipart.File) di sini, ini yang menyebabkan Error 500!
+		fileToUpload = fileOpened
 	}
 
 	// 🚀 Lakukan Sanitasi dan Ubah Nama File
@@ -123,15 +117,12 @@ func processFileUpload(c *gin.Context, storageType string, nisn string, namaSisw
 	// Format nama file baru: BERKAS_TIPEFILE_NAMASISWA_KELAS.pdf
 	newFilename := fmt.Sprintf("BERKAS_%s_%s_%s%s", strings.ToUpper(tipeFile), namaSiswaSanitized, kelasSanitized, finalExtension)
 
-	fileName := newFilename
-
-	// Kirim file (Reader) yang sudah divalidasi/dikonversi
-	uploadResult, err := helper.UploadFile(storageType, fileToUpload, fileName, fullFolder)
-	if err != nil {
-		return helper.UploadResult{}, fmt.Errorf("gagal mengunggah file %s: %w", tipeFile, err)
-	}
-
-	return uploadResult, nil
+	return helper.MultiUploadTask{
+		File:     fileToUpload,
+		FileName: newFilename,
+		Folder:   fullFolder,
+		FileKey:  tipeFile,
+	}, nil
 }
 
 // GetUploadStatus mengecek status proses upload konversi berdasarkan job_id
@@ -578,7 +569,6 @@ func UploadSatuanBerkasSiswa(c *gin.Context) {
 			data.DeletedAt = gorm.DeletedAt{}
 		}
 
-		var resDepan, resBelakang, resKK helper.UploadResult
 		var err error
 		warningMsg := ""
 
@@ -639,139 +629,133 @@ func UploadSatuanBerkasSiswa(c *gin.Context) {
 			}
 		}
 
-		// --- A. UPLOAD IJAZAH DEPAN ---
+		// 1. Siapkan Tasks Upload
+		tasks := []helper.MultiUploadTask{}
+
 		if fileIjazahDepan != nil {
-			tipeFile := "IJAZAH_DEPAN"
-			if isCombinedFile {
-				tipeFile = "IJAZAH_LENGKAP"
-			}
-
-			resDepan, err = processFileUpload(nil, storageType, input.NISN, input.NamaSiswa, input.Kelas, tipeFile, fileIjazahDepan, fullFolder)
+			taskDepan, err := prepareUploadTask(fileIjazahDepan, "IJAZAH_DEPAN", input.NamaSiswa, input.Kelas, fullFolder)
 			if err != nil {
-				config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal Upload Depan: "+err.Error())
+				config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal Persiapan Depan: "+err.Error())
 				return
 			}
-			data.NamaFileIjazahDepan = helper.SanitizeUTF8(resDepan.FileName)
-			data.LinkDriveIjazahDepan = helper.SanitizeUTF8(resDepan.Link)
-			data.DriveFileIDIjazahDepan = helper.SanitizeUTF8(resDepan.FileID)
-			data.HasIjazahDepan = true
-		} else if resetDepan {
-			data.NamaFileIjazahDepan = ""
-			data.LinkDriveIjazahDepan = ""
-			data.DriveFileIDIjazahDepan = ""
-			data.HasIjazahDepan = false
+			tasks = append(tasks, taskDepan)
 		}
 
-		// --- B. UPLOAD IJAZAH BELAKANG ---
-		if fileIjazahBelakang != nil {
-			if isCombinedFile {
-				resBelakang = resDepan
-			} else {
-				resBelakang, err = processFileUpload(nil, storageType, input.NISN, input.NamaSiswa, input.Kelas, "IJAZAH_BELAKANG", fileIjazahBelakang, fullFolder)
-				if err != nil {
-					if resDepan.FileID != "" && !isCombinedFile {
-						_ = helper.DeleteFile(storageType, resDepan.FileID)
-					}
-					config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal Upload Belakang: "+err.Error())
-					return
-				}
+		if fileIjazahBelakang != nil && !isCombinedFile {
+			taskBelakang, err := prepareUploadTask(fileIjazahBelakang, "IJAZAH_BELAKANG", input.NamaSiswa, input.Kelas, fullFolder)
+			if err != nil {
+				config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal Persiapan Belakang: "+err.Error())
+				return
 			}
-			data.NamaFileIjazahBelakang = helper.SanitizeUTF8(resBelakang.FileName)
-			data.LinkDriveIjazahBelakang = helper.SanitizeUTF8(resBelakang.Link)
-			data.DriveFileIDIjazahBelakang = helper.SanitizeUTF8(resBelakang.FileID)
-			data.HasIjazahBelakang = true
-		} else if resetBelakang {
-			data.NamaFileIjazahBelakang = ""
-			data.LinkDriveIjazahBelakang = ""
-			data.DriveFileIDIjazahBelakang = ""
-			data.HasIjazahBelakang = false
+			tasks = append(tasks, taskBelakang)
 		}
 
-		// --- C. UPLOAD KK ---
 		if fileKK != nil {
-			resKK, err = processFileUpload(nil, storageType, input.NISN, input.NamaSiswa, input.Kelas, "KK", fileKK, fullFolder)
+			taskKK, err := prepareUploadTask(fileKK, "KK", input.NamaSiswa, input.Kelas, fullFolder)
 			if err != nil {
-				if resDepan.FileID != "" {
-					_ = helper.DeleteFile(storageType, resDepan.FileID)
-				}
-				if resBelakang.FileID != "" && resBelakang.FileID != resDepan.FileID {
-					_ = helper.DeleteFile(storageType, resBelakang.FileID)
-				}
-				config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal Upload KK: "+err.Error())
+				config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal Persiapan KK: "+err.Error())
 				return
 			}
-			data.NamaFileKK = helper.SanitizeUTF8(resKK.FileName)
-			data.LinkDriveKK = helper.SanitizeUTF8(resKK.Link)
-			data.DriveFileIDKK = helper.SanitizeUTF8(resKK.FileID)
-			data.HasKK = true
+			tasks = append(tasks, taskKK)
 		}
 
-		// --- D. LOGIKA KETERANGAN ---
-		lengkapIjazah := data.HasIjazahDepan && data.HasIjazahBelakang
-		manualKet := strings.ToUpper(input.Keterangan)
+		// 2. Eksekusi Upload & Simpan Transaksional (Otomatis Rollback jika gagal)
+		_, err = helper.SafeUploadMultipleWithRollback(storageType, tasks, func(results map[string]helper.UploadResult) error {
+			// A. Petakan hasil upload ke struct data
+			if res, ok := results["IJAZAH_DEPAN"]; ok {
+				data.NamaFileIjazahDepan = helper.SanitizeUTF8(res.FileName)
+				data.LinkDriveIjazahDepan = helper.SanitizeUTF8(res.Link)
+				data.DriveFileIDIjazahDepan = helper.SanitizeUTF8(res.FileID)
+				data.HasIjazahDepan = true
+			} else if resetDepan {
+				data.NamaFileIjazahDepan = ""
+				data.LinkDriveIjazahDepan = ""
+				data.DriveFileIDIjazahDepan = ""
+				data.HasIjazahDepan = false
+			}
 
-		if strings.Contains(manualKet, "BLUR") {
-			data.Keterangan = helper.CapitalizeWords(input.Keterangan)
-		} else if strings.Contains(manualKet, "IJAZAH BLUR") {
-			data.Keterangan = helper.CapitalizeWords(input.Keterangan)
-		} else if strings.Contains(manualKet, "IJAZAH DEPAN BLUR") {
-			data.Keterangan = helper.CapitalizeWords(input.Keterangan)
-		} else if strings.Contains(manualKet, "IJAZAH BELAKANG BLUR") {
-			data.Keterangan = helper.CapitalizeWords(input.Keterangan)
-		} else if strings.Contains(manualKet, "KK BLUR") {
-			data.Keterangan = helper.CapitalizeWords(input.Keterangan)
-		} else {
-			if lengkapIjazah && data.HasKK {
-				data.Keterangan = "Lengkap"
-			} else if lengkapIjazah {
-				data.Keterangan = "Kurang KK"
-			} else if data.HasKK {
-				if !data.HasIjazahDepan && !data.HasIjazahBelakang {
-					data.Keterangan = "Kurang Ijazah"
-				} else if !data.HasIjazahDepan {
-					data.Keterangan = "Kurang Ijazah (Depan)"
-				} else {
-					data.Keterangan = "Kurang Ijazah (Belakang)"
+			if isCombinedFile {
+				if res, ok := results["IJAZAH_DEPAN"]; ok {
+					data.NamaFileIjazahBelakang = helper.SanitizeUTF8(res.FileName)
+					data.LinkDriveIjazahBelakang = helper.SanitizeUTF8(res.Link)
+					data.DriveFileIDIjazahBelakang = helper.SanitizeUTF8(res.FileID)
+					data.HasIjazahBelakang = true
 				}
+			} else if res, ok := results["IJAZAH_BELAKANG"]; ok {
+				data.NamaFileIjazahBelakang = helper.SanitizeUTF8(res.FileName)
+				data.LinkDriveIjazahBelakang = helper.SanitizeUTF8(res.Link)
+				data.DriveFileIDIjazahBelakang = helper.SanitizeUTF8(res.FileID)
+				data.HasIjazahBelakang = true
+			} else if resetBelakang {
+				data.NamaFileIjazahBelakang = ""
+				data.LinkDriveIjazahBelakang = ""
+				data.DriveFileIDIjazahBelakang = ""
+				data.HasIjazahBelakang = false
+			}
+
+			if res, ok := results["KK"]; ok {
+				data.NamaFileKK = helper.SanitizeUTF8(res.FileName)
+				data.LinkDriveKK = helper.SanitizeUTF8(res.Link)
+				data.DriveFileIDKK = helper.SanitizeUTF8(res.FileID)
+				data.HasKK = true
+			}
+
+			// B. Logika Keterangan
+			lengkapIjazah := data.HasIjazahDepan && data.HasIjazahBelakang
+			manualKet := strings.ToUpper(input.Keterangan)
+
+			if strings.Contains(manualKet, "BLUR") {
+				data.Keterangan = helper.CapitalizeWords(input.Keterangan)
+			} else if strings.Contains(manualKet, "IJAZAH BLUR") {
+				data.Keterangan = helper.CapitalizeWords(input.Keterangan)
+			} else if strings.Contains(manualKet, "IJAZAH DEPAN BLUR") {
+				data.Keterangan = helper.CapitalizeWords(input.Keterangan)
+			} else if strings.Contains(manualKet, "IJAZAH BELAKANG BLUR") {
+				data.Keterangan = helper.CapitalizeWords(input.Keterangan)
+			} else if strings.Contains(manualKet, "KK BLUR") {
+				data.Keterangan = helper.CapitalizeWords(input.Keterangan)
 			} else {
-				parts := []string{}
-				if !data.HasIjazahDepan {
-					parts = append(parts, "Depan")
-				}
-				if !data.HasIjazahBelakang {
-					parts = append(parts, "Belakang")
-				}
-				if !data.HasKK {
-					parts = append(parts, "KK")
-				}
-				if len(parts) == 3 {
-					data.Keterangan = "Belum Lengkap"
+				if lengkapIjazah && data.HasKK {
+					data.Keterangan = "Lengkap"
+				} else if lengkapIjazah {
+					data.Keterangan = "Kurang KK"
+				} else if data.HasKK {
+					if !data.HasIjazahDepan && !data.HasIjazahBelakang {
+						data.Keterangan = "Kurang Ijazah"
+					} else if !data.HasIjazahDepan {
+						data.Keterangan = "Kurang Ijazah (Depan)"
+					} else {
+						data.Keterangan = "Kurang Ijazah (Belakang)"
+					}
 				} else {
-					data.Keterangan = "Kurang " + strings.Join(parts, " & ")
+					parts := []string{}
+					if !data.HasIjazahDepan {
+						parts = append(parts, "Depan")
+					}
+					if !data.HasIjazahBelakang {
+						parts = append(parts, "Belakang")
+					}
+					if !data.HasKK {
+						parts = append(parts, "KK")
+					}
+					if len(parts) == 3 {
+						data.Keterangan = "Belum Lengkap"
+					} else {
+						data.Keterangan = "Kurang " + strings.Join(parts, " & ")
+					}
 				}
 			}
-		}
 
-		// --- E. SIMPAN DB ---
-		var dbErr error
-		if isUpdate {
-			data.ID = existing.ID
-			dbErr = config.DB.Save(&data).Error
-		} else {
-			dbErr = config.DB.Create(&data).Error
-		}
+			// C. Simpan DB
+			if isUpdate {
+				data.ID = existing.ID
+				return config.DB.Save(&data).Error
+			}
+			return config.DB.Create(&data).Error
+		})
 
-		if dbErr != nil {
-			if resDepan.FileID != "" {
-				_ = helper.DeleteFile(storageType, resDepan.FileID)
-			}
-			if resBelakang.FileID != "" && resBelakang.FileID != resDepan.FileID {
-				_ = helper.DeleteFile(storageType, resBelakang.FileID)
-			}
-			if resKK.FileID != "" {
-				_ = helper.DeleteFile(storageType, resKK.FileID)
-			}
-			config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "DB Error: "+dbErr.Error())
+		if err != nil {
+			config.RedisClient.HSet(ctx, "job:"+jobID, "status", "failed", "error", "Gagal proses upload & simpan: "+err.Error())
 			return
 		}
 

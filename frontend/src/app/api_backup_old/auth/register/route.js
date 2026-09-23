@@ -1,15 +1,42 @@
 // src/app/api/auth/register/route.js
 import { NextResponse } from "next/server";
 import { enforceCsrf, requireAuth, requireRole } from "@/utils/serverAuth";
+import { backendApi } from "@/utils/config";
 
 export const dynamic = "force-dynamic";
 
-function getBackendBase() {
-  return (
-    process.env.NEXT_PUBLIC_BACKEND_URL ||
-    process.env.BACKEND_API_BASE ||
-    "http://localhost:8084"
-  ).replace(/\/$/, "");
+/**
+ * Cek permission halus lewat backend /api/dashboard.
+ * - Aman: kalau gagal konek / parse / field permissions belum ada => return false
+ * - Jadi behaviour lama tidak berubah.
+ */
+async function hasPermissionFromBackend(token, permissionCode) {
+  // backendApi sudah menghasilkan: {BACKEND_BASE}/api/dashboard
+  const url = backendApi("/dashboard");
+
+  let resp;
+  try {
+    resp = await fetch(url, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+  } catch {
+    return false;
+  }
+
+  if (!resp.ok) return false;
+
+  const data = await resp.json().catch(() => null);
+  const perms = data?.permissions;
+
+  if (!Array.isArray(perms)) return false;
+
+  // dukung wildcard "*" kalau nanti kamu pakai konsep super-permission
+  return perms.includes(permissionCode) || perms.includes("*");
 }
 
 export async function POST(request) {
@@ -19,8 +46,20 @@ export async function POST(request) {
   const auth = await requireAuth();
   if (!auth.ok) return auth.res;
 
+  // Behaviour lama: hanya superuser/admin boleh register.
   const forbidden = requireRole(auth.role, ["superuser", "admin"]);
-  if (forbidden) return forbidden;
+
+  // Tambahan halus:
+  // Jika role bukan superuser/admin, coba cek permission "user.create".
+  // Jika tidak ada permission => tetap forbidden (behaviour lama).
+  if (forbidden) {
+    const allowedByPermission = await hasPermissionFromBackend(
+      auth.token,
+      "user.create"
+    );
+
+    if (!allowedByPermission) return forbidden;
+  }
 
   const body = await request.json().catch(() => null);
   if (!body) {
@@ -30,7 +69,8 @@ export async function POST(request) {
     );
   }
 
-  const backendUrl = `${getBackendBase()}/api/register`;
+  // backendApi sudah menghasilkan: {BACKEND_BASE}/api
+  const backendUrl = backendApi("/register");
 
   let upstream;
   try {

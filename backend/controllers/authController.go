@@ -168,6 +168,10 @@ func Login(c *gin.Context) {
 		return
 	}
 
+	// Tanamkan token dan role ke dalam Cookie HTTP-Only
+	c.SetCookie("token", tokenString, 3600*24, "/", "", false, true)
+	c.SetCookie("role", user.Role, 3600*24, "/", "", false, false)
+
 	c.JSON(http.StatusOK, gin.H{
 		"token": tokenString,
 		"user": gin.H{
@@ -176,5 +180,16 @@ func Login(c *gin.Context) {
 			"email": user.Email,
 			"role":  user.Role,
 		},
+	})
+}
+
+// Logout: Menghapus cookie autentikasi dari browser
+func Logout(c *gin.Context) {
+	// Hapus cookie token dan role dengan menyetel maxAge ke -1
+	c.SetCookie("token", "", -1, "/", "", false, true)
+	c.SetCookie("role", "", -1, "/", "", false, false)
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Berhasil logout",
 	})
 }

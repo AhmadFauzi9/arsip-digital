@@ -15,10 +15,10 @@ type BerkasSiswa struct {
 
 	// ✅ ikut unique agar konsisten dengan MySQL (dan supaya restore bisa validasi juga)
 	// UniqueIndex pada string => wajib VARCHAR dengan length jelas
-	Induk string `gorm:"type:varchar(20);column:induk;uniqueIndex" json:"induk"`
+	Induk string `gorm:"type:varchar(20);column:induk;uniqueIndex:idx_berkas_induk" json:"induk"`
 
 	// ✅ sudah unique
-	NISN string `gorm:"type:varchar(20);column:nisn;uniqueIndex" json:"nisn"`
+	NISN string `gorm:"type:varchar(20);column:nisn;uniqueIndex:idx_berkas_nisn" json:"nisn"`
 
 	// Kelas/TahunAjaran sering difilter => aman dibuat VARCHAR juga
 	Kelas       string `gorm:"type:varchar(20);column:kelas;index" json:"kelas"`

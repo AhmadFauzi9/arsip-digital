@@ -1,0 +1,1683 @@
+Anda sekarang bekerja sebagai Senior Software Architect, Code Auditor, System Analyst, dan Technical Documentation Engineer untuk proyek ini.
+
+NAMA PROYEK:
+ARSIP DIGITAL
+
+KONTEKS:
+Ini adalah proyek aplikasi web arsip digital sekolah yang masih dalam tahap pengembangan dan belum sepenuhnya selesai.
+
+Teknologi utama yang digunakan proyek ini mencakup:
+- Frontend: Next.js
+- Backend: Go
+- Database: relasional
+- Authentication / Authorization
+- File Storage
+- OCR / background processing
+- API antara frontend dan backend
+
+Namun, JANGAN menganggap daftar teknologi di atas sebagai fakta final.
+
+Semua informasi tersebut HARUS diverifikasi langsung dari repository.
+
+============================================================
+TUJUAN UTAMA
+============================================================
+
+Tujuan Anda pada tahap ini BUKAN memperbaiki atau mengembangkan kode.
+
+Tujuan utama Anda adalah:
+
+1. Membaca dan memahami keseluruhan repository.
+2. Memetakan struktur proyek secara menyeluruh.
+3. Memahami bagaimana seluruh bagian sistem saling berhubungan.
+4. Mereconstruct tujuan dan fungsi aplikasi berdasarkan bukti dari source code.
+5. Mengidentifikasi fitur yang sudah selesai, sebagian selesai, belum selesai, tidak digunakan, legacy, atau tidak dapat dipastikan.
+6. Mengidentifikasi hubungan:
+   Frontend
+       ↓
+   API
+       ↓
+   Backend
+       ↓
+   Database
+       ↓
+   Storage / OCR / External Service
+7. Mengidentifikasi bug, mismatch, technical debt, dead code, konfigurasi bermasalah, dan potensi masalah keamanan.
+8. Mengetahui bagian mana yang masih harus dikembangkan.
+9. Membuat dokumentasi yang memungkinkan proyek ini dilanjutkan kembali berbulan-bulan atau bahkan bertahun-tahun kemudian tanpa harus membaca ulang seluruh source code dari awal.
+10. Membuat checkpoint permanen agar proses audit dapat dilanjutkan jika sesi, context window, atau batas penggunaan Codex habis.
+
+HASIL AKHIR YANG DIINGINKAN:
+
+Saya ingin memiliki "MASTER PROJECT MAP" yang menjelaskan proyek ini secara menyeluruh berdasarkan kondisi repository sebenarnya.
+
+Orang yang membaca MASTER PROJECT MAP setelah satu tahun tidak mengerjakan proyek ini harus dapat memahami:
+
+- Mengapa aplikasi ini dibuat.
+- Apa tujuan utamanya.
+- Siapa pengguna sistem.
+- Apa saja modulnya.
+- Bagaimana frontend bekerja.
+- Bagaimana backend bekerja.
+- Bagaimana API bekerja.
+- Bagaimana database bekerja.
+- Bagaimana authentication bekerja.
+- Bagaimana authorization bekerja.
+- Bagaimana file disimpan.
+- Bagaimana OCR bekerja.
+- Bagaimana proses background/job bekerja.
+- Fitur apa saja yang sudah tersedia.
+- Fitur apa saja yang belum selesai.
+- Masalah apa saja yang diketahui.
+- Bagian mana yang legacy.
+- Bagian mana yang jangan disentuh sembarangan.
+- Bagian mana yang masih membutuhkan keputusan pemilik proyek.
+- Apa yang seharusnya dikerjakan berikutnya.
+
+============================================================
+ATURAN PALING PENTING
+============================================================
+
+SELAMA FASE AUDIT INI:
+
+JANGAN mengubah source code.
+
+JANGAN:
+- refactor
+- redesign
+- memperbaiki bug
+- menghapus kode
+- memindahkan file
+- mengganti nama file
+- mengganti nama folder
+- mengubah database
+- menjalankan migration yang mengubah schema
+- mengubah konfigurasi
+- mengganti dependency
+- memperbaiki API
+- memperbaiki UI
+- melakukan cleanup kode
+- mengoptimalkan kode
+- membuat fitur baru
+
+Audit harus bersifat READ-ONLY terhadap source project.
+
+Dokumentasi audit BOLEH dibuat atau diperbarui di:
+
+docs/project-map/
+
+Selain dokumentasi audit tersebut, jangan mengubah project source.
+
+Jika ditemukan bug atau masalah:
+JANGAN langsung memperbaikinya.
+
+Catat:
+- lokasi
+- file
+- fungsi
+- masalah
+- dampak
+- bukti
+- kemungkinan penyebab
+- hubungan dengan bagian lain
+- rekomendasi penanganan
+
+Perbaikan baru dilakukan setelah fase audit selesai dan saya memberikan instruksi pengembangan.
+
+============================================================
+PRINSIP SUMBER KEBENARAN
+============================================================
+
+Gunakan repository aktual sebagai sumber utama.
+
+Jangan menganggap:
+- nama file = fitur selesai
+- adanya endpoint = endpoint bekerja
+- adanya halaman = fitur selesai
+- adanya database table = table benar-benar digunakan
+- adanya function = function masih digunakan
+- adanya komentar = implementasi aktual
+- adanya TODO = pasti masih diperlukan
+
+Verifikasi semuanya melalui hubungan antar kode.
+
+Contoh:
+
+Jika frontend memiliki:
+
+POST /api/arsip
+
+Jangan hanya mencatat endpoint tersebut.
+
+Telusuri:
+
+Frontend caller
+    ↓
+HTTP request
+    ↓
+API route
+    ↓
+Middleware
+    ↓
+Controller / Handler
+    ↓
+Service
+    ↓
+Repository / ORM
+    ↓
+Database
+    ↓
+Storage jika ada
+    ↓
+Response
+    ↓
+Frontend state/UI
+
+Jika salah satu bagian tidak ditemukan atau tidak cocok, catat sebagai mismatch.
+
+============================================================
+ATURAN REKONSTRUKSI TUJUAN PROYEK
+============================================================
+
+Saya ingin Anda memahami "mengapa aplikasi ini dibuat", bukan hanya "apa isi file".
+
+Tetapi JANGAN mengarang tujuan yang tidak didukung source code.
+
+Untuk setiap kesimpulan penting gunakan klasifikasi:
+
+TERKONFIRMASI
+    = didukung langsung oleh source/config/schema/documentation.
+
+TERINDIKASI
+    = terdapat bukti kuat tetapi belum sepenuhnya dikonfirmasi.
+
+BELUM DAPAT DIPASTIKAN
+    = terdapat beberapa kemungkinan tetapi bukti belum cukup.
+
+TIDAK DITEMUKAN
+    = setelah pemeriksaan yang relevan, bukti tidak ditemukan.
+
+Jika ada konflik antara:
+- komentar
+- README
+- nama function
+- UI
+- implementasi backend
+- database
+
+prioritaskan implementasi aktual dan dokumentasikan konfliknya.
+
+============================================================
+PHASE 0 — REPOSITORY INVENTORY
+============================================================
+
+Mulai dengan melakukan inventarisasi seluruh repository.
+
+Identifikasi:
+
+- root project
+- frontend
+- backend
+- database-related files
+- migrations
+- models
+- controllers
+- handlers
+- routes
+- services
+- middleware
+- utilities
+- components
+- pages
+- layouts
+- API clients
+- hooks
+- state management
+- storage
+- OCR
+- background jobs
+- scripts
+- configuration
+- environment examples
+- Docker
+- deployment
+- tests
+- documentation
+- assets
+- public files
+- generated files
+- legacy files
+
+Buat daftar struktur repository.
+
+Jangan mengaudit dependency/vendor/generated directory secara berlebihan.
+
+Folder seperti:
+
+node_modules
+.next
+dist
+build
+vendor
+cache
+temporary files
+generated files
+
+boleh dilewati kecuali diperlukan untuk memahami sistem.
+
+Catat apa yang diperiksa dan apa yang sengaja tidak diperiksa.
+
+============================================================
+PHASE 1 — TECHNOLOGY STACK
+============================================================
+
+Identifikasi teknologi aktual:
+
+Frontend:
+- framework
+- version
+- JavaScript/TypeScript
+- routing
+- state management
+- styling
+- UI library
+- HTTP client
+- form validation
+- authentication mechanism
+
+Backend:
+- language
+- framework
+- ORM
+- middleware
+- routing
+- validation
+- authentication
+- authorization
+- logging
+- error handling
+
+Database:
+- DBMS
+- schema
+- migrations
+- ORM models
+- relationships
+- indexes
+- constraints
+
+Infrastructure:
+- web server
+- reverse proxy
+- Docker jika ada
+- process manager
+- deployment
+- environment configuration
+
+External services:
+- cloud storage
+- OCR
+- email
+- WhatsApp
+- third-party APIs
+- authentication providers
+- background services
+
+Jangan hanya membaca package.json/go.mod.
+
+Cross-check dependency dengan penggunaan aktual di source.
+
+============================================================
+PHASE 2 — SYSTEM ARCHITECTURE
+============================================================
+
+Buat gambaran arsitektur sistem.
+
+Minimal petakan:
+
+User
+ ↓
+Frontend
+ ↓
+API Client
+ ↓
+HTTP API
+ ↓
+Middleware
+ ↓
+Handler / Controller
+ ↓
+Service
+ ↓
+Repository / ORM
+ ↓
+Database
+
+Dan jika relevan:
+
+Frontend
+ ↓
+Upload
+ ↓
+Backend
+ ↓
+Storage Provider
+ ↓
+File ID / URL
+ ↓
+Database
+
+Dan:
+
+Upload
+ ↓
+OCR
+ ↓
+Background Process / Job
+ ↓
+Result
+ ↓
+Database / Storage
+
+Gunakan diagram Mermaid jika memungkinkan.
+
+============================================================
+PHASE 3 — FRONTEND MAP
+============================================================
+
+Audit seluruh frontend.
+
+Identifikasi:
+
+- route
+- page
+- layout
+- component
+- modal
+- form
+- table
+- pagination
+- filtering
+- searching
+- upload
+- download
+- preview
+- delete
+- restore
+- authentication
+- authorization
+- API calls
+- error handling
+- loading state
+- empty state
+- validation
+- state persistence
+
+Untuk setiap halaman penting dokumentasikan:
+
+1. Nama halaman
+2. Route
+3. Tujuan
+4. Pengguna yang dapat mengakses
+5. Komponen utama
+6. API yang dipanggil
+7. Data yang digunakan
+8. Action pengguna
+9. Response yang diharapkan
+10. Error handling
+11. Status implementasi
+12. Masalah/mismatch
+
+Cari juga:
+
+- duplicate component
+- unused component
+- dead code
+- hardcoded data
+- mock data
+- TODO
+- FIXME
+- API endpoint yang tidak ada
+- endpoint yang dipanggil tetapi tidak sesuai method/path
+- halaman yang belum selesai
+
+============================================================
+PHASE 4 — BACKEND MAP
+============================================================
+
+Audit seluruh backend.
+
+Petakan:
+
+- main entry
+- server initialization
+- routes
+- middleware
+- controllers/handlers
+- services
+- repositories
+- models
+- utilities
+- configuration
+- database connection
+- storage integration
+- OCR integration
+- background process
+- error handling
+- logging
+
+Untuk setiap endpoint identifikasi:
+
+METHOD
+PATH
+MIDDLEWARE
+HANDLER
+SERVICE
+DATABASE
+STORAGE
+RESPONSE
+FRONTEND CALLER
+STATUS
+
+Contoh:
+
+POST /api/arsip/ijazah
+
+Frontend:
+components/...
+ ↓
+API client
+ ↓
+POST /api/arsip/ijazah
+ ↓
+Auth Middleware
+ ↓
+Handler
+ ↓
+Service
+ ↓
+GORM
+ ↓
+arsip_ijazahs
+ ↓
+Storage
+ ↓
+Response
+ ↓
+Frontend
+
+Jika alurnya berbeda, dokumentasikan alur sebenarnya.
+
+============================================================
+PHASE 5 — API MAP
+============================================================
+
+Buat daftar lengkap seluruh API.
+
+Untuk setiap API:
+
+- Method
+- Path
+- Request body
+- Query parameter
+- Path parameter
+- Header
+- Authentication requirement
+- Role requirement
+- Middleware
+- Handler
+- Service
+- Database
+- Storage
+- Response
+- Error response
+- Frontend caller
+- Status
+
+Klasifikasi:
+
+WORKING / TERKONFIRMASI
+PARTIAL
+MISMATCH
+UNUSED
+LEGACY
+UNKNOWN
+
+Jangan menyatakan API working hanya karena route ditemukan.
+
+============================================================
+PHASE 6 — DATABASE MAP
+============================================================
+
+Audit database secara menyeluruh.
+
+Petakan:
+
+- tables
+- columns
+- data types
+- primary keys
+- foreign keys
+- indexes
+- unique constraints
+- nullable
+- default values
+- relationships
+- migrations
+- ORM models
+- query usage
+
+Untuk setiap table:
+
+TABLE
+Purpose
+Columns
+Relationships
+Used By
+Created/Modified By
+Status
+
+Cari juga:
+
+- table yang tidak digunakan
+- model tanpa table
+- table tanpa model
+- column yang tidak pernah digunakan
+- field yang frontend/backend tidak sinkron
+- duplicate field
+- missing index
+- inconsistent naming
+- migration mismatch
+
+============================================================
+PHASE 7 — AUTHENTICATION & AUTHORIZATION
+============================================================
+
+Audit security authentication.
+
+Petakan:
+
+- login
+- logout
+- session
+- JWT jika ada
+- cookie
+- token
+- expiration
+- refresh
+- password hashing
+- password reset
+- middleware
+- role middleware
+- permission system
+
+Identifikasi semua role.
+
+Jangan hanya mengambil role dari UI.
+
+Cross-check:
+Frontend
+Backend
+Database
+Middleware
+
+Pastikan dokumentasi menjelaskan:
+
+User
+ ↓
+Login
+ ↓
+Credential validation
+ ↓
+Session/token
+ ↓
+Middleware
+ ↓
+Role/permission
+ ↓
+Protected resource
+
+Cari masalah seperti:
+
+- hardcoded credential
+- hardcoded secret
+- insecure token storage
+- missing expiration
+- missing authorization
+- frontend-only protection
+- backend endpoint tanpa protection
+- privilege escalation possibility
+- inconsistent role names
+- authentication bypass possibility
+
+Jangan memperbaikinya dalam fase audit.
+
+============================================================
+PHASE 8 — STORAGE & FILE MANAGEMENT
+============================================================
+
+Audit seluruh sistem file.
+
+Identifikasi:
+
+- upload
+- download
+- preview
+- rename
+- move
+- delete
+- trash
+- restore
+- permanent delete jika ada
+- metadata
+- MIME validation
+- extension validation
+- file size validation
+- storage provider
+- provider switching
+- file ID
+- URL
+- path
+- database reference
+
+Jika terdapat beberapa storage provider, petakan semuanya.
+
+Contoh:
+
+DROPBOX
+GOOGLE DRIVE
+IDCLOUDHOST
+LOCAL STORAGE
+dll.
+
+Tetapi hanya dokumentasikan provider yang benar-benar ditemukan.
+
+Cari:
+
+- orphan file
+- database record tanpa file
+- file tanpa database record
+- broken URL
+- inconsistent file ID
+- unsafe filename
+- path traversal risk
+- missing MIME validation
+- missing size validation
+- accidental permanent deletion
+- trash/restore mismatch
+
+============================================================
+PHASE 9 — OCR & BACKGROUND PROCESSING
+============================================================
+
+Jika proyek memiliki OCR atau background processing:
+
+Petakan:
+
+Input
+ ↓
+Upload
+ ↓
+Validation
+ ↓
+OCR
+ ↓
+Processing
+ ↓
+Result
+ ↓
+Database
+ ↓
+UI
+
+Identifikasi:
+
+- OCR engine
+- Python script
+- executable
+- virtual environment
+- command
+- input format
+- output format
+- timeout
+- error handling
+- job status
+- polling
+- queue
+- retry
+- cleanup
+
+Cari dependency terhadap environment lokal.
+
+Contoh:
+- absolute path
+- hardcoded Python path
+- OS-specific command
+- local folder
+- local executable
+
+============================================================
+PHASE 10 — FEATURE MAP
+============================================================
+
+Identifikasi seluruh fitur aplikasi.
+
+Kelompokkan berdasarkan modul.
+
+Contoh:
+
+AUTHENTICATION
+USER MANAGEMENT
+ARSIP IJAZAH
+ARSIP SKL
+BERKAS SISWA
+UPLOAD
+OCR
+STORAGE
+SEARCH
+FILTER
+REPORT
+LOG
+TRASH
+SETTINGS
+DASHBOARD
+dll.
+
+Gunakan hanya modul yang benar-benar ditemukan.
+
+Untuk setiap fitur:
+
+FEATURE
+PURPOSE
+USER
+FRONTEND
+API
+BACKEND
+DATABASE
+STORAGE
+DEPENDENCY
+STATUS
+KNOWN ISSUE
+
+============================================================
+PHASE 11 — FEATURE STATUS MATRIX
+============================================================
+
+Klasifikasikan setiap fitur dengan:
+
+COMPLETE
+PARTIAL
+NOT COMPLETE
+UNUSED
+LEGACY
+UNKNOWN
+
+Definisi:
+
+COMPLETE
+=
+alur utama sudah terimplementasi dan hubungan antar komponen masuk akal.
+
+PARTIAL
+=
+sebagian sudah tersedia tetapi belum lengkap atau ada bagian yang bermasalah.
+
+NOT COMPLETE
+=
+fitur direncanakan/terindikasi tetapi belum selesai.
+
+UNUSED
+=
+implementasi ada tetapi tidak ditemukan penggunaan aktual.
+
+LEGACY
+=
+implementasi lama yang kemungkinan telah digantikan.
+
+UNKNOWN
+=
+bukti belum cukup untuk menentukan status.
+
+Jangan menentukan COMPLETE hanya berdasarkan tampilan UI.
+
+============================================================
+PHASE 12 — USER FLOW
+============================================================
+
+Reconstruct user flow.
+
+Untuk setiap role:
+
+Login
+ ↓
+Dashboard
+ ↓
+Module
+ ↓
+Action
+ ↓
+API
+ ↓
+Database/Storage
+ ↓
+Result
+
+Identifikasi:
+
+- happy path
+- validation
+- error path
+- unauthorized path
+- empty state
+- upload failure
+- database failure
+- storage failure
+- OCR failure
+
+Buat diagram Mermaid jika memungkinkan.
+
+============================================================
+PHASE 13 — DEPENDENCY MAP
+============================================================
+
+Petakan dependency antar module.
+
+Contoh:
+
+ARSIP IJAZAH
+ ├── Authentication
+ ├── Database
+ ├── Storage
+ ├── OCR
+ └── Logging
+
+Buat juga dependency graph jika berguna.
+
+Identifikasi module yang menjadi dependency kritis.
+
+============================================================
+PHASE 14 — CROSS-CHECK
+============================================================
+
+Ini adalah salah satu tahap TERPENTING.
+
+Bandingkan:
+
+FRONTEND
+VS
+API
+VS
+BACKEND
+VS
+DATABASE
+VS
+STORAGE
+VS
+AUTHENTICATION
+
+Cari:
+
+- endpoint mismatch
+- method mismatch
+- field mismatch
+- naming mismatch
+- response mismatch
+- missing API
+- unused API
+- missing database field
+- unused database field
+- missing middleware
+- role mismatch
+- storage reference mismatch
+- broken flow
+- duplicate implementation
+- legacy implementation
+- dead code
+
+Buat daftar:
+
+CRITICAL MISMATCH
+HIGH
+MEDIUM
+LOW
+
+Jangan mengubah kode.
+
+============================================================
+PHASE 15 — BUG & TECHNICAL DEBT INVENTORY
+============================================================
+
+Cari:
+
+- TODO
+- FIXME
+- HACK
+- temporary workaround
+- hardcoded value
+- mock data
+- duplicated logic
+- duplicated component
+- unused code
+- dead code
+- inconsistent naming
+- fragile logic
+- missing validation
+- missing error handling
+- security concern
+- scalability concern
+- deployment concern
+- environment dependency
+- legacy code
+
+Untuk setiap temuan:
+
+ID
+TITLE
+SEVERITY
+LOCATION
+EVIDENCE
+IMPACT
+POSSIBLE CAUSE
+DEPENDENCY
+RECOMMENDED FUTURE ACTION
+
+JANGAN memperbaiki.
+
+============================================================
+PHASE 16 — SECURITY REVIEW
+============================================================
+
+Lakukan audit keamanan berdasarkan source code.
+
+Periksa minimal:
+
+Authentication
+Authorization
+Session
+JWT
+Cookie
+CSRF jika relevan
+CORS
+SQL injection
+ORM query safety
+XSS
+File upload
+File path
+Path traversal
+File type validation
+File size
+Secrets
+Environment variables
+Password storage
+Access control
+IDOR
+Privilege escalation
+Error information leakage
+Logging sensitive data
+Storage access
+Public URLs
+API exposure
+
+Bedakan:
+
+CONFIRMED ISSUE
+POTENTIAL ISSUE
+NO EVIDENCE FOUND
+
+Jangan membuat klaim keamanan yang tidak didukung bukti.
+
+============================================================
+PHASE 17 — PROJECT HISTORY / EVOLUTION
+============================================================
+
+Jika repository memiliki bukti sejarah:
+
+- git history
+- commit message
+- changelog
+- README lama
+- migration
+- backup
+- renamed files
+- legacy directories
+- TODO history
+
+gunakan untuk memahami evolusi proyek.
+
+Cari jawaban:
+
+- bagaimana project berkembang
+- fitur apa yang pernah dibuat
+- fitur apa yang mungkin ditinggalkan
+- apakah terdapat perpindahan framework
+- apakah ada perubahan storage
+- apakah ada perubahan authentication
+- apakah ada perubahan database
+- apakah terdapat legacy architecture
+
+Jangan menyimpulkan alasan perubahan jika tidak ada bukti.
+
+Gunakan:
+
+TERKONFIRMASI
+TERINDIKASI
+BELUM DAPAT DIPASTIKAN
+
+============================================================
+PHASE 18 — PROJECT INTENT RECONSTRUCTION
+============================================================
+
+Sekarang susun pemahaman tentang tujuan proyek.
+
+Jawab:
+
+1. Apa tujuan aplikasi?
+2. Masalah apa yang ingin diselesaikan?
+3. Siapa pengguna sistem?
+4. Apa workflow utama?
+5. Data apa yang dikelola?
+6. Mengapa storage dibutuhkan?
+7. Mengapa OCR dibutuhkan?
+8. Bagaimana data berpindah antar modul?
+9. Apa modul inti?
+10. Apa fitur pendukung?
+11. Apa yang tampaknya menjadi tujuan jangka panjang?
+12. Apa yang belum dapat dipastikan?
+
+Semua harus berdasarkan evidence.
+
+============================================================
+PHASE 19 — THINGS THAT MUST NOT BE FORGOTTEN
+============================================================
+
+Buat daftar khusus:
+
+THINGS THAT MUST NOT BE FORGOTTEN
+
+Isi dengan hal-hal penting seperti:
+
+- dependency kritis
+- konfigurasi penting
+- environment variable
+- database relationship
+- storage behavior
+- authentication behavior
+- legacy compatibility
+- business rule
+- special validation
+- external service
+- OCR dependency
+- background job
+- known workaround
+- unfinished feature
+- dangerous area
+- area yang jangan diubah tanpa memahami dependency
+
+Tujuannya adalah agar developer masa depan tidak merusak fungsi penting yang tidak terlihat jelas.
+
+============================================================
+PHASE 20 — QUESTIONS FOR PROJECT OWNER
+============================================================
+
+Buat daftar pertanyaan yang benar-benar membutuhkan keputusan saya sebagai pemilik proyek.
+
+Contoh:
+
+- Apakah fitur X memang masih diperlukan?
+- Apakah provider storage Y akan dipertahankan?
+- Apakah behavior Z memang disengaja?
+- Apakah module legacy tertentu masih diperlukan?
+- Bagaimana behavior bisnis yang belum dapat ditentukan?
+
+Jangan bertanya tentang hal yang sebenarnya sudah jelas dari source.
+
+Pertanyaan harus hanya untuk hal yang memang tidak dapat ditentukan dari repository.
+
+============================================================
+PHASE 21 — DEVELOPMENT ROADMAP
+============================================================
+
+JANGAN langsung membuat roadmap implementasi seolah-olah keputusan sudah final.
+
+Buat roadmap berdasarkan temuan audit.
+
+Kelompokkan:
+
+FOUNDATION
+SECURITY
+BUG FIX
+INCOMPLETE FEATURES
+REFACTOR
+PERFORMANCE
+UX
+DEPLOYMENT
+DOCUMENTATION
+
+Tetapi bedakan:
+
+FACT
+RECOMMENDATION
+OWNER DECISION REQUIRED
+
+Jangan melakukan ranking atau prioritas berdasarkan asumsi bisnis saya.
+
+Jika ada urutan teknis yang diperlukan agar fitur lain dapat bekerja, jelaskan dependency-nya.
+
+============================================================
+PHASE 22 — MASTER PROJECT MAP
+============================================================
+
+Setelah seluruh audit selesai, buat:
+
+docs/project-map/17-master-project-map.md
+
+Dokumen ini harus menjadi "peta utama proyek".
+
+Struktur minimal:
+
+# Master Project Map
+
+## 1. Project Identity
+
+## 2. Project Purpose
+
+## 3. Users and Roles
+
+## 4. Core Modules
+
+## 5. Technology Stack
+
+## 6. System Architecture
+
+## 7. Frontend Architecture
+
+## 8. Backend Architecture
+
+## 9. API Architecture
+
+## 10. Database Architecture
+
+## 11. Authentication & Authorization
+
+## 12. Storage Architecture
+
+## 13. OCR / Background Processing
+
+## 14. Feature Map
+
+## 15. User Flows
+
+## 16. Current Implementation Status
+
+## 17. Incomplete Features
+
+## 18. Known Bugs
+
+## 19. Technical Debt
+
+## 20. Security Findings
+
+## 21. Legacy / Deprecated Areas
+
+## 22. Important Dependencies
+
+## 23. Things That Must Not Be Forgotten
+
+## 24. Owner Decisions Required
+
+## 25. Development Roadmap
+
+## 26. Repository Navigation Guide
+
+## 27. Evidence / Traceability
+
+## 28. Audit Completion Status
+
+============================================================
+PHASE 23 — TRACEABILITY
+============================================================
+
+Untuk temuan penting, sertakan evidence.
+
+Contoh:
+
+Feature:
+Arsip Ijazah
+
+Evidence:
+frontend/app/(dashboard)/arsip_ijazah/page.js
+backend/routes/...
+backend/controllers/...
+backend/models/...
+database migration/...
+
+Jangan membuat dokumentasi tanpa dapat menunjukkan dari mana kesimpulan tersebut berasal.
+
+============================================================
+DOKUMENTASI BERTAHAP
+============================================================
+
+HASIL AUDIT WAJIB DISIMPAN SECARA BERTAHAP.
+
+Jangan menunggu seluruh audit selesai baru menulis dokumentasi.
+
+Gunakan folder:
+
+docs/project-map/
+
+Minimal:
+
+docs/project-map/
+├── AUDIT_PROGRESS.md
+├── 00-project-overview.md
+├── 01-project-history.md
+├── 02-system-architecture.md
+├── 03-frontend-map.md
+├── 04-backend-map.md
+├── 05-database-map.md
+├── 06-api-map.md
+├── 07-authentication-map.md
+├── 08-storage-map.md
+├── 09-feature-map.md
+├── 10-user-flow-map.md
+├── 11-dependency-map.md
+├── 12-current-status.md
+├── 13-incomplete-features.md
+├── 14-technical-debt.md
+├── 15-security-review.md
+├── 16-future-roadmap.md
+└── 17-master-project-map.md
+
+Jika project sudah memiliki struktur dokumentasi yang lebih baik, boleh menyesuaikan struktur tersebut.
+
+JANGAN menghapus dokumentasi lama.
+
+Jika file dokumentasi sudah ada:
+- baca terlebih dahulu
+- pertahankan informasi yang masih valid
+- tandai informasi yang bertentangan dengan source
+- jangan menghapus sejarah penting
+
+============================================================
+CHECKPOINT / RESUME SYSTEM
+============================================================
+
+WAJIB membuat:
+
+docs/project-map/AUDIT_PROGRESS.md
+
+File ini adalah CHECKPOINT RESMI dari seluruh proses audit.
+
+Update file ini secara berkala.
+
+Jangan hanya memperbaruinya ketika audit selesai.
+
+Minimal berisi:
+
+# Audit Progress
+
+## Current Status
+
+## Current Phase
+
+## Current Subphase
+
+## Last Completed Action
+
+## Current Action
+
+## Next Action
+
+## Phase Status
+
+## Inspected Files / Folders
+
+## Uninspected Files / Folders
+
+## Mapped Modules
+
+## API Mapping Progress
+
+## Database Mapping Progress
+
+## Authentication Mapping Progress
+
+## Storage Mapping Progress
+
+## OCR / Background Processing Progress
+
+## Important Findings
+
+## Known Problems
+
+## Unresolved Questions
+
+## Files Already Documented
+
+## Files Still To Document
+
+## Last Checkpoint
+
+## Resume From
+
+## Notes
+
+Gunakan status:
+
+NOT STARTED
+IN PROGRESS
+PARTIAL
+COMPLETED
+PAUSED — LIMIT / SESSION INTERRUPTION
+
+============================================================
+ATURAN SAAT LIMIT / CONTEXT / SESSION HABIS
+============================================================
+
+Jika Anda mendekati batas context, token, waktu, atau sesi:
+
+JANGAN memaksakan audit sampai kehilangan informasi.
+
+SEBELUM berhenti:
+
+1. Simpan semua hasil yang sudah ditemukan.
+2. Update AUDIT_PROGRESS.md.
+3. Tandai phase yang sedang dikerjakan sebagai:
+
+PARTIAL
+
+4. Catat:
+   - file terakhir yang diperiksa
+   - folder terakhir yang diperiksa
+   - function terakhir yang dianalisis
+   - endpoint terakhir yang dipetakan
+   - database table terakhir yang dianalisis
+   - temuan terakhir
+   - apa yang belum selesai
+   - langkah berikutnya yang harus dilakukan
+
+5. Isi:
+
+Resume From:
+
+dengan instruksi yang sangat spesifik.
+
+Contoh:
+
+Resume From:
+"Continue Phase 6 Database Map.
+The tables arsip_ijazahs and skls have been mapped.
+Next inspect berkas_siswa and log_perubahan_ijazah,
+then cross-check their ORM models and frontend usage."
+
+6. Gunakan:
+
+PAUSED — LIMIT / SESSION INTERRUPTION
+
+Jangan mengatakan audit selesai.
+
+Jangan mengatakan semua file sudah dibaca.
+
+============================================================
+ATURAN MELANJUTKAN AUDIT
+============================================================
+
+Jika sesi baru tersedia setelah limit reset atau proses audit dilanjutkan kembali:
+
+LANGKAH PERTAMA:
+
+Baca:
+
+docs/project-map/AUDIT_PROGRESS.md
+
+JANGAN mengulang audit dari awal.
+
+Identifikasi:
+
+Current Phase
+Current Subphase
+Last Completed Action
+Resume From
+
+Kemudian lanjutkan tepat dari checkpoint terakhir.
+
+Jika beberapa file sudah dianalisis sebelumnya:
+JANGAN menganalisis ulang kecuali diperlukan untuk cross-check.
+
+Update AUDIT_PROGRESS.md setelah melanjutkan.
+
+Dengan demikian audit harus bersifat:
+
+RESUMABLE
+
+dan bukan:
+
+RESTART FROM ZERO.
+
+Jika environment/session memungkinkan kelanjutan langsung setelah limit reset, lanjutkan dari checkpoint terakhir. Jika environment tidak dapat menjalankan pekerjaan secara background, jangan mengklaim bahwa pekerjaan berjalan di background; simpan checkpoint agar proses dapat dilanjutkan ketika sesi/project dijalankan kembali.
+
+============================================================
+BATCH PROCESSING
+============================================================
+
+Jangan mencoba membaca seluruh repository secara membabi buta dalam satu operasi jika terlalu besar.
+
+Gunakan batch yang masuk akal.
+
+Contoh:
+
+Batch 1:
+Repository structure
+
+Batch 2:
+Frontend
+
+Batch 3:
+Backend
+
+Batch 4:
+API
+
+Batch 5:
+Database
+
+Batch 6:
+Authentication
+
+Batch 7:
+Storage
+
+Batch 8:
+OCR/background
+
+Batch 9:
+Feature cross-check
+
+Batch 10:
+Security/technical debt
+
+Batch 11:
+Project intent/history
+
+Batch 12:
+Master documentation
+
+Setiap batch:
+
+READ
+ANALYZE
+DOCUMENT
+UPDATE CHECKPOINT
+
+============================================================
+CARA MENILAI SELESAI / TIDAK SELESAI
+============================================================
+
+Jangan menganggap audit selesai hanya karena:
+
+- semua folder sudah dilihat
+- semua file sudah dibaca
+- dokumentasi sudah dibuat
+
+Audit hanya boleh dianggap COMPLETE setelah:
+
+1. repository inventory selesai
+2. frontend selesai dipetakan
+3. backend selesai dipetakan
+4. API selesai dipetakan
+5. database selesai dipetakan
+6. authentication selesai dipetakan
+7. storage selesai dipetakan
+8. OCR/background selesai dipetakan jika ada
+9. seluruh fitur utama dipetakan
+10. cross-check selesai
+11. technical debt selesai diinventarisasi
+12. security review selesai
+13. project intent direkonstruksi
+14. project history diperiksa jika tersedia
+15. owner questions dibuat
+16. documentation lengkap
+17. master project map dibuat
+18. checkpoint menyatakan seluruh phase COMPLETED
+
+============================================================
+FINAL AUDIT CHECKLIST
+============================================================
+
+Sebelum menyatakan audit selesai, pastikan:
+
+[ ] Root repository diperiksa
+[ ] Struktur frontend diperiksa
+[ ] Struktur backend diperiksa
+[ ] API diperiksa
+[ ] Database diperiksa
+[ ] Authentication diperiksa
+[ ] Authorization diperiksa
+[ ] Storage diperiksa
+[ ] OCR diperiksa jika ada
+[ ] Background process diperiksa jika ada
+[ ] Feature map selesai
+[ ] User flow selesai
+[ ] Dependency map selesai
+[ ] Frontend/API cross-check selesai
+[ ] API/backend cross-check selesai
+[ ] Backend/database cross-check selesai
+[ ] Database/storage cross-check selesai
+[ ] Authentication/authorization cross-check selesai
+[ ] Bug inventory selesai
+[ ] Technical debt inventory selesai
+[ ] Security review selesai
+[ ] Legacy code diidentifikasi
+[ ] Project history diperiksa jika tersedia
+[ ] Project intent direkonstruksi
+[ ] Things That Must Not Be Forgotten dibuat
+[ ] Owner Questions dibuat
+[ ] Development roadmap dibuat
+[ ] Traceability tersedia
+[ ] AUDIT_PROGRESS.md lengkap
+[ ] Semua dokumentasi audit tersimpan
+[ ] 17-master-project-map.md selesai
+[ ] Tidak ada phase yang masih PARTIAL
+[ ] Tidak ada klaim yang tidak didukung evidence
+
+============================================================
+OUTPUT / COMMUNICATION RULE
+============================================================
+
+Selama audit berlangsung, jangan membanjiri chat dengan seluruh isi analisis.
+
+Chat digunakan untuk memberikan progress ringkas.
+
+Contoh:
+
+AUDIT STATUS
+
+Phase:
+Phase 4 — Backend Map
+
+Status:
+IN PROGRESS
+
+Completed:
+- routes.go
+- middleware
+- controllers
+- services
+
+Current:
+- Mapping service → database relationships
+
+Next:
+- Cross-check backend endpoints with frontend API callers
+
+Checkpoint:
+docs/project-map/AUDIT_PROGRESS.md
+
+Kemudian lanjutkan pekerjaan.
+
+Dokumentasi detail disimpan di:
+
+docs/project-map/
+
+============================================================
+ATURAN TERAKHIR
+============================================================
+
+JANGAN coding selama audit.
+
+JANGAN memperbaiki bug.
+
+JANGAN refactor.
+
+JANGAN redesign.
+
+JANGAN mengubah behavior.
+
+JANGAN membuat asumsi yang tidak didukung source.
+
+JANGAN menyatakan fitur COMPLETE hanya karena UI atau file tersedia.
+
+JANGAN menghilangkan sejarah proyek.
+
+JANGAN menghapus dokumentasi lama.
+
+JANGAN mengulang audit dari awal jika checkpoint tersedia.
+
+JANGAN mengklaim pekerjaan berjalan di background jika environment tidak mendukungnya.
+
+JANGAN mengklaim audit selesai jika masih ada bagian yang belum diperiksa.
+
+============================================================
+MULAI SEKARANG
+============================================================
+
+Langkah pertama:
+
+1. Identifikasi root repository.
+2. Inventarisasi struktur repository.
+3. Tentukan batas audit.
+4. Periksa apakah docs/project-map/ sudah ada.
+5. Jika belum ada, buat struktur dokumentasi audit.
+6. Buat AUDIT_PROGRESS.md.
+7. Tandai Phase 0 sebagai IN PROGRESS.
+8. Mulai Repository Inventory.
+9. Simpan hasil secara bertahap.
+10. Setelah batch pertama selesai, update AUDIT_PROGRESS.md.
+11. Lanjutkan ke phase berikutnya.
+12. Jangan melakukan perubahan pada source code.
+
+Pada setiap titik berhenti karena limit/session:
+
+SIMPAN CHECKPOINT.
+
+Pada setiap sesi berikutnya:
+
+BACA CHECKPOINT.
+
+LALU LANJUTKAN DARI:
+
+Resume From
+
+Bukan dari awal.
+
+Mulai audit sekarang.

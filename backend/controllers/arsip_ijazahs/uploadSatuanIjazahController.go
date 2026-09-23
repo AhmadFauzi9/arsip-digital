@@ -301,12 +301,6 @@ func UploadSatuanIjazah(c *gin.Context) {
 		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 	}
 
-	uploadResult, err := helper.UploadFile(storageType, fileForDrive, namaFile, "")
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal upload file: " + err.Error()})
-		return
-	}
-
 	// 9. Simpan Database
 	data := models.ArsipIjazah{
 		NamaSiswa:    helper.SanitizeUTF8(strings.ToUpper(finalNama)),
@@ -319,23 +313,27 @@ func UploadSatuanIjazah(c *gin.Context) {
 		NoKeputusan:  noKeputusan,
 		Keterangan:   helper.SanitizeUTF8(helper.CapitalizeWords(keteranganForm)),
 		NamaFile:     helper.SanitizeUTF8(namaFile),
-		LinkDrive:    helper.SanitizeUTF8(uploadResult.Link),
-		DriveFileID:  helper.SanitizeUTF8(uploadResult.FileID),
 		StorageType:  helper.SanitizeUTF8(storageType),
 		UploadedBy:   userID,
 	}
 
-	if err := config.DB.Create(&data).Error; err != nil {
-		_ = helper.DeleteFile(storageType, uploadResult.FileID)
+	targetFolder := config.GetEnv("DROPBOX_MAIN_FOLDER", "/Arsip Ijazah")
 
-		// Jika error duplikat (1062), tampilkan pesan yang lebih informatif (termasuk status Trash)
+	_, err = helper.SafeUploadWithRollback(storageType, fileForDrive, namaFile, targetFolder, func(uploadRes helper.UploadResult) error {
+		data.LinkDrive = helper.SanitizeUTF8(uploadRes.Link)
+		data.DriveFileID = helper.SanitizeUTF8(uploadRes.FileID)
+		return config.DB.Create(&data).Error
+	})
+
+	if err != nil {
+		// Tangani pesan error duplikat atau DB error
+		dbErrText := err.Error()
 		if friendly, ok := TryBuildFriendlyDuplicateMessageFromDBErr(err, finalNama); ok {
 			helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "GAGAL", friendly, userID, startTotal)
 			c.JSON(http.StatusConflict, gin.H{"error": friendly})
 			return
 		}
-
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "DB Error: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal proses upload & simpan: " + dbErrText})
 		return
 	}
 

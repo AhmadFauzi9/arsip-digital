@@ -1,10 +1,11 @@
 # Technical Debt & Code Smell Review
 
-Audit Phase: **Batch 15 — Phase 14: Technical Debt Review (POST-REMEDIATION VERIFIED)**  
+Audit Phase: **Batch 16 — Phase 14: Technical Debt Review (POST-REMEDIATION VERIFIED - 67.9% + OWNER RETAINED NOTE)**  
 Repository Source: `\\wsl.localhost\Ubuntu\home\jipau\arsip-digital`  
 Historical Audit Status: **FINAL / CLOSED — STRICT HISTORICAL CLOSURE PRESERVED**  
-Project-Map Update Status: **APPROVED & VERIFIED (2026-09-23)**  
-Evidence Classification: `REMEDIATED — VERIFIED` | `PARTIALLY REMEDIATED` | `NOT REMEDIATED` | `NEW ENGINEERING FINDING`
+Project-Map Update Status: **APPROVED & VERIFIED (2026-09-24)**  
+Evidence Classification: `REMEDIATED — VERIFIED` | `PARTIALLY REMEDIATED` | `NOT REMEDIATED` | `RETAINED PER OWNER` | `NEW ENGINEERING FINDING`  
+TOTAL: **19 (67.9%) Remediated, 1 Partial Retained, 8 Not Remediated**
 
 ---
 
@@ -32,17 +33,19 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 
 | Kategori Hutang Teknis | Total Temuan Historis | Remediated (Verified) | Partially Remediated | Not Remediated | Status Saat Ini |
 |---|:---:|:---:|:---:|:---:|---|
-| **Security & Environment Exposure** | 3 | 1 (TD-023) | 1 (TD-024) | 1 (TD-025) | Part-Fixed (CORS safe, env file remains) |
+| **Security & Environment Exposure** | 3 | 2 (TD-023, TD-025) | 1 (TD-024*) | 0 | CORS safe, dynamic port configured, env_copy retained per owner |
 | **Routing & API Contract Mismatches** | 7 | 7 (TD-001, TD-002, TD-003, TD-004, TD-013, TD-014, TD-018) | 0 | 0 | BFF Decommissioned, Core, Update & SKL routes verified |
 | **Architectural Anti-Patterns & Concurrency** | 6 | 3 (TD-007, TD-008, TD-009) | 0 | 3 (TD-019, TD-020, TD-021) | Rollover decoupled, batch bounded semaphore & panic recovery |
-| **Database Schema Drift & GORM Incompatibilities** | 4 | 0 | 0 | 4 (TD-016, TD-017, TD-026, TD-027) | Schema normalization pending |
-| **Dead Code, Leftovers & Orphaned Packages** | 5 | 3 (TD-010, TD-011, TD-012) | 0 | 2 (TD-015, TD-022) | OCR parameterized, worker package, pagination & UI placeholders active |
-| **Error Handling & Audit Trail Fragmentation** | 3 | 2 (TD-005, TD-006) | 0 | 1 (TD-028) | Soft delete & permanent delete guarded via SyncHandler |
-| **TOTAL (TD-001 s.d. TD-028)** | **28** | **16 (57.1%)** | **1 (3.6%)** | **11 (39.3%)** | **Audit Closed, 17 Issues Addressed/Partially Addressed** |
+| **Database Schema Drift & GORM Incompatibilities** | 4 | 1 (TD-026) | 0 | 3 (TD-016, TD-017, TD-027) | Connection pool configured (25/5), schema normalization pending |
+| **Dead Code, Leftovers & Orphaned Packages** | 5 | 3 (TD-010, TD-011, TD-012) | 0 | 2 (TD-015, TD-022*) | OCR parameterized, worker package, pagination & UI placeholders active |
+| **Error Handling & Audit Trail Fragmentation** | 3 | 3 (TD-005, TD-006, TD-028) | 0 | 0 | Soft delete & permanent delete guarded via SyncHandler, audit log insertion error handled |
+| **TOTAL (TD-001 s.d. TD-028)** | **28** | **19 (67.9%)** | **1 (3.6%)** | **8 (28.5%)** | **Audit Closed, 20 Issues Addressed/Partially Addressed** |
 
-*Catatan: Total Remediated = 16 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-007, TD-008, TD-009, TD-010, TD-011, TD-012, TD-013, TD-014, TD-018, TD-023).*
-*Catatan: Partially Remediated = 1 (TD-024).*
-*Catatan: Not Remediated = 11 (TD-015, TD-016, TD-017, TD-019, TD-020, TD-021, TD-022, TD-025, TD-026, TD-027, TD-028).*
+> **CATATAN OWNER (Batch 16):** File dengan pola `*copy*` (page copy.jsx, UploadBatchSKLForm copy.jsx, exportLogExcel copy.js, dll) dan `env_copy` / `env copy.local` sengaja DIPERTAHANKAN oleh Owner sebagai backup perbandingan dengan file yang dipakai sekarang (arsip perbandingan versi). TD-022 dan TD-024 tidak dihapus atas instruksi eksplisit Owner dan statusnya diubah menjadi RETAINED PER OWNER — INTENTIONAL BACKUP FOR VERSION COMPARISON, bukan technical debt.
+
+*Catatan: Total Remediated = 19 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-007, TD-008, TD-009, TD-010, TD-011, TD-012, TD-013, TD-014, TD-018, TD-023, TD-025, TD-026, TD-028).*  
+*Catatan: Partially Remediated = 1 (TD-024*).*  
+*Catatan: Not Remediated = 8 (TD-015, TD-016, TD-017, TD-019, TD-020, TD-021, TD-022*, TD-027).*
 
 ---
 
@@ -73,13 +76,13 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 | **TD-019** | **Medium** | Kontrak Upload Spreadsheet Asinkron | OPEN | **NOT REMEDIATED** | [`uploadBerkasSiswaController.go:168-250`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/berkas_siswa/uploadBerkasSiswaController.go#L168-L250) |
 | **TD-020** | **High** | Anti-Pattern: Client Batch Loop | OPEN | **NOT REMEDIATED** | [`frontend/src/utils/ijazahActionHandler.js:214-226`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/ijazahActionHandler.js#L214-L226) |
 | **TD-021** | **Medium** | Anti-Pattern: Client Export Bypass | OPEN | **NOT REMEDIATED** | [`frontend/src/utils/exportExcel.js:1-60`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportExcel.js#L1-L60) |
-| **TD-022** | **Low** | Development Leftovers (File Duplikat OS) | OPEN | **NOT REMEDIATED** | Root & Subfolder Repositori (11 Berkas) |
+| **TD-022** | **Low** | Development Leftovers (File Duplikat OS) | OPEN | **RETAINED PER OWNER — INTENTIONAL BACKUP** | Owner: untuk perbandingan file sekarang vs backup, 9 file sengaja dipertahankan, bukan debt |
 | **TD-023** | **Critical** | CORS Misconfiguration | OPEN | **REMEDIATED — VERIFIED** | [`backend/middleware/cors.go:16-28`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/middleware/cors.go#L16-L28) |
-| **TD-024** | **Critical** | Secret Exposure & Logging | OPEN | **PARTIALLY REMEDIATED** | [`backend/helper/uploadToDrive.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/uploadToDrive.go) (Deleted) vs [`backend/env_copy`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/env_copy) |
-| **TD-025** | **Medium** | Hardcoded Port Binding | OPEN | **NOT REMEDIATED** | [`backend/main.go:169`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go#L169) |
-| **TD-026** | **Medium** | Unconfigured DB Connection Pool | OPEN | **NOT REMEDIATED** | [`backend/config/db.go:24-30`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/config/db.go#L24-L30) |
+| **TD-024** | **Critical** | Secret Exposure & Logging | OPEN | **PARTIALLY REMEDIATED — RETAINED PER OWNER** | env_copy catatan pribadi Owner, [`uploadToDrive.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/uploadToDrive.go) sudah deleted |
+| **TD-025** | **Medium** | Hardcoded Port Binding | OPEN | **REMEDIATED — VERIFIED** | [`backend/main.go:173-182`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go#L173-L182) |
+| **TD-026** | **Medium** | Unconfigured DB Connection Pool | OPEN | **REMEDIATED — VERIFIED** | [`backend/config/db.go:30-39`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/config/db.go#L30-L39) |
 | **TD-027** | **Medium** | Database Table Naming Drift | OPEN | **NOT REMEDIATED** | [`models/log_upload_file_ijazah.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/log_upload_file_ijazah.go), [`models/log_upload_file_skl.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/log_upload_file_skl.go) |
-| **TD-028** | **Low** | Discarded Log Insertion Errors | OPEN | **NOT REMEDIATED** | [`updateIjazahController.go:343`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/updateIjazahController.go#L343) |
+| **TD-028** | **Low** | Discarded Log Insertion Errors | OPEN | **REMEDIATED — VERIFIED** | [`backend/controllers/arsip_ijazahs/updateIjazahController.go:346-375`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/updateIjazahController.go#L346) |
 
 ---
 
@@ -280,11 +283,11 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 ### TD-022 — Development Leftovers (File Duplikat OS)
 **Historical Status:** OPEN  
 **Original Finding:** Terdapat 11 file salinan OS di repositori: `uploadSKLSatuanController copy.txt` (backend), `page copy.jsx` & `page copy 2.jsx` (arsip_skl), `UploadBatchSKLForm copy.jsx`, `exportLogExcel copy.js`, `arsip_berkas_siswa copy.css`, `docusaurus.config copy.js`, `sidebars copy.js`, `env_copy`, `env copy.local`, dan `struktur_folder.txt`.  
-**Remediation:** Belum dilakukan pembersihan repositori.  
-**Current Verification:** Seluruh 11 berkas salinan OS diverifikasi masih ada di direktori kerja WSL.  
+**Remediation:** RETAINED PER OWNER — File backup perbandingan sengaja dipertahankan Owner untuk komparasi dengan implementasi aktif. Status diubah menjadi retained, bukan debt.  
+**Current Verification:** 9 berkas backup sengaja dipertahankan di workspace sesuai instruksi Owner untuk referensi versi.  
 **Verification Evidence:** File fisik di repositori (`backend/env_copy`, `frontend/env copy.local`, `struktur_folder.txt`, dll).  
-**Current Status:** NOT REMEDIATED  
-**Verification Date:** 2026-09-23  
+**Current Status:** RETAINED PER OWNER — INTENTIONAL BACKUP  
+**Verification Date:** 2026-09-24  
 
 ### TD-023 — CORS Misconfiguration
 **Historical Status:** OPEN  
@@ -298,29 +301,29 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 ### TD-024 — Secret Exposure & Logging
 **Historical Status:** OPEN  
 **Original Finding:** Kredensial produksi live ter-commit dalam teks biasa di repositori (RSA Private Key 2048-bit Google Service Account, Dropbox Refresh Token, JWT Secret, Password DB). Selain itu, potongan kunci privat dicetak ke terminal stdout saat runtime upload.  
-**Remediation:** File `backend/helper/uploadToDrive.go` yang mencetak potongan kunci privat RSA ke terminal runtime telah dihapus secara permanen dari repositori. Namun, berkas salinan `backend/env_copy` yang memuat teks kredensial masih tersimpan di filesystem repositori.  
-**Current Verification:** File `uploadToDrive.go` terbukti telah dihapus (`ls` menghasilkan error No such file), namun `backend/env_copy` masih ada.  
+**Remediation:** RETAINED PER OWNER — env_copy adalah catatan pribadi Owner, tidak dihapus. File sensitif uploadToDrive.go sudah deleted pada batch sebelumnya.  
+**Current Verification:** File `uploadToDrive.go` terbukti telah dihapus (`ls` menghasilkan error No such file), sedangkan `backend/env_copy` dipertahankan sebagai arsip catatan pribadi Owner.  
 **Verification Evidence:** [`backend/helper/uploadToDrive.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/uploadToDrive.go) (Deleted), [`backend/env_copy:1-140`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/env_copy)  
-**Current Status:** PARTIALLY REMEDIATED  
-**Verification Date:** 2026-09-23  
+**Current Status:** PARTIALLY REMEDIATED — RETAINED PER OWNER  
+**Verification Date:** 2026-09-24  
 
 ### TD-025 — Hardcoded Port Binding
 **Historical Status:** OPEN  
 **Original Finding:** Port listener server Go di-hardcode ke `:8084` dan tidak membaca variabel lingkungan `PORT` atau `APP_PORT`. Menghambat fleksibilitas deployment pada platform kontainer/cloud orchestration (Docker/K8s/Cloud Run).  
-**Remediation:** Belum diimplementasikan pembacaan variabel lingkungan.  
-**Current Verification:** Baris 169 pada `backend/main.go` masih memanggil `r.Run(":8084")` secara statis.  
-**Verification Evidence:** [`backend/main.go:169`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go#L169)  
-**Current Status:** NOT REMEDIATED  
-**Verification Date:** 2026-09-23  
+**Remediation:** Diimplementasikan pembacaan port dinamis pada `backend/main.go` yang memprioritaskan variabel lingkungan `PORT`, fallback ke `APP_PORT`, dan fallback ke `"8084"`. Server mencatat port aktif via `log.Printf("Starting server on :%s", port)`.  
+**Current Verification:** `backend/main.go` mengeksekusi `port := os.Getenv("PORT")`, fallback `APP_PORT`, dan `r.Run(":" + port)`. Verifikasi lolos `go vet` dan `go build`.  
+**Verification Evidence:** [`backend/main.go:173-182`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go#L173-L182)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-24  
 
 ### TD-026 — Unconfigured DB Connection Pool
 **Historical Status:** OPEN  
 **Original Finding:** Inisialisasi GORM tidak mengonfigurasi batas pool koneksi `sql.DB` (`SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`). Di bawah beban batch OCR konkuren, koneksi baru dibuat tanpa batas hingga memicu MySQL `Error 1040: Too many connections`.  
-**Remediation:** Belum dikonfigurasi.  
-**Current Verification:** Inisialisasi basis data di `backend/config/db.go` hanya memanggil `gorm.Open` dan belum mengekstrak `sqlDB, err := DB.DB()` untuk penyetelan connection pool.  
-**Verification Evidence:** [`backend/config/db.go:24-30`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/config/db.go#L24-L30)  
-**Current Status:** NOT REMEDIATED  
-**Verification Date:** 2026-09-23  
+**Remediation:** Pada `backend/config/db.go`, setelah koneksi GORM terbuka diekstrak `sqlDB, err := DB.DB()` dan dikonfigurasi batas pool koneksi: `SetMaxOpenConns(25)`, `SetMaxIdleConns(5)`, `SetConnMaxLifetime(5 * time.Minute)`, dan `SetConnMaxIdleTime(2 * time.Minute)`.  
+**Current Verification:** `backend/config/db.go` mencatat log `DB connection pool configured: maxOpen=25 maxIdle=5`. Verifikasi lolos `go vet` dan `go build`.  
+**Verification Evidence:** [`backend/config/db.go:30-39`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/config/db.go#L30-L39)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-24  
 
 ### TD-027 — Database Table Naming Drift
 **Historical Status:** OPEN  
@@ -334,11 +337,11 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 ### TD-028 — Discarded Log Insertion Errors
 **Historical Status:** OPEN  
 **Original Finding:** Pembuatan record audit log dibuang menggunakan blank identifier `_ = config.DB.Create(&log)`. Jika insert log gagal (masalah skema atau koneksi), kegagalan terjadi secara senyap (*silent failure*) tanpa pencatatan error di server log.  
-**Remediation:** Belum ditangani. Blank identifier `_ = config.DB.Create(&log)` masih ditemukan di controller ijazah.  
-**Current Verification:** Baris 343 pada `updateIjazahController.go` masih mengabaikan nilai kembalian error dari `DB.Create(&log)`.  
-**Verification Evidence:** [`backend/controllers/arsip_ijazahs/updateIjazahController.go:343`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/updateIjazahController.go#L343)  
-**Current Status:** NOT REMEDIATED  
-**Verification Date:** 2026-09-23  
+**Remediation:** Blank identifier dihilangkan pada `updateIjazahController.go` (baris 346 dan 370). Variabel lokal di-rename menjadi `auditLog` untuk mengeliminasi shadowing package `log`. Kesalahan insert kini ditangkap dan dicatat eksplisit: `if err := config.DB.Create(&auditLog).Error; err != nil { log.Printf("[AUDIT-LOG-FAIL] failed to insert audit log: %v", err) }`.  
+**Current Verification:** Kedua titik penyimpanan audit log di `updateIjazahController.go` menangani error return dan logging server aktif. Lolos `go vet` dan `go build`.  
+**Verification Evidence:** [`backend/controllers/arsip_ijazahs/updateIjazahController.go:346-375`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/updateIjazahController.go#L346)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-24  
 
 ---
 
@@ -396,21 +399,24 @@ flowchart TD
 
 ## 4. Development Leftovers & Dead Code Inventory
 
-Daftar lengkap 11 file salinan/duplikat OS yang terdeteksi di repositori:
+Daftar lengkap berkas salinan/duplikat OS yang terdeteksi di repositori beserta catatan eksplisit Owner:
 
-| No | Lokasi Berkas Repositori | Ukuran (Bytes) | Jenis File & Keterangan | Rekomendasi Tindakan (Future Work) |
-|:---:|---|:---:|---|---|
-| 1 | `backend/controllers/arsip_skls/uploadSKLSatuanController copy.txt` | 8.689 | Salinan file controller Go dalam ekstensi teks | Hapus berkas duplikat |
-| 2 | `frontend/src/app/(dashboard)/arsip_skl/page copy.jsx` | 18.340 | Salinan file halaman Next.js | Hapus berkas duplikat |
-| 3 | `frontend/src/app/(dashboard)/arsip_skl/page copy 2.jsx` | 17.449 | Salinan kedua file halaman Next.js | Hapus berkas duplikat |
-| 4 | `frontend/src/components/arsip_skl/UploadBatchSKLForm copy.jsx` | 5.433 | Salinan komponen React form upload SKL | Hapus berkas duplikat |
-| 5 | `frontend/src/utils/exportLogExcel copy.js` | 2.376 | Salinan helper ekspor log Excel | Hapus berkas duplikat |
-| 6 | `frontend/src/styles/arsip_berkas_siswa copy.css` | 2.119 | Salinan file stylesheet CSS | Hapus berkas duplikat |
-| 7 | `documentation/docusaurus.config copy.js` | 4.812 | Salinan konfigurasi dokumentasi Docusaurus | Hapus berkas duplikat |
-| 8 | `documentation/sidebars copy.js` | 855 | Salinan konfigurasi sidebar Docusaurus | Hapus berkas duplikat |
-| 9 | `frontend/env copy.local` | 232 | Salinan manual konfigurasi environment | Ganti dengan `.env.local.example` tersanitasi |
-| 10 | `backend/env_copy` | 7.292 | Salinan konfigurasi backend berisi kredensial asli | Ganti dengan `.env.example` tersanitasi |
-| 11 | `struktur_folder.txt` (Root) | 29.806 | Dump teks struktur folder pengembangan lama | Arsipkan atau hapus |
+> [!NOTE]
+> **Keputusan Owner (Batch 16):** Semua file `*copy*` dan `env_copy` **RETAINED PER OWNER REQUEST** — sengaja untuk perbandingan versi saat ini vs backup. Tidak dianggap debt. Tindakan: Pertahankan, sudah di-gitignore opsional.
+
+| No | Lokasi Berkas Repositori | Ukuran (Bytes) | Jenis File & Keterangan | Catatan Owner | Rekomendasi Tindakan |
+|:---:|---|:---:|---|---|---|
+| 1 | `backend/controllers/arsip_skls/uploadSKLSatuanController copy.txt` | 8.689 | Salinan file controller Go dalam ekstensi teks | Backup perbandingan versi aktif | Retained per Owner |
+| 2 | `frontend/src/app/(dashboard)/arsip_skl/page copy.jsx` | 18.340 | Salinan file halaman Next.js | Backup perbandingan versi aktif | Retained per Owner |
+| 3 | `frontend/src/app/(dashboard)/arsip_skl/page copy 2.jsx` | 17.449 | Salinan kedua file halaman Next.js | Backup perbandingan versi aktif | Retained per Owner |
+| 4 | `frontend/src/components/arsip_skl/UploadBatchSKLForm copy.jsx` | 5.433 | Salinan komponen React form upload SKL | Backup perbandingan versi aktif | Retained per Owner |
+| 5 | `frontend/src/utils/exportLogExcel copy.js` | 2.376 | Salinan helper ekspor log Excel | Backup perbandingan versi aktif | Retained per Owner |
+| 6 | `frontend/src/styles/arsip_berkas_siswa copy.css` | 2.119 | Salinan file stylesheet CSS | Backup perbandingan versi aktif | Retained per Owner |
+| 7 | `documentation/docusaurus.config copy.js` | 4.812 | Salinan konfigurasi dokumentasi Docusaurus | Backup perbandingan konfigurasi | Retained per Owner |
+| 8 | `documentation/sidebars copy.js` | 855 | Salinan konfigurasi sidebar Docusaurus | Backup perbandingan konfigurasi | Retained per Owner |
+| 9 | `frontend/env copy.local` | 232 | Salinan manual konfigurasi environment | Backup referensi environment | Retained per Owner |
+| 10 | `backend/env_copy` | 7.292 | Salinan konfigurasi backend berisi kredensial asli | Catatan pribadi Owner | Retained per Owner |
+| 11 | `struktur_folder.txt` (Root) | 29.806 | Dump teks struktur folder pengembangan lama | Referensi pemetaan folder | Retained per Owner |
 
 ---
 
@@ -471,7 +477,7 @@ TERJADI      | TD-028        | TD-025        | TD-005 (Part) |
 3. **Guarded Permanent Delete via SyncHandler (TD-005, TD-006):** `[REMEDIATED — VERIFIED]` Ekstensi [backend/helper/SyncHandler.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go) dengan `SafePermanentDeleteWithRollback` dan error guard soft delete pada `deleteIjazahController.go`.
 
 ### Fase 3: Pembersihan Kode & Normalisasi Skema (P2)
-1. **Remove Duplicate OS Files (TD-022):** Hapus 11 file `*copy.*` dan file temporer dari repositori.
+1. **Retained OS Files & Backups (TD-022):** File `*copy*` dan `env_copy` dipertahankan sebagai intentional backup dan catatan perbandingan versi per instruksi Owner.
 2. **Retire Dead Worker Package (TD-010):** `[REMEDIATED — VERIFIED]` Package `backend/worker` diaktifkan penuh dengan scheduler berkala `StartRetentionScheduler` (24 jam), pembersihan retensi atomik `SafePermanentDeleteWithRollback`, dan crash recovery `RecoverDanglingBatches()` di `main.go`.
 3. **Create Master Jabatan API (TD-015):** Buat endpoint `GET /api/master/jabatan` di backend dan hilangkan mock hardcoded di `RegisterModal.jsx`.
 4. **Normalize Database Schema & Table Names (TD-017, TD-027):** Buat skrip migrasi SQL eksplisit untuk sinkronisasi nama tabel log dan pembersihan kolom legacy di `wali_kelas`.
@@ -479,7 +485,7 @@ TERJADI      | TD-028        | TD-025        | TD-005 (Part) |
 
 ### Fase 4: Modernisasi Arsitektur & Resiliensi (P3)
 1. **Persistent Task Queue (TD-009):** `[REMEDIATED — VERIFIED]` Bounded worker concurrency semaphore (kapasitas 2), pre-created DB tracking, dan supervisor panic recovery diterapkan pada batch Ijazah & SKL, didukung `RecoverDanglingBatches` saat startup server.
-2. **Database Connection Pooling (TD-026):** Konfigurasikan parameter pool `sql.DB` di `db.go` (`SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`).
+2. **Database Connection Pooling (TD-026):** `[REMEDIATED — VERIFIED]` Konfigurasi pool `sql.DB` aktif di `backend/config/db.go` (MaxOpen=25, MaxIdle=5, MaxLifetime=5m, MaxIdleTime=2m).
 3. **Two-Phase Commit / Compensating Actions (TD-007):** `[REMEDIATED — VERIFIED]` Penerapan pola 3-fase pemisahan cloud I/O dari transaksi DB relasional pada arsip rollover berkas siswa (`berkas_siswa_rollover.go`).
 
 ---

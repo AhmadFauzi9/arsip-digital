@@ -5,7 +5,7 @@ const IDLE_MAX_AGE = 60 * 30; // 30 menit
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 const PUBLIC_PAGES = ["/login"];
-const PUBLIC_APIS = ["/api/auth/login", "/api/auth/logout"];
+const PUBLIC_APIS = ["/api/login", "/api/logout"];
 
 const ROLE_GATED_PAGES = {
   "/register": new Set(["superuser", "admin"]),

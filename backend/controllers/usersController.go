@@ -1,3 +1,4 @@
+// FILE: backend/controllers/usersController.go
 package controllers
 
 import (
@@ -9,7 +10,6 @@ import (
 )
 
 // GetUserProfile menangani endpoint /api/dashboard/
-// Mengambil user_id dan role dari konteks Gin yang disetel oleh AuthMiddleware
 func GetUserProfile(c *gin.Context) {
 	userData, exists := c.Get("user")
 	if !exists {
@@ -25,10 +25,17 @@ func GetUserProfile(c *gin.Context) {
 		return
 	}
 
+	permsVal, _ := c.Get("permissions")
+	perms, _ := permsVal.([]string)
+	if perms == nil {
+		perms = []string{}
+	}
+
 	c.JSON(http.StatusOK, gin.H{
-		"id":       user.ID,
-		"username": user.Name,
-		"email":    user.Email,
-		"role":     user.Role,
+		"id":          user.ID,
+		"username":    user.Name,
+		"email":       user.Email,
+		"role":        user.Role,
+		"permissions": perms,
 	})
 }

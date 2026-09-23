@@ -91,7 +91,7 @@ p {
 
 .container-login,
 .container-register {
-  max-width: 400px;
+  max-width: 350px;
   height: fit-content;
   text-align: right;
   margin: auto;
@@ -188,11 +188,14 @@ p {
 }
 
 .footer-login {
-  display: flex;
-  align-items: center;
+  /* display: flex; */
+  text-align: center;
   font-size: 13px !important;
 }
-
+.footer-login button {
+  padding: 0.6rem 2rem !important;
+  font-weight: 600;
+}
 .footer-login .register-text {
   flex-direction: row;
   flex: auto;

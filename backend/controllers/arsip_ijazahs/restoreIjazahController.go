@@ -95,46 +95,6 @@ func restoreOneIjazah(ijazah *models.ArsipIjazah) error {
 			return fmt.Errorf("gagal memindahkan file ke arsip utama (Dropbox) tried=%v last_err=%v", srcCandidates, lastErr)
 		}
 
-	case "GOOGLE_DRIVE":
-		// ensure main folder exists (get or create)
-		mainFolderID, err := helper.PastikanFolderGoogleDrive(config.GetEnv("DRIVE_TARGET_FOLDER_NAME", "Arsip Ijazah"))
-		if err != nil {
-			return fmt.Errorf("gagal pastikan folder utama Google Drive: %w", err)
-		}
-		if err := helper.MoveFileInDrive(ijazah.DriveFileID, mainFolderID); err != nil {
-			return fmt.Errorf("gagal memindahkan file ke folder utama (Drive): %w", err)
-		}
-		if err := helper.RenameFileInDrive(ijazah.DriveFileID, ijazah.NamaFile); err != nil {
-			return fmt.Errorf("gagal me-rename file ke nama asli (Drive): %w", err)
-		}
-		// DriveFileID tetap id (tidak berubah)
-
-	case "IDCLOUDHOST":
-		mainFolder := config.GetEnv("IDCLOUDHOST_MAIN_FOLDER", "/Arsip Ijazah")
-		if err := helper.PastikanFolderIdCloudHost(mainFolder); err != nil {
-			return fmt.Errorf("gagal pastikan folder utama idcloudhost: %w", err)
-		}
-		// candidate src: DriveFileID, trash folder + archive_, mainFolder + archive_
-		archiveName := "archive_" + ijazah.NamaFile
-		candidates := []string{ijazah.DriveFileID, path.Join(config.GetEnv("IDCLOUDHOST_TRASH_FOLDER", "/Trash Arsip Ijazah"), archiveName), path.Join(mainFolder, archiveName)}
-		dest := path.Join(mainFolder, ijazah.NamaFile)
-		var lastErr error
-		found := false
-		for _, src := range candidates {
-			if strings.TrimSpace(src) == "" {
-				continue
-			}
-			if err := helper.MoveFileInIdCloudHost(src, dest); err == nil {
-				ijazah.DriveFileID = dest
-				found = true
-				break
-			} else {
-				lastErr = err
-			}
-		}
-		if !found {
-			return fmt.Errorf("gagal memindahkan file ke arsip utama (IDCloudHost) tried=%v last_err=%v", candidates, lastErr)
-		}
 
 	default:
 		return fmt.Errorf("storage type tidak dikenali: %s", storageType)

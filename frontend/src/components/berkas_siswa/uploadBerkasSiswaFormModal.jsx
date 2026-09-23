@@ -326,12 +326,21 @@ export function UploadBerkasSiswaForm({
     10
   );
   const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
-  const TUTORIAL_IMAGE_URL =
-    "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjEx.../giphy.gif";
-  const COMPRESS_WEBSITE_URL = "https://www.ilovepdf.com/compress_pdf";
+  const COMPRESS_IMAGE_URL =
+    "https://imagecompressor.11zon.com/en/image-compressor/";
+  const COMPRESS_PDF_URL = "https://bigpdf.11zon.com/en/compress-pdf/";
 
-  // LINK COMPRESS JPG/PNG : https://www.compress2go.com/id/kompres-gambar
-  // LINK COMPRESS PDF : https://www.pdf2go.com/id/kompres-pdf
+  // Screenshot tutorial (taruh file di: frontend/public/tutorial/...)
+  // Kamu boleh tambah/kurangi langkahnya sesuai kebutuhan
+  const PDF_TUTORIAL_SLIDES = [
+    { src: "/tutorial/compress-pdf/step_1_pdf.png", alt: "Langkah 1" },
+    { src: "/tutorial/compress-pdf/step_2_pdf.png", alt: "Langkah 2" },
+  ];
+
+  const IMAGE_TUTORIAL_SLIDES = [
+    { src: "/tutorial/compress-image/step_1_image.png", alt: "Langkah 1" },
+    { src: "/tutorial/compress-image/step_2_image.png", alt: "Langkah 2" },
+  ];
 
   const isEditMode = !!(item && (item.id || item.ID));
 
@@ -363,8 +372,12 @@ export function UploadBerkasSiswaForm({
     message: "",
     onConfirm: null,
   });
-  const [tutorialConfig, setTutorialConfig] = useState({ isOpen: false });
-
+  const [tutorialConfig, setTutorialConfig] = useState({
+    isOpen: false,
+    title: "",
+    targetUrl: "",
+    mediaItems: null,
+  });
   const fileDepanRef = useRef(null);
   const fileBelakangRef = useRef(null);
   const fileGabungRef = useRef(null);
@@ -383,7 +396,7 @@ export function UploadBerkasSiswaForm({
       nisn: "",
       nama_siswa: "",
       kelas: "VII A",
-      tahun_ajaran: "2024/2025",
+      tahun_ajaran: "2024-2025",
       keterangan: "BELUM LENGKAP",
     });
     setFileIjazahDepan(null);
@@ -406,8 +419,29 @@ export function UploadBerkasSiswaForm({
     if (fileKkRef.current) fileKkRef.current.value = "";
   };
 
-  const openTutorial = () => setTutorialConfig({ isOpen: true });
-  const closeTutorial = () => setTutorialConfig({ isOpen: false });
+  const detectTutorialKind = (file) => {
+    if (!file) return "image";
+    const type = String(file.type || "").toLowerCase();
+    const name = String(file.name || "").toLowerCase();
+    if (type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+    if (type.startsWith("image/") || /\.(png|jpe?g|webp)$/i.test(name))
+      return "image";
+    return "image";
+  };
+
+  const openTutorial = (file) => {
+    const kind = detectTutorialKind(file);
+    const isPdf = kind === "pdf";
+
+    setTutorialConfig({
+      isOpen: true,
+      title: isPdf ? "Cara Kompres File PDF" : "Cara Kompres Gambar JPG/PNG",
+      targetUrl: isPdf ? COMPRESS_PDF_URL : COMPRESS_IMAGE_URL,
+      mediaItems: isPdf ? PDF_TUTORIAL_SLIDES : IMAGE_TUTORIAL_SLIDES,
+    });
+  };
+  const closeTutorial = () =>
+    setTutorialConfig((prev) => ({ ...prev, isOpen: false }));
   const openFeedbackModal = (
     type,
     message,
@@ -464,7 +498,7 @@ export function UploadBerkasSiswaForm({
           nisn: item.nisn || item.NISN || "",
           nama_siswa: item.nama_siswa || item.NamaSiswa || "",
           kelas: item.kelas || item.Kelas || "VII A",
-          tahun_ajaran: item.tahun_ajaran || item.TahunAjaran || "2024/2025",
+          tahun_ajaran: item.tahun_ajaran || item.TahunAjaran || "2024-2025",
           keterangan: (item.keterangan || "LENGKAP").toUpperCase().trim(),
         });
         setFileIjazahDepan(null);
@@ -477,7 +511,7 @@ export function UploadBerkasSiswaForm({
         setForm((prev) => ({
           ...prev,
           kelas: item?.kelas || "VII A",
-          tahun_ajaran: item?.tahun_ajaran || "2024/2025",
+          tahun_ajaran: item?.tahun_ajaran || "2024-2025",
         }));
       }
     }
@@ -521,7 +555,7 @@ export function UploadBerkasSiswaForm({
           Maksimal file yang diizinkan adalah <b>{MAX_FILE_SIZE_MB} MB</b>.
           <br />
           <span
-            onClick={openTutorial}
+            onClick={() => openTutorial(file)}
             style={{
               color: "#007bff",
               textDecoration: "underline",
@@ -962,9 +996,9 @@ export function UploadBerkasSiswaForm({
       <TutorialModal
         isOpen={tutorialConfig.isOpen}
         onClose={closeTutorial}
-        title="Cara Kompres File PDF/Gambar"
-        mediaSrc={TUTORIAL_IMAGE_URL}
-        targetUrl={COMPRESS_WEBSITE_URL}
+        title={tutorialConfig.title || "Cara Kompres File PDF/Gambar"}
+        mediaItems={tutorialConfig.mediaItems}
+        targetUrl={tutorialConfig.targetUrl}
       />
     </>
   );

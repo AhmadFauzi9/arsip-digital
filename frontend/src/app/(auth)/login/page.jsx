@@ -24,7 +24,7 @@ export default function LoginPage() {
     setMessage(""); // Reset pesan error setiap kali mencoba login
 
     try {
-      const res = await fetch(api("/auth/login"), {
+      const res = await fetch(api("/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -129,9 +129,9 @@ export default function LoginPage() {
             />
             <div className="footer-login">
               <button type="submit">Login</button>
-              <span className="register-text">
+              {/* <span className="register-text">
                 Belum punya akun? <a href="/register">Daftar</a>
-              </span>
+              </span> */}
             </div>
           </form>
         </div>

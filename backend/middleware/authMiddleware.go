@@ -23,9 +23,17 @@ func AuthMiddleware() gin.HandlerFunc {
 		}
 
 		db := config.DB
+		// 1. Coba ambil token dari Header
 		authHeader := c.GetHeader("Authorization")
 
-		// Cek Query Param jika Header kosong (Opsional untuk download via browser)
+		// 2. Jika Header kosong, coba ambil dari Cookie (Penting untuk Next.js)
+		if authHeader == "" {
+			if cookieToken, err := c.Cookie("token"); err == nil && cookieToken != "" {
+				authHeader = "Bearer " + cookieToken
+			}
+		}
+
+		// 3. Jika masih kosong, coba ambil dari Query Param (Untuk fitur download)
 		if authHeader == "" {
 			tokenQuery := c.Query("auth")
 			if tokenQuery != "" {
@@ -86,8 +94,16 @@ func AuthMiddleware() gin.HandlerFunc {
 		c.Set("user_id", parsedUserID)
 		c.Set("user", user)
 
-		// Set Role dari Claims (atau dari DB user agar lebih realtime)
+		// Set Role dari DB (lebih realtime)
 		c.Set("role", user.Role)
+
+		// Load permission halus (fine-grained).
+		// Jika tabel belum ada → tetap aman karena builtin fallback.
+		if perms, err := LoadEffectivePermissions(user); err == nil {
+			c.Set("permissions", perms)
+		} else {
+			c.Set("permissions", []string{})
+		}
 
 		c.Next()
 	}

@@ -1,4 +1,4 @@
-// src/app/settings/page.jsx
+// FILE: frontend/src/app/(dashboard)/settings/page.jsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -7,7 +7,9 @@ import Modal from "@/components/Modal";
 import StorageSelector from "@/components/StorageSelector";
 import MasterKelas from "@/components/MasterKelas";
 import MasterTahun from "@/components/MasterTahun";
-import { requiredLogin, makeAuthenticatedRequest, api } from "@/utils/auth";
+import AccessManager from "@/components/AccessManager";
+import { makeAuthenticatedRequest } from "@/utils/auth";
+import { api } from "@/utils/config";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 
 import "@/styles/settings.css";
@@ -36,7 +38,6 @@ export default function SettingsPage() {
     openModal("error", err?.message || err.toString(), "Kesalahan");
 
   useEffect(() => {
-    requiredLogin();
     const savedCollapsed = localStorage.getItem("sidebarCollapsed") === "true";
     setIsSidebarCollapsed(savedCollapsed);
   }, []);
@@ -49,13 +50,11 @@ export default function SettingsPage() {
           method: "GET",
         });
 
-        // res bisa berbentuk array, atau object {settings: [...]}, atau object dengan Key/Value casing berbeda
         let settingsArr = [];
         if (Array.isArray(res)) settingsArr = res;
         else if (res && Array.isArray(res.settings)) settingsArr = res.settings;
         else if (res && Array.isArray(res.data)) settingsArr = res.data;
         else if (res && typeof res === "object") {
-          // kalau ada object dengan properti pertama yang array, ambil itu
           const maybeArray = Object.values(res).find((v) => Array.isArray(v));
           if (maybeArray) settingsArr = maybeArray;
         }
@@ -100,7 +99,6 @@ export default function SettingsPage() {
             onError={showError}
             apiPrefix="/master"
           />
-
           <MasterTahun
             onSuccess={showSuccess}
             onError={showError}
@@ -115,6 +113,9 @@ export default function SettingsPage() {
             }}
             onError={showError}
           />
+
+          {/* SECTION: Add Access */}
+          <AccessManager onSuccess={showSuccess} onError={showError} />
         </div>
       </div>
 

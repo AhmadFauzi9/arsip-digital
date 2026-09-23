@@ -8,6 +8,7 @@
 │   │   ├── env.go
 │   │   └── redis.go
 │   ├── controllers
+│   │   ├── accessController.go
 │   │   ├── arsip_ijazahs
 │   │   │   ├── deleteIjazahController.go
 │   │   │   ├── downloadIjazahController.go
@@ -42,12 +43,14 @@
 │   │   │   ├── updateBerkasSiswaController.go
 │   │   │   ├── uploadBerkasSiswaController.go
 │   │   │   └── viewBerkasSiswaController.go
+│   │   ├── koordinatorController.go
 │   │   ├── logs
 │   │   │   ├── deleteLogPerubahanIjazahController.go
 │   │   │   ├── deleteLogUploadedController.go
 │   │   │   ├── getListLogUploaded.go
 │   │   │   └── logPerubahanIjazahController.go
 │   │   ├── masterKelasController.go
+│   │   ├── masterKoordinatorController.go
 │   │   ├── masterTahunController.go
 │   │   ├── settingsController.go
 │   │   ├── statusBatchController.go
@@ -85,6 +88,7 @@
 │   ├── middleware
 │   │   ├── authMiddleware.go
 │   │   ├── cors.go
+│   │   ├── permissionMiddleware.go
 │   │   └── roleMiddleware.go
 │   ├── models
 │   │   ├── arsip_ijazahs.go
@@ -93,6 +97,7 @@
 │   │   ├── berkas_siswa_trash.go
 │   │   ├── guru.go
 │   │   ├── job_payload.go
+│   │   ├── koordinator.go
 │   │   ├── log_perubahan_ijazahs.go
 │   │   ├── log_upload_batch_ijazah.go
 │   │   ├── log_upload_batch_skl.go
@@ -100,11 +105,16 @@
 │   │   ├── log_upload_file_skl.go
 │   │   ├── master_jabatan.go
 │   │   ├── master_kelas.go
+│   │   ├── master_koordinator.go
+│   │   ├── master_mapel.go
 │   │   ├── master_tahun.go
 │   │   ├── ocr_result.go
+│   │   ├── permission.go
+│   │   ├── role_permission.go
 │   │   ├── settings.go
 │   │   ├── siswa.go
 │   │   ├── skl.go
+│   │   ├── user_permission.go
 │   │   ├── users.go
 │   │   └── wali_kelas.go
 │   ├── ocr_engine
@@ -130,6 +140,8 @@
 │   ├── routes
 │   │   ├── authRoutes.go
 │   │   └── routes.go
+│   ├── seed
+│   │   └── permissions.go
 │   ├── services
 │   │   └── berkas_siswa_rollover.go
 │   ├── tmp
@@ -155,7 +167,10 @@
 │   ├── public
 │   │   ├── icons
 │   │   ├── illustrations
-│   │   └── logos
+│   │   ├── logos
+│   │   └── tutorial
+│   │       ├── compress-image
+│   │       └── compress-pdf
 │   └── src
 │       ├── all_my_scripts.txt
 │       ├── app
@@ -181,6 +196,14 @@
 │       │   │   │   ├── page.jsx
 │       │   │   │   └── trash_berkas_siswa
 │       │   │   │       └── page.jsx
+│       │   │   ├── guru
+│       │   │   │   ├── data
+│       │   │   │   │   └── page.jsx
+│       │   │   │   ├── koordinator
+│       │   │   │   │   └── page.jsx
+│       │   │   │   ├── page.jsx
+│       │   │   │   └── wali-kelas
+│       │   │   │       └── page.jsx
 │       │   │   ├── home
 │       │   │   │   └── page.jsx
 │       │   │   ├── layout.jsx
@@ -203,6 +226,18 @@
 │       │   │   └── upload_skl
 │       │   │       └── page.jsx
 │       │   ├── api
+│       │   │   ├── access
+│       │   │   │   ├── bootstrap
+│       │   │   │   │   └── route.js
+│       │   │   │   ├── permissions
+│       │   │   │   │   └── route.js
+│       │   │   │   └── users
+│       │   │   │       ├── [id]
+│       │   │   │       │   ├── permissions
+│       │   │   │       │   │   └── route.js
+│       │   │   │       │   └── role
+│       │   │   │       │       └── route.js
+│       │   │   │       └── route.js
 │       │   │   ├── arsip_berkas_siswa
 │       │   │   │   ├── [action]
 │       │   │   │   │   └── [id]
@@ -267,6 +302,11 @@
 │       │   │   │       └── route.js
 │       │   │   ├── dashboard
 │       │   │   │   └── route.js
+│       │   │   ├── guru
+│       │   │   │   ├── [id]
+│       │   │   │   │   └── route.js
+│       │   │   │   └── list
+│       │   │   │       └── route.js
 │       │   │   ├── ijazah
 │       │   │   │   ├── batch_status
 │       │   │   │   │   └── [batch_id]
@@ -315,6 +355,9 @@
 │       │   │   │       └── [id]
 │       │   │   │           └── [filename]
 │       │   │   │               └── route.js
+│       │   │   ├── koordinator
+│       │   │   │   └── [id]
+│       │   │   │       └── route.js
 │       │   │   ├── log_perubahan_ijazah
 │       │   │   │   ├── delete
 │       │   │   │   │   └── batch
@@ -355,45 +398,63 @@
 │       │   │   │       └── list
 │       │   │   │           └── route.js
 │       │   │   ├── master
+│       │   │   │   ├── jabatan
+│       │   │   │   │   └── list
+│       │   │   │   │       └── route.js
+│       │   │   │   ├── koordinator
+│       │   │   │   │   ├── [id]
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   ├── create
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   ├── list
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   └── route.js
 │       │   │   │   └── tahun
 │       │   │   │       └── route.js
-│       │   │   ├── register
-│       │   │   │   └── route.js
 │       │   │   ├── session
 │       │   │   │   └── ping
 │       │   │   │       └── route.js
-│       │   │   └── skl
-│       │   │       ├── batch_status
-│       │   │       │   └── [batch_id]
-│       │   │       │       └── route.js
-│       │   │       ├── delete
-│       │   │       │   ├── [id]
-│       │   │       │   │   └── route.js
-│       │   │       │   ├── batch
-│       │   │       │   │   └── route.js
-│       │   │       │   └── permanent
-│       │   │       │       └── [id]
-│       │   │       │           └── route.js
-│       │   │       ├── download
-│       │   │       │   ├── [id]
-│       │   │       │   │   └── route.js
-│       │   │       │   └── batch-zip
-│       │   │       │       └── route.js
-│       │   │       ├── list
+│       │   │   ├── settings
+│       │   │   │   └── route.js
+│       │   │   ├── skl
+│       │   │   │   ├── batch_status
+│       │   │   │   │   └── [batch_id]
+│       │   │   │   │       └── route.js
+│       │   │   │   ├── delete
+│       │   │   │   │   ├── [id]
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   ├── batch
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   └── permanent
+│       │   │   │   │       └── [id]
+│       │   │   │   │           └── route.js
+│       │   │   │   ├── download
+│       │   │   │   │   ├── [id]
+│       │   │   │   │   │   └── route.js
+│       │   │   │   │   └── batch-zip
+│       │   │   │   │       └── route.js
+│       │   │   │   ├── list
+│       │   │   │   │   └── route.js
+│       │   │   │   ├── update
+│       │   │   │   │   └── [id]
+│       │   │   │   │       └── route.js
+│       │   │   │   ├── update_batch
+│       │   │   │   │   └── route.js
+│       │   │   │   ├── upload
+│       │   │   │   │   └── route.js
+│       │   │   │   ├── upload_batch
+│       │   │   │   │   └── route.js
+│       │   │   │   └── view
+│       │   │   │       └── [id]
+│       │   │   │           └── [filename]
+│       │   │   │               └── route.js
+│       │   │   └── wali_kelas
+│       │   │       ├── [id]
 │       │   │       │   └── route.js
-│       │   │       ├── update
-│       │   │       │   └── [id]
-│       │   │       │       └── route.js
-│       │   │       ├── update_batch
+│       │   │       ├── create
 │       │   │       │   └── route.js
-│       │   │       ├── upload
-│       │   │       │   └── route.js
-│       │   │       ├── upload_batch
-│       │   │       │   └── route.js
-│       │   │       └── view
-│       │   │           └── [id]
-│       │   │               └── [filename]
-│       │   │                   └── route.js
+│       │   │       └── list
+│       │   │           └── route.js
 │       │   ├── favicon.ico
 │       │   ├── globals.css
 │       │   ├── layout.js
@@ -401,6 +462,7 @@
 │       │   └── page.module.css
 │       ├── collect_scripts.sh
 │       ├── components
+│       │   ├── AccessManager.jsx
 │       │   ├── ClientShell.jsx
 │       │   ├── Filters.jsx
 │       │   ├── FloatingProgressBar_v2.jsx
@@ -472,6 +534,7 @@
 │       │   │   ├── spinner.css
 │       │   │   ├── tab.css
 │       │   │   ├── toolbar-button.css
+│       │   │   ├── tutorial-modal-zoom.css
 │       │   │   └── tutorial-modal.css
 │       │   ├── form.css
 │       │   ├── layout
@@ -483,7 +546,6 @@
 │       │   ├── settings.css
 │       │   ├── style.css
 │       │   ├── table.css
-│       │   ├── trash-ijazah.css
 │       │   └── upload-ijazah.css
 │       └── utils
 │           ├── auth.js
@@ -503,4 +565,4 @@
 ├── setup_venv.sh
 └── struktur_folder.txt
 
-186 directories, 318 files
+216 directories, 350 files

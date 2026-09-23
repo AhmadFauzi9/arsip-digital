@@ -12,15 +12,20 @@ func CORS() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		origin := c.Request.Header.Get("Origin")
 
-		// Izinkan semua origin (bisa dibatasi nanti)
-		if origin != "" {
-			c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
-			c.Writer.Header().Set("Vary", "Origin")
-		} else {
-			c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+		// Daftar whitelist origin yang diizinkan secara ketat
+		allowedOrigins := map[string]bool{
+			"http://localhost:3000": true,
+			"http://127.0.0.1:3000": true,
 		}
 
-		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		if allowedOrigins[origin] {
+			c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
+			c.Writer.Header().Set("Vary", "Origin")
+			c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		} else {
+			// Fallback statis, cegah pantulan origin sembarangan
+			c.Writer.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+		}
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-CSRF-Token, X-Requested-With")
 

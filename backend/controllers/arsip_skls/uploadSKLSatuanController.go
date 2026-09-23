@@ -311,34 +311,34 @@ func UploadSKL(c *gin.Context) {
 	}
 	defer fileForDrive.Close()
 
-	uploadResult, err := helper.UploadFile(strings.ToUpper(storageType), fileForDrive, namaFile, "")
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal upload file: " + err.Error()})
-		return
-	}
-
-	// 9. Simpan Database
+	// 9. Siapkan Data Base
 	data := models.SKL{
 		NamaSiswa:    helper.SanitizeUTF8(strings.ToUpper(finalNama)),
 		NISN:         helper.SanitizeUTF8(finalNISN),
 		TempatLahir:  helper.SanitizeUTF8(helper.CapitalizeWords(finalTempatLahir)),
 		TanggalLahir: finalTanggalLahir,
-		Kelas:        strings.ToUpper(helper.SanitizeUTF8(finalKelas)),
+		Kelas:        helper.SanitizeUTF8(strings.ToUpper(finalKelas)),
 		TahunLulus:   helper.SanitizeUTF8(finalTahunLulus),
 		Keterangan:   helper.SanitizeUTF8(helper.CapitalizeWords(finalKeterangan)),
 		NamaFile:     helper.SanitizeUTF8(namaFile),
-		LinkDrive:    helper.SanitizeUTF8(uploadResult.Link),
-		DriveFileID:  helper.SanitizeUTF8(uploadResult.FileID),
-		StorageType:  strings.ToUpper(storageType),
+		StorageType:  helper.SanitizeUTF8(storageType),
 		UploadedBy:   userID,
 		CreatedAt:    time.Now(),
 	}
 
-	if err := config.DB.Create(&data).Error; err != nil {
-		_ = helper.DeleteFile(strings.ToUpper(storageType), uploadResult.FileID)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan ke database: " + err.Error()})
+	targetFolder := config.GetEnv("DROPBOX_MAIN_FOLDER_SKL", "/Arsip SKL")
+
+	uploadResult, err := helper.SafeUploadWithRollback(strings.ToUpper(storageType), fileForDrive, namaFile, targetFolder, func(uploadRes helper.UploadResult) error {
+		data.LinkDrive = helper.SanitizeUTF8(uploadRes.Link)
+		data.DriveFileID = helper.SanitizeUTF8(uploadRes.FileID)
+		return config.DB.Create(&data).Error
+	})
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal proses upload & simpan: " + err.Error()})
 		return
 	}
+
 
 	// Tambahkan pencatatan log SUKSES
 	helper.LogUploadFileSKL(batchID, fileHeader.Filename, "SUKSES", "SKL berhasil diupload dan disimpan", userID, startTotal)

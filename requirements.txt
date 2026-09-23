@@ -1,4 +1,6 @@
 # Cara Instalasi: Untuk menginstal semua package tersebut di lingkungan baru, gunakan perintah:
+# python3 -m venv .venv
+# source .venv/bin/activate
 # pip install -r requirements.txt
 
 # pillow

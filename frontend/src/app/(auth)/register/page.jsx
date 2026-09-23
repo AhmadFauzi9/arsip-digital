@@ -5,8 +5,6 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { api } from "@/utils/config";
-// HAPUS import getAuth karena kita cek manual ke localStorage
-// import { getAuth } from "@/utils/auth";
 
 import "@/styles/style.css";
 import "@/styles/login.css";

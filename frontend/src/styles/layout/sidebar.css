@@ -107,7 +107,10 @@
   border: 3px solid rgba(255, 255, 255, 0.2);
   width: 100px;
   height: 100px;
-  transition: width 0.3s ease, height 0.3s ease, border-color 0.3s ease;
+  transition:
+    width 0.3s ease,
+    height 0.3s ease,
+    border-color 0.3s ease;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
@@ -120,7 +123,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   opacity: 1;
-  transition: opacity 0.3s ease, margin 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    margin 0.3s ease;
 }
 
 /* 2️⃣ HEADER & GARIS PEMISAH */
@@ -151,12 +156,16 @@
   margin-top: 0.7rem;
   height: auto;
   opacity: 1;
-  transition: opacity 0.3s ease, height 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    height 0.3s ease;
 }
 .sidebar.collapsed .header .illustration {
   display: none;
   opacity: 0;
-  transition: opacity 0.3s ease, height 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    height 0.3s ease;
 }
 
 .line {
@@ -213,7 +222,7 @@
   padding: 0.5rem;
 }
 .sidebar.collapsed .list-item .icon {
-  margin: 0;
+  margin: auto;
 }
 
 /* 4️⃣ SUBMENU (NORMAL MODE) */
@@ -226,7 +235,9 @@
   max-height: 0;
   opacity: 0;
   overflow: hidden;
-  transition: max-height 0.3s ease, opacity 0.3s ease;
+  transition:
+    max-height 0.3s ease,
+    opacity 0.3s ease;
 
   -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
   transform: translateZ(0);
@@ -283,7 +294,9 @@
 
   overflow: hidden;
   pointer-events: none;
-  transition: max-height 0.35s cubic-bezier(0.3, 0.1, 0.3, 1), opacity 0.3s ease,
+  transition:
+    max-height 0.35s cubic-bezier(0.3, 0.1, 0.3, 1),
+    opacity 0.3s ease,
     transform 0.3s ease;
   will-change: opacity, transform, max-height;
 }
@@ -374,7 +387,10 @@
   transform: translateX(-8px);
   max-height: 0;
   overflow: hidden;
-  transition: opacity 0.3s ease, transform 0.3s ease, max-height 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    max-height 0.3s ease;
   pointer-events: none;
 
   -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
@@ -445,7 +461,9 @@
   box-shadow: 3px 0 10px rgba(0, 0, 0, 0.3);
 
   transform: translateY(0) translateX(0);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 
   -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
   transform: translateZ(0);
@@ -497,7 +515,9 @@
 
 /* Transisi Popout */
 .sidebar.collapsed .parent-dropdown.open .submenu {
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 
   -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
   transform: translateZ(0);
@@ -509,7 +529,9 @@
 .sidebar.collapsed .submenu {
   opacity: 0;
   transform: translateX(-10px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 
   -webkit-font-smoothing: subpixel-antialiased; /* Coba subpixel untuk ketajaman ekstra */
   transform: translateZ(0);
@@ -539,7 +561,9 @@
 
 /* Transisi Popout */
 .submenu.fixed-popout {
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 
 /* Utilitas: sembunyikan popout segera */
@@ -553,7 +577,10 @@
 /* Transisi yang relevan untuk popout */
 .submenu.fixed-popout,
 .submenu.fixed-popout.show {
-  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.01s linear;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    visibility 0.01s linear;
 }
 
 /* Fade-out animasi lembut untuk submenu (saat expand dari collapsed) */
@@ -561,7 +588,9 @@
   opacity: 0 !important;
   transform: translateY(-6px) !important;
   pointer-events: none !important;
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
 }
 .submenu.fade-out li,
 .submenu.fade-out a {
@@ -573,7 +602,9 @@
 .fixed-popout {
   opacity: 0;
   transform: translateY(-6px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 
 .fixed-popout.show {
@@ -606,7 +637,10 @@
   z-index: 4000;
   left: var(--tooltip-left, 0px);
   top: var(--tooltip-top, 0px);
-  transition: opacity 0.3s ease, transform 0.3s ease, top 0.3s ease,
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    top 0.3s ease,
     left 0.3s ease;
   opacity: 0;
   transform: translateY(-50%) translateX(-10px);
@@ -668,7 +702,10 @@
   margin-left: -16px;
 
   transform: scale(1);
-  transition: left 0.38s ease-in-out, transform 0.32s ease, opacity 0.3s ease;
+  transition:
+    left 0.38s ease-in-out,
+    transform 0.32s ease,
+    opacity 0.3s ease;
 }
 .toggle-btn:hover {
   background: #ffffff;
@@ -709,7 +746,9 @@
 .sidebar + .content,
 .sidebar ~ .content {
   margin-left: 250px;
-  transition: margin-left 0.3s ease-in-out, padding 0.3s ease-in-out;
+  transition:
+    margin-left 0.3s ease-in-out,
+    padding 0.3s ease-in-out;
 }
 
 .sidebar.collapsed + .content,

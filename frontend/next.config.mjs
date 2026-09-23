@@ -4,14 +4,14 @@
 const API_BASE = process.env.BACKEND_URL || "http://localhost:8084";
 
 const nextConfig = {
-  // async rewrites() {
-  //   return [
-  //     {
-  //       source: "/api/:path*",
-  //       destination: `${API_BASE}/api/:path*`,
-  //     },
-  //   ];
-  // },
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${API_BASE}/api/:path*`,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

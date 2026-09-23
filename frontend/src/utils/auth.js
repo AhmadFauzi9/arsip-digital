@@ -3,6 +3,8 @@
 import { api } from "./config";
 import { safeOpenModal, safeCloseModal } from "@/components/Modal";
 
+export { api };
+
 /**
  * =====================================================================================
  * MANAJEMEN AUTHENTICATION (CLIENT-SIDE ONLY)
@@ -67,23 +69,20 @@ export async function makeAuthenticatedRequest(url, options = {}) {
     });
   } catch (error) {
     const networkError = new Error(
-      `Network error: ${error.message || "Tidak dapat terhubung ke server."}`
+      `Network error: ${error.message || "Tidak dapat terhubung ke server."}`,
     );
     networkError.cause = error;
     throw networkError;
   }
 
   if (response.status === 401) {
-    console.error(`[AUTH ERROR] 401 Unauthorized detected from URL: ${url}`); // <-- Tambahkan Log ini
+    console.error(`[AUTH ERROR] 401 Unauthorized detected from URL: ${url}`);
     console.error("Session expired. Redirecting...");
 
     if (typeof window !== "undefined") {
-      // Opsional: Beri delay sedikit agar log terbaca
-      // window.location.href = "/login";
-      // Ganti redirect langsung dengan event atau alert sementara untuk debugging
       safeOpenModal(
         "info",
-        `Sesi habis saat akses: ${url}. Silakan login ulang.`
+        `Sesi habis saat akses: ${url}. Silakan login ulang.`,
       );
       window.location.href = "/login";
     }
@@ -136,7 +135,7 @@ export function clearAuth() {
 export async function logout(router) {
   try {
     // Panggil API route logout (gunakan helper api() dari config)
-    await fetch(api("/auth/logout"), { method: "POST" });
+    await fetch(api("/logout"), { method: "POST" });
   } catch (error) {
     console.error("Logout API failed:", error);
   } finally {
