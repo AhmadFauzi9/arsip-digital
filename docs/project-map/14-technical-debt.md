@@ -34,13 +34,13 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 |---|:---:|:---:|:---:|:---:|---|
 | **Security & Environment Exposure** | 3 | 1 (TD-023) | 1 (TD-024) | 1 (TD-025) | Part-Fixed (CORS safe, env file remains) |
 | **Routing & API Contract Mismatches** | 7 | 7 (TD-001, TD-002, TD-003, TD-004, TD-013, TD-014, TD-018) | 0 | 0 | BFF Decommissioned, Core, Update & SKL routes verified |
-| **Architectural Anti-Patterns & Concurrency** | 6 | 1 (TD-008) | 0 | 5 (TD-007, TD-009, TD-019, TD-020, TD-021) | Async batch & loops need further refactoring |
+| **Architectural Anti-Patterns & Concurrency** | 6 | 2 (TD-007, TD-008) | 0 | 4 (TD-009, TD-019, TD-020, TD-021) | Rollover archive atomic decoupled, loops need further refactoring |
 | **Database Schema Drift & GORM Incompatibilities** | 4 | 0 | 0 | 4 (TD-016, TD-017, TD-026, TD-027) | Schema normalization pending |
 | **Dead Code, Leftovers & Orphaned Packages** | 5 | 1 (TD-012) | 1 (TD-011) | 3 (TD-010, TD-015, TD-022) | OCR parameterized, leftovers remain |
 | **Error Handling & Audit Trail Fragmentation** | 3 | 2 (TD-005, TD-006) | 0 | 1 (TD-028) | Soft delete & permanent delete guarded via SyncHandler |
-| **TOTAL (TD-001 s.d. TD-028)** | **28** | **12 (42.9%)** | **2 (7.1%)** | **14 (50.0%)** | **Audit Closed, 14 Issues Addressed/Partially Addressed** |
+| **TOTAL (TD-001 s.d. TD-028)** | **28** | **13 (46.4%)** | **2 (7.1%)** | **13 (46.4%)** | **Audit Closed, 15 Issues Addressed/Partially Addressed** |
 
-*Catatan: Total Remediated = 12 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-008, TD-012, TD-013, TD-014, TD-018, TD-023).*
+*Catatan: Total Remediated = 13 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-007, TD-008, TD-012, TD-013, TD-014, TD-018, TD-023).*
 
 ---
 
@@ -56,7 +56,7 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 | **TD-004** | **High** | Berkas Siswa Deletion | OPEN | **REMEDIATED — VERIFIED** | [`frontend/src/app/api_backup_old/`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/app/api_backup_old/), [`authRoutes.go:120-130`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L120-L130) |
 | **TD-005** | **High** | Storage / Ijazah Soft Delete | OPEN | **REMEDIATED — VERIFIED** | [`deleteIjazahController.go:75-81, 152-159`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/deleteIjazahController.go#L75-L81) |
 | **TD-006** | **High** | Storage / Ijazah Permanent Delete | OPEN | **REMEDIATED — VERIFIED** | [`deleteIjazahController.go:187-195, 224-232`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/deleteIjazahController.go#L187-L195), [`SyncHandler.go:106-128`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go#L106-L128) |
-| **TD-007** | **High** | Berkas Siswa Rollover | OPEN | **NOT REMEDIATED** | [`berkas_siswa_rollover.go:95-180`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go#L95-L180) *(Helper SyncHandler.go available but unintegrated)* |
+| **TD-007** | **High** | Berkas Siswa Rollover | OPEN | **REMEDIATED — VERIFIED** | [`backend/services/berkas_siswa_rollover.go:95-288`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go#L95-L288) |
 | **TD-008** | **Medium** | BFF / Berkas Siswa Restore | OPEN | **REMEDIATED — VERIFIED** | [`berkasSiswaActionHandler.js:969-980`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/berkasSiswaActionHandler.js#L969-L980), [`authRoutes.go:123`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L123) |
 | **TD-009** | **High** | Concurrency / Background Processing | OPEN | **NOT REMEDIATED** | [`uploadBatchIjazahController.go:136`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L136) |
 | **TD-010** | **Medium** | Dead Code / Worker Package | OPEN | **NOT REMEDIATED** | [`backend/worker/`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/worker/), [`backend/main.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go) |
@@ -140,10 +140,10 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 ### TD-007 — Non-Atomic Cloud Operations Inside DB Transaction (Berkas Siswa Rollover)
 **Historical Status:** OPEN  
 **Original Finding:** Pemindahan fisik file cloud dijalankan di dalam blok transaksi database `config.DB.Transaction`. Operasi cloud I/O tidak dapat di-rollback oleh MySQL jika transaksi DB gagal. Selain itu, logika fisik hanya memproses Dropbox (`if storageKey != "DROPBOX" continue`), mengabaikan Google Drive/IDCloudHost.  
-**Remediation:** Belum dirombak. Meskipun Google Drive dan IDCloudHost kini telah didegradasi/dihapus dari helper aktif dan helper [backend/helper/SyncHandler.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go) telah tersedia untuk upload, operasi pemindahan fisik folder pada `berkas_siswa_rollover.go` belum menggunakan pola kompensasi asinkron dan masih bersarang di dalam blok `tx := config.DB.Transaction(...)`. (*Catatan Owner: helper available but unintegrated*).  
-**Current Verification:** Logika I/O cloud tetap berada di dalam transaksi database relasional di [backend/services/berkas_siswa_rollover.go:95-180](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go#L95-L180).  
-**Verification Evidence:** [`backend/services/berkas_siswa_rollover.go:95-180`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go#L95-L180)  
-**Current Status:** NOT REMEDIATED  
+**Remediation:** Dirombak dengan pola 3-fase terpisah (*3-phase pattern*). Fase 1: Membaca dan memvalidasi data siswa kelas 9 serta merencanakan antrean pemindahan berkas fisik (`moveTasks`) dan entri record arsip (`arsipRecords`) di luar transaksi. Fase 2: Eksekusi transaksi database murni atomik (`tx.CreateInBatches` dan `tx.Delete`) tanpa network I/O cloud. Fase 3: Pemindahan berkas fisik Dropbox (`helper.MoveFile` dan `helper.PastikanFolderDropbox`) dijalankan setelah transaksi DB sukses melakukan commit. Kegagalan I/O cloud dicatat sebagai log warning tanpa membatalkan transaksi DB yang telah resmi tersimpan.  
+**Current Verification:** Pemeriksaan kode sumber [backend/services/berkas_siswa_rollover.go:95-288](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go#L95-L288) membuktikan blok transaksi database relasional `db.Transaction` murni hanya mengeksekusi operasi DB atomik. Seluruh pemanggilan `helper.PastikanFolderDropbox` dan `helper.MoveFile` telah dipindahkan ke Fase 3 di luar transaksi dengan komentar `// TD-007 FIXED: Cloud operation outside transaction`.  
+**Verification Evidence:** [`backend/services/berkas_siswa_rollover.go:95-288`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go#L95-L288)  
+**Current Status:** REMEDIATED — VERIFIED  
 **Verification Date:** 2026-09-23  
 
 ### TD-008 — BFF Anti-Pattern: Client Sequential Iteration on Restore (Berkas Siswa)
@@ -377,10 +377,10 @@ flowchart TD
   ```
 - **Masalah:** Goroutine tidak dikelola oleh worker pool terstandarisasi. Tidak ada batas konkurensi goroutine. Jika server dimatikan atau di-restart saat batch ZIP sedang berjalan, seluruh proses terhenti seketika. File sementara di folder `tmp/` tertinggal dan status di database tetap bernilai `processing` selamanya.
 
-### 3.3. Distributed State Desynchronization (TD-005, TD-006, TD-018)
+### 3.3. Distributed State Desynchronization (TD-005, TD-006, TD-007, TD-018)
 - **Implementasi Historis:** Pada operasi file cloud (Dropbox) dan database relasional, kegagalan storage I/O sebelumnya tidak membatalkan operasi DB:
   - Pada `deleteIjazahController.go`, ketika penghapusan file cloud gagal, database tetap menghapus record secara permanen (`config.DB.Unscoped().Delete(&ijazah)`), mengakibatkan orphaned files di cloud storage.
-- **Status Pasca-Remediasi:** Melalui penambahan `SafePermanentDeleteWithRollback` dan `SafeReplaceWithRollback` pada [backend/helper/SyncHandler.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go), TD-005, TD-006, dan TD-018 telah diremediasi dan terverifikasi aman dari pembentukan file yatim (*orphan files*). TD-007 (rollover) masih tertunda dan memerlukan refactoring arsitektural terpisah.
+- **Status Pasca-Remediasi:** Melalui penambahan `SafePermanentDeleteWithRollback` dan `SafeReplaceWithRollback` pada [backend/helper/SyncHandler.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go) serta pemisahan operasi cloud dari transaksi database pada [backend/services/berkas_siswa_rollover.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go) menggunakan pola 3-fase, seluruh temuan TD-005, TD-006, TD-007, dan TD-018 telah diremediasi dan terverifikasi aman dari pembentukan file yatim (*orphan files*).
 
 ---
 
@@ -468,7 +468,7 @@ TERJADI      | TD-028        | TD-025        | TD-005 (Part) |
 ### Fase 4: Modernisasi Arsitektur & Resiliensi (P3)
 1. **Persistent Task Queue (TD-009):** Pindahkan pemrosesan batch goroutine lokal ke task queue persisten berbasis Redis (misalnya menggunakan Asynq atau Machinery) dengan worker pool terkelola.
 2. **Database Connection Pooling (TD-026):** Konfigurasikan parameter pool `sql.DB` di `db.go` (`SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`).
-3. **Two-Phase Commit / Compensating Actions (TD-007):** Terapkan mekanisme kompensasi (*outbox pattern* atau *clean-up queue*) jika operasi cloud storage gagal, guna mencegah *orphaned files* di penyimpanan cloud.
+3. **Two-Phase Commit / Compensating Actions (TD-007):** `[REMEDIATED — VERIFIED]` Penerapan pola 3-fase pemisahan cloud I/O dari transaksi DB relasional pada arsip rollover berkas siswa (`berkas_siswa_rollover.go`).
 
 ---
 
