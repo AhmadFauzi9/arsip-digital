@@ -33,7 +33,7 @@ func DeleteLogUploadedIjazah(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "LOG berhasil dihapus"})
 }
 
-// Delete Batch - Log Uploaded File Ijazah + permanen
+// Delete Batch - Log Uploaded File Ijazah + permanen (TD-011 FIXED: Bulk delete 1 query)
 func DeleteLogUploadedBatchFileIjazah(c *gin.Context) {
 	var req struct {
 		IDs []uint `json:"ids"`
@@ -43,20 +43,16 @@ func DeleteLogUploadedBatchFileIjazah(c *gin.Context) {
 		return
 	}
 
-	var rows []models.LogUploadFileIjazah
-	config.DB.Where("id IN ?", req.IDs).Find(&rows)
-
-	deleted := 0
-	for _, r := range rows {
-		// Hard delete
-		if err := config.DB.Unscoped().Delete(&r).Error; err == nil {
-			deleted++
-		}
+	// TD-011 FIXED: Eliminasi N+1 query loop menjadi single bulk delete query
+	result := config.DB.Unscoped().Where("id IN ?", req.IDs).Delete(&models.LogUploadFileIjazah{})
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data log ijazah"})
+		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Data LOG berhasil dihapus",
-		"count":   deleted,
+		"count":   int(result.RowsAffected),
 	})
 }
 
@@ -80,7 +76,7 @@ func DeleteLogUploadedSKL(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "LOG berhasil dihapus"})
 }
 
-// Delete Batch - Log Uploaded File SKL + permanen
+// Delete Batch - Log Uploaded File SKL + permanen (TD-011 FIXED: Bulk delete 1 query)
 func DeleteLogUploadedBatchFileSKL(c *gin.Context) {
 	var req struct {
 		IDs []uint `json:"ids"`
@@ -90,20 +86,16 @@ func DeleteLogUploadedBatchFileSKL(c *gin.Context) {
 		return
 	}
 
-	var rows []models.LogUploadFileSKL
-	config.DB.Where("id IN ?", req.IDs).Find(&rows)
-
-	deleted := 0
-	for _, r := range rows {
-		// Hard delete
-		if err := config.DB.Unscoped().Delete(&r).Error; err == nil {
-			deleted++
-		}
+	// TD-011 FIXED: Eliminasi N+1 query loop menjadi single bulk delete query
+	result := config.DB.Unscoped().Where("id IN ?", req.IDs).Delete(&models.LogUploadFileSKL{})
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data log SKL"})
+		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Data LOG berhasil dihapus",
-		"count":   deleted,
+		"count":   int(result.RowsAffected),
 	})
 }
 
@@ -131,7 +123,7 @@ func DeleteLogUploadedBatchIjazah(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "LOG berhasil dihapus"})
 }
 
-// Batch Delete - Uploaded Batch Ijazah + permanen
+// Batch Delete - Uploaded Batch Ijazah + permanen (TD-011 FIXED: Bulk delete 1 query)
 func BatchDeleteLogUploadedBatchIjazah(c *gin.Context) {
 	var req struct {
 		IDs []uint `json:"ids"`
@@ -141,20 +133,16 @@ func BatchDeleteLogUploadedBatchIjazah(c *gin.Context) {
 		return
 	}
 
-	var rows []models.LogUploadBatchIjazah
-	config.DB.Where("id IN ?", req.IDs).Find(&rows)
-
-	deleted := 0
-	for _, r := range rows {
-		// Hard delete
-		if err := config.DB.Unscoped().Delete(&r).Error; err == nil {
-			deleted++
-		}
+	// TD-011 FIXED: Eliminasi N+1 query loop menjadi single bulk delete query
+	result := config.DB.Unscoped().Where("id IN ?", req.IDs).Delete(&models.LogUploadBatchIjazah{})
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data batch ijazah"})
+		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Data LOG berhasil dihapus",
-		"count":   deleted,
+		"count":   int(result.RowsAffected),
 	})
 }
 
@@ -178,7 +166,7 @@ func DeleteLogUploadedBatchSKL(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "LOG berhasil dihapus"})
 }
 
-// Batch Delete - Uploaded Batch SKL + permanen
+// Batch Delete - Uploaded Batch SKL + permanen (TD-011 FIXED: Bulk delete 1 query)
 func BatchDeleteLogUploadedBatchSKL(c *gin.Context) {
 	var req struct {
 		IDs []uint `json:"ids"`
@@ -188,19 +176,15 @@ func BatchDeleteLogUploadedBatchSKL(c *gin.Context) {
 		return
 	}
 
-	var rows []models.LogUploadBatchSKL
-	config.DB.Where("id IN ?", req.IDs).Find(&rows)
-
-	deleted := 0
-	for _, r := range rows {
-		// Hard delete
-		if err := config.DB.Unscoped().Delete(&r).Error; err == nil {
-			deleted++
-		}
+	// TD-011 FIXED: Eliminasi N+1 query loop menjadi single bulk delete query
+	result := config.DB.Unscoped().Where("id IN ?", req.IDs).Delete(&models.LogUploadBatchSKL{})
+	if result.Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data batch SKL"})
+		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Data LOG berhasil dihapus",
-		"count":   deleted,
+		"count":   int(result.RowsAffected),
 	})
 }

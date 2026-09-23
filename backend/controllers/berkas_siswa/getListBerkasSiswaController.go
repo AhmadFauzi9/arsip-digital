@@ -2,6 +2,7 @@ package berkas_siswa
 
 import (
 	"arsip-digital/backend/config"
+	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
 	"log"
 	"net/http"
@@ -9,15 +10,18 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// 📄 GetListBerkasSiswa: Menampilkan daftar berkas siswa (aktif) dengan filter
+// 📄 GetListBerkasSiswa: Menampilkan daftar berkas siswa (aktif) dengan filter dan opsi pagination
 func GetListBerkasSiswa(c *gin.Context) {
 	var berkasSiswa []models.BerkasSiswa
+	var totalRows int64
+
+	page, limit := helper.GetPaginationParams(c)
 
 	// 1. Ambil query parameter 'tingkat' dari URL (contoh: ?tingkat=kelas_7)
 	tingkatParam := c.Query("tingkat")
 	log.Printf("Backend: Received filter for tingkat: %s", tingkatParam)
 
-	query := config.DB.Where("deleted_at IS NULL")
+	query := config.DB.Model(&models.BerkasSiswa{}).Where("deleted_at IS NULL")
 
 	// 2. Jika parameter 'tingkat' ada, tambahkan ke filter berdasarkan prefix kelas
 	if tingkatParam != "" {
@@ -45,8 +49,15 @@ func GetListBerkasSiswa(c *gin.Context) {
 		}
 	}
 
-	// Eksekusi query
-	result := query.Find(&berkasSiswa)
+	if limit > 0 {
+		if err := query.Count(&totalRows).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghitung total berkas siswa"})
+			return
+		}
+	}
+
+	// Eksekusi query dengan paginasi dinamis
+	result := query.Scopes(helper.PaginateScope(page, limit)).Order("id desc").Find(&berkasSiswa)
 	if result.Error != nil {
 		log.Printf("Backend: Database error: %v", result.Error)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data berkas siswa"})
@@ -54,5 +65,5 @@ func GetListBerkasSiswa(c *gin.Context) {
 	}
 
 	log.Printf("Backend: Found %d records.", len(berkasSiswa))
-	c.JSON(http.StatusOK, gin.H{"data": berkasSiswa})
+	c.JSON(http.StatusOK, helper.BuildPaginatedResponse(berkasSiswa, totalRows, page, limit))
 }

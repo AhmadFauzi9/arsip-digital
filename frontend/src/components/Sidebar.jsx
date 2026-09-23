@@ -1,3 +1,4 @@
+// FILE: /src/components/Sidebar.jsx
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -27,7 +28,7 @@ export default function Sidebar() {
   const [transitionsReady, setTransitionsReady] = useState(false);
 
   // State untuk data user
-  const { user, role, loading } = useUser();
+  const { user, role, loading, hasPermission } = useUser();
 
   const [isMobile, setIsMobile] = useState(false);
   const [initialized, setInitialized] = useState(false);
@@ -43,6 +44,27 @@ export default function Sidebar() {
   // --- HELPER UNTUK ACTIVE STATE ---
   const isActive = (path) => pathname === path;
   const isParentActive = (keyword) => pathname.includes(keyword);
+
+  // =========================
+  // ✅ Permission helpers (tidak mengubah behaviour lama)
+  // =========================
+  const roleLower = String(role || "").toLowerCase();
+  const isAdminOrSuper = roleLower === "admin" || roleLower === "superuser";
+
+  // Register bisa untuk admin/superuser (behaviour lama) ATAU user yang diberi permission user.create
+  const canRegister =
+    isAdminOrSuper || (hasPermission && hasPermission("user.create"));
+
+  // Halaman /settings berisi manajemen settings & access.
+  // Jangan otomatis tampil hanya karena user.create.
+  const canOpenSettingsPage =
+    isAdminOrSuper ||
+    (hasPermission && hasPermission("settings.manage")) ||
+    (hasPermission && hasPermission("access.manage"));
+
+  // Parent "Settings" boleh muncul kalau ada minimal 1 child yang bisa diakses
+  const canShowSettingsMenu =
+    canRegister || canOpenSettingsPage || isAdminOrSuper;
 
   // HANYA mengurus UI (Resize & Timer)
   useEffect(() => {
@@ -75,7 +97,7 @@ export default function Sidebar() {
     if (isCollapsed) {
       if (openMenu && sidebarRef.current) {
         const prevParent = sidebarRef.current.querySelector(
-          `.parent-dropdown[data-menu="${openMenu}"]`
+          `.parent-dropdown[data-menu="${openMenu}"]`,
         );
         const submenu = prevParent?.querySelector(".submenu");
         if (submenu) {
@@ -113,7 +135,7 @@ export default function Sidebar() {
       tooltipEl.style.setProperty("--tooltip-left", `${rect.right + 12}px`);
       tooltipEl.style.setProperty(
         "--tooltip-top",
-        `${rect.top + rect.height / 2}px`
+        `${rect.top + rect.height / 2}px`,
       );
       setTimeout(() => {
         tooltipEl.classList.add("show");
@@ -164,7 +186,7 @@ export default function Sidebar() {
       e?.preventDefault();
       if (openMenu && openMenu !== menu) {
         const prev = sidebarRef.current.querySelector(
-          `.parent-dropdown[data-menu="${openMenu}"]`
+          `.parent-dropdown[data-menu="${openMenu}"]`,
         );
         resetSubmenuStyle(prev);
       }
@@ -173,7 +195,7 @@ export default function Sidebar() {
 
       if (isCurrentlyOpen) {
         const prev = sidebarRef.current.querySelector(
-          `.parent-dropdown[data-menu="${menu}"]`
+          `.parent-dropdown[data-menu="${menu}"]`,
         );
         if (isCollapsed && prev) {
           const submenu = prev.querySelector(".submenu");
@@ -196,7 +218,7 @@ export default function Sidebar() {
           submenu.style.setProperty("--popout-top", `${rect.top}px`);
           submenu.style.setProperty(
             "--popout-left",
-            `${sidebarRect.right + 8}px`
+            `${sidebarRect.right + 8}px`,
           );
           submenu.classList.add("fixed-popout");
           requestAnimationFrame(() => {
@@ -206,7 +228,7 @@ export default function Sidebar() {
       }
       setOpenMenu(newOpenMenu);
     },
-    [openMenu, isCollapsed, resetSubmenuStyle, cleanupAfterPopoutClose]
+    [openMenu, isCollapsed, resetSubmenuStyle, cleanupAfterPopoutClose],
   );
 
   const handleLogout = (e) => {
@@ -217,20 +239,16 @@ export default function Sidebar() {
       title: "Konfirmasi Logout",
       message: "Apakah Anda yakin ingin keluar dari aplikasi?",
       onConfirm: async () => {
-        // Bersihkan storage lokal (sesuaikan jika ada data yang ingin dipertahankan)
         try {
           localStorage.clear();
         } catch (e) {}
 
-        // reset cookie sidebar (opsional, supaya balik default setelah logout)
         try {
           resetSidebarPreference?.();
         } catch (e) {}
 
-        // Wajib: hapus cookie HttpOnly via API logout (kalau tidak, middleware akan redirect balik ke /home)
         await logout(router);
 
-        // Jika modal masih terlihat (race), tutup.
         setModal((prev) => ({ ...prev, isOpen: false }));
       },
     });
@@ -257,7 +275,7 @@ export default function Sidebar() {
 
     if (isCollapsed) {
       const popouts = document.querySelectorAll(
-        ".submenu.fixed-popout, .submenu.show"
+        ".submenu.fixed-popout, .submenu.show",
       );
       popouts.forEach((submenu) => {
         submenu.classList.remove("show");
@@ -272,7 +290,7 @@ export default function Sidebar() {
           toggleBtnEl.classList.add("js-transition-expand", "js-left-expanded");
           toggleBtnEl.classList.remove(
             "js-transition-collapse",
-            "js-left-collapsed"
+            "js-left-collapsed",
           );
         }
         if (isCollapsed) {
@@ -293,7 +311,7 @@ export default function Sidebar() {
           sidebarEl.classList.remove(
             "animating",
             "animating-expand",
-            "animating-collapse"
+            "animating-collapse",
           );
           document
             .querySelector(".wrapper")
@@ -302,12 +320,12 @@ export default function Sidebar() {
             toggleBtnEl.classList.remove(
               "animating",
               "animating-expand",
-              "animating-collapse"
+              "animating-collapse",
             );
           if (toggleBtnEl)
             toggleBtnEl.classList.remove(
               "js-transition-expand",
-              "js-transition-collapse"
+              "js-transition-collapse",
             );
         }, TRANSITION_MS + 100);
       }, SUBMENU_FADE_DELAY);
@@ -316,7 +334,7 @@ export default function Sidebar() {
 
     if (openMenu) {
       const prevParent = sidebarEl.querySelector(
-        `.parent-dropdown[data-menu="${openMenu}"]`
+        `.parent-dropdown[data-menu="${openMenu}"]`,
       );
       if (prevParent) {
         const submenu = prevParent.querySelector(".submenu");
@@ -328,7 +346,7 @@ export default function Sidebar() {
       toggleBtnEl.classList.add(
         "animating",
         "js-transition-collapse",
-        "js-left-collapsed"
+        "js-left-collapsed",
       );
       toggleBtnEl.classList.remove("js-transition-expand", "js-left-expanded");
     }
@@ -343,7 +361,7 @@ export default function Sidebar() {
       sidebarEl.classList.remove(
         "animating",
         "animating-expand",
-        "animating-collapse"
+        "animating-collapse",
       );
       document
         .querySelector(".wrapper")
@@ -352,12 +370,12 @@ export default function Sidebar() {
         toggleBtnEl.classList.remove(
           "animating",
           "animating-expand",
-          "animating-collapse"
+          "animating-collapse",
         );
       if (toggleBtnEl)
         toggleBtnEl.classList.remove(
           "js-transition-expand",
-          "js-transition-collapse"
+          "js-transition-collapse",
         );
     }, TRANSITION_MS + 100);
   };
@@ -367,7 +385,6 @@ export default function Sidebar() {
     const toggleBtnEl = toggleBtnRef.current;
     if (!toggleBtnEl) return;
 
-    // jangan ganggu layout mobile (CSS mobile pakai left: 1rem)
     if (isMobile) {
       toggleBtnEl.classList.remove("js-left-expanded", "js-left-collapsed");
       return;
@@ -420,7 +437,6 @@ export default function Sidebar() {
           </Link>
         </div>
 
-        {/* --- PROFILE SECTION (STYLE DIPINDAH KE CSS) --- */}
         <div className="profile-section">
           <Image
             src={`https://ui-avatars.com/api/?name=${
@@ -431,7 +447,7 @@ export default function Sidebar() {
             height={90}
             className="profile-avatar"
             priority
-            unoptimized // Bypass next/image config untuk URL eksternal dinamis ini
+            unoptimized
           />
           <div className="profile-name">
             Hi, {(user?.username || user?.name || "Guest").toUpperCase()}
@@ -458,23 +474,68 @@ export default function Sidebar() {
           </Link>
         </div>
 
-        {/* SURAT MENYURAT */}
+        {/* GURU */}
         <div className="list-item">
           <Link
-            href="#"
-            data-tooltip="Surat Menyurat"
-            className={isActive("/surat_menyurat") ? "active" : ""}
+            href="/guru"
+            data-tooltip="Data Guru"
+            className={isActive("/guru") ? "active" : ""}
           >
             <Icon
-              src="/icons/letter-2-opened-white.svg"
+              src="/icons/teacher.svg"
               className="icon"
               aria-hidden="true"
             />
-            <span className="description">Surat Menyurat</span>
+            <span className="description">Data Guru</span>
           </Link>
         </div>
 
-        {/* Dashboard */}
+        {/* SURAT MENYURAT (TD-011 FIXED: Disabled placeholder) */}
+        <div className="list-item">
+          <button
+            type="button"
+            disabled
+            data-tooltip="Surat Menyurat (Segera Hadir)"
+            className="sidebar-btn-disabled"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              width: "100%",
+              background: "none",
+              border: "none",
+              color: "rgba(255, 255, 255, 0.45)",
+              cursor: "not-allowed",
+              padding: "0.6rem 1rem",
+              textAlign: "left",
+              font: "inherit",
+            }}
+          >
+            <Icon
+              src="/icons/lock-white.svg"
+              className="icon"
+              aria-hidden="true"
+              style={{ opacity: 0.5 }}
+            />
+            <span className="description" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              Surat Menyurat
+              <span
+                style={{
+                  fontSize: "10px",
+                  padding: "2px 6px",
+                  borderRadius: "4px",
+                  backgroundColor: "rgba(255, 255, 255, 0.15)",
+                  color: "#ffc107",
+                  fontWeight: "500",
+                  lineHeight: "1",
+                }}
+              >
+                Segera Hadir
+              </span>
+            </span>
+          </button>
+        </div>
+
+        {/* Berkas Siswa */}
         <div className="list-item">
           <Link
             href="/berkas_siswa"
@@ -671,7 +732,7 @@ export default function Sidebar() {
         </div>
 
         {/* IJAZAH */}
-        {(role === "admin" || role === "superuser") && (
+        {isAdminOrSuper && (
           <div
             className={`list-item parent-dropdown ${
               openMenu === "ijazah" ? "open" : ""
@@ -874,7 +935,7 @@ export default function Sidebar() {
           <a
             href="#"
             className={`dropdown-toggle ${isParentActive(
-              "induk_siswa" ? "active" : ""
+              "induk_siswa" ? "active" : "",
             )}`}
             onClick={(e) => toggleDropdown("induk siswa", e)}
             data-tooltip="Buku Induk Siswa"
@@ -895,46 +956,133 @@ export default function Sidebar() {
             }`}
           >
             <li>
-              <Link
-                href="#"
-                className={isActive("/buku_induk") ? "active" : ""}
-                data-tooltip="Buku Induk"
+              <button
+                type="button"
+                disabled
+                data-tooltip="Buku Induk (Segera Hadir)"
+                className="sidebar-btn-disabled"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  width: "100%",
+                  background: "none",
+                  border: "none",
+                  color: "rgba(255, 255, 255, 0.45)",
+                  cursor: "not-allowed",
+                  padding: "0.6rem 1rem",
+                  textAlign: "left",
+                  font: "inherit",
+                }}
               >
                 <Icon
-                  src="/icons/number-seven-white.svg"
+                  src="/icons/lock-white.svg"
                   className="icon"
                   aria-hidden="true"
+                  style={{ opacity: 0.5 }}
                 />
-                <span className="description">Buku Induk</span>
-              </Link>
+                <span className="description" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  Buku Induk
+                  <span
+                    style={{
+                      fontSize: "10px",
+                      padding: "2px 6px",
+                      borderRadius: "4px",
+                      backgroundColor: "rgba(255, 255, 255, 0.15)",
+                      color: "#ffc107",
+                      fontWeight: "500",
+                      lineHeight: "1",
+                    }}
+                  >
+                    Segera Hadir
+                  </span>
+                </span>
+              </button>
             </li>
             <li>
-              <Link
-                href="#"
-                className={isActive("/buku_kleper") ? "active" : ""}
-                data-tooltip="Kleper"
+              <button
+                type="button"
+                disabled
+                data-tooltip="Kleper (Segera Hadir)"
+                className="sidebar-btn-disabled"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  width: "100%",
+                  background: "none",
+                  border: "none",
+                  color: "rgba(255, 255, 255, 0.45)",
+                  cursor: "not-allowed",
+                  padding: "0.6rem 1rem",
+                  textAlign: "left",
+                  font: "inherit",
+                }}
               >
                 <Icon
-                  src="/icons/number-eight-white.svg"
+                  src="/icons/lock-white.svg"
                   className="icon"
                   aria-hidden="true"
+                  style={{ opacity: 0.5 }}
                 />
-                <span className="description">Kleper</span>
-              </Link>
+                <span className="description" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  Kleper
+                  <span
+                    style={{
+                      fontSize: "10px",
+                      padding: "2px 6px",
+                      borderRadius: "4px",
+                      backgroundColor: "rgba(255, 255, 255, 0.15)",
+                      color: "#ffc107",
+                      fontWeight: "500",
+                      lineHeight: "1",
+                    }}
+                  >
+                    Segera Hadir
+                  </span>
+                </span>
+              </button>
             </li>
             <li>
-              <Link
-                href="#"
-                className={isActive("/buku_leger") ? "active" : ""}
-                data-tooltip="Leger"
+              <button
+                type="button"
+                disabled
+                data-tooltip="Leger (Segera Hadir)"
+                className="sidebar-btn-disabled"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  width: "100%",
+                  background: "none",
+                  border: "none",
+                  color: "rgba(255, 255, 255, 0.45)",
+                  cursor: "not-allowed",
+                  padding: "0.6rem 1rem",
+                  textAlign: "left",
+                  font: "inherit",
+                }}
               >
                 <Icon
-                  src="/icons/number-nine-white.svg"
+                  src="/icons/lock-white.svg"
                   className="icon"
                   aria-hidden="true"
+                  style={{ opacity: 0.5 }}
                 />
-                <span className="description">Leger</span>
-              </Link>
+                <span className="description" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  Leger
+                  <span
+                    style={{
+                      fontSize: "10px",
+                      padding: "2px 6px",
+                      borderRadius: "4px",
+                      backgroundColor: "rgba(255, 255, 255, 0.15)",
+                      color: "#ffc107",
+                      fontWeight: "500",
+                      lineHeight: "1",
+                    }}
+                  >
+                    Segera Hadir
+                  </span>
+                </span>
+              </button>
             </li>
           </ul>
         </div>
@@ -942,8 +1090,8 @@ export default function Sidebar() {
         {/* MENU BAWAH */}
         <div className="line" />
 
-        {/* Settings */}
-        {(role === "admin" || role === "superuser") && (
+        {/* Settings (✅ sekarang bisa muncul via permission) */}
+        {canShowSettingsMenu && (
           <div
             className={`list-item parent-dropdown ${
               openMenu === "settings" ? "open" : ""
@@ -953,7 +1101,7 @@ export default function Sidebar() {
             <a
               href="#"
               className={`dropdown-toggle ${isParentActive(
-                "settings" ? "active" : ""
+                "settings" ? "active" : "",
               )}`}
               onClick={(e) => toggleDropdown("settings", e)}
               data-tooltip="Settings"
@@ -973,53 +1121,89 @@ export default function Sidebar() {
                 initialized ? "" : "no-transition"
               }`}
             >
-              <li>
-                <Link
-                  href="#"
-                  className={isActive("/setting") ? "active" : ""}
-                  data-tooltip="Setting"
-                >
-                  <Icon
-                    src="/icons/settings-white.svg"
-                    className="icon"
-                    aria-hidden="true"
-                  />
-                  <span className="description">Setting</span>
-                </Link>
-              </li>
-              {/* Register: HANYA TAMPIL JIKA ADMIN ATAU SUPERUSER */}
+              {/* Setting page hanya untuk admin/superuser atau permission settings/access */}
+              {canOpenSettingsPage && (
+                <li>
+                  <Link
+                    href="/settings"
+                    className={isActive("/setting") ? "active" : ""}
+                    data-tooltip="Setting"
+                  >
+                    <Icon
+                      src="/icons/settings-white.svg"
+                      className="icon"
+                      aria-hidden="true"
+                    />
+                    <span className="description">Setting</span>
+                  </Link>
+                </li>
+              )}
 
-              <li>
-                <Link
-                  href="#"
-                  className={isActive("/register") ? "active" : ""}
-                  onClick={() => setIsRegisterOpen(true)}
-                  data-tooltip="Register"
-                >
-                  <Icon
-                    src="/icons/add-profile-white.svg"
-                    className="icon"
-                    aria-hidden="true"
-                  />
-                  <span className="description">Register</span>
-                </Link>
-              </li>
+              {/* Register tampil jika admin/superuser ATAU punya permission user.create */}
+              {canRegister && (
+                <li>
+                  <Link
+                    href="#"
+                    className={isActive("/register") ? "active" : ""}
+                    onClick={() => setIsRegisterOpen(true)}
+                    data-tooltip="Register"
+                  >
+                    <Icon
+                      src="/icons/add-profile-white.svg"
+                      className="icon"
+                      aria-hidden="true"
+                    />
+                    <span className="description">Register</span>
+                  </Link>
+                </li>
+              )}
 
-              {/* Backup & Restore */}
-              <li>
-                <Link
-                  href="/backup_restore"
-                  className={isActive("/backup_restore") ? "active" : ""}
-                  data-tooltip="Backup & Restore"
-                >
-                  <Icon
-                    src="/icons/archive-white.svg"
-                    className="icon"
-                    aria-hidden="true"
-                  />
-                  <span className="description">Backup & Restore</span>
-                </Link>
-              </li>
+              {/* Backup & Restore (TD-011 FIXED: Disabled placeholder) */}
+              {isAdminOrSuper && (
+                <li>
+                  <button
+                    type="button"
+                    disabled
+                    data-tooltip="Backup & Restore (Segera Hadir)"
+                    className="sidebar-btn-disabled"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      width: "100%",
+                      background: "none",
+                      border: "none",
+                      color: "rgba(255, 255, 255, 0.45)",
+                      cursor: "not-allowed",
+                      padding: "0.6rem 1rem",
+                      textAlign: "left",
+                      font: "inherit",
+                    }}
+                  >
+                    <Icon
+                      src="/icons/lock-white.svg"
+                      className="icon"
+                      aria-hidden="true"
+                      style={{ opacity: 0.5 }}
+                    />
+                    <span className="description" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                      Backup & Restore
+                      <span
+                        style={{
+                          fontSize: "10px",
+                          padding: "2px 6px",
+                          borderRadius: "4px",
+                          backgroundColor: "rgba(255, 255, 255, 0.15)",
+                          color: "#ffc107",
+                          fontWeight: "500",
+                          lineHeight: "1",
+                        }}
+                      >
+                        Segera Hadir
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         )}
@@ -1071,7 +1255,6 @@ export default function Sidebar() {
         isOpen={isRegisterOpen}
         onClose={() => setIsRegisterOpen(false)}
         onSuccess={() => {
-          // Kode untuk refresh daftar user jika ada
           console.log("User berhasil ditambahkan, refresh list...");
           setIsRegisterOpen(false);
         }}
