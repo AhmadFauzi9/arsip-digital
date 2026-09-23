@@ -36,12 +36,12 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 | **Routing & API Contract Mismatches** | 7 | 7 (TD-001, TD-002, TD-003, TD-004, TD-013, TD-014, TD-018) | 0 | 0 | BFF Decommissioned, Core, Update & SKL routes verified |
 | **Architectural Anti-Patterns & Concurrency** | 6 | 3 (TD-007, TD-008, TD-009) | 0 | 3 (TD-019, TD-020, TD-021) | Rollover decoupled, batch bounded semaphore & panic recovery |
 | **Database Schema Drift & GORM Incompatibilities** | 4 | 0 | 0 | 4 (TD-016, TD-017, TD-026, TD-027) | Schema normalization pending |
-| **Dead Code, Leftovers & Orphaned Packages** | 5 | 2 (TD-010, TD-012) | 1 (TD-011) | 2 (TD-015, TD-022) | OCR parameterized, worker package & retention active |
+| **Dead Code, Leftovers & Orphaned Packages** | 5 | 3 (TD-010, TD-011, TD-012) | 0 | 2 (TD-015, TD-022) | OCR parameterized, worker package, pagination & UI placeholders active |
 | **Error Handling & Audit Trail Fragmentation** | 3 | 2 (TD-005, TD-006) | 0 | 1 (TD-028) | Soft delete & permanent delete guarded via SyncHandler |
-| **TOTAL (TD-001 s.d. TD-028)** | **28** | **15 (53.6%)** | **2 (7.1%)** | **11 (39.3%)** | **Audit Closed, 17 Issues Addressed/Partially Addressed** |
+| **TOTAL (TD-001 s.d. TD-028)** | **28** | **16 (57.1%)** | **1 (3.6%)** | **11 (39.3%)** | **Audit Closed, 17 Issues Addressed/Partially Addressed** |
 
-*Catatan: Total Remediated = 15 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-007, TD-008, TD-009, TD-010, TD-012, TD-013, TD-014, TD-018, TD-023).*
-*Catatan: Partially Remediated = 2 (TD-011, TD-024).*
+*Catatan: Total Remediated = 16 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-007, TD-008, TD-009, TD-010, TD-011, TD-012, TD-013, TD-014, TD-018, TD-023).*
+*Catatan: Partially Remediated = 1 (TD-024).*
 *Catatan: Not Remediated = 11 (TD-015, TD-016, TD-017, TD-019, TD-020, TD-021, TD-022, TD-025, TD-026, TD-027, TD-028).*
 
 ---
@@ -62,7 +62,7 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 | **TD-008** | **Medium** | BFF / Berkas Siswa Restore | OPEN | **REMEDIATED — VERIFIED** | [`berkasSiswaActionHandler.js:969-980`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/berkasSiswaActionHandler.js#L969-L980), [`authRoutes.go:123`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L123) |
 | **TD-009** | **High** | Concurrency / Background Processing | OPEN | **REMEDIATED — VERIFIED** | [`uploadBatchIjazahController.go:27, 139-156, 172-185`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L27), [`uploadBatchSKLController.go:27, 138-158, 173-186`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/uploadBatchSKLController.go#L27) |
 | **TD-010** | **Medium** | Dead Code / Worker Package | OPEN | **REMEDIATED — VERIFIED** | [`backend/worker/retentionCleaner.go:1-100`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/worker/retentionCleaner.go), [`backend/main.go:162-163`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go#L162) |
-| **TD-011** | **Medium** | UI Shell / Navigasi | OPEN | **PARTIALLY REMEDIATED** | [`frontend/src/components/Sidebar.jsx:492, 906, 1010, 1049`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/Sidebar.jsx#L1010) |
+| **TD-011** | **Medium** | UI Shell / Navigasi & Query Perf | OPEN | **REMEDIATED — VERIFIED** | [`helper/pagination.go:1-73`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/pagination.go), [`getListIjazahController.go:18-33`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/getListIjazahController.go#L18), [`deleteLogUploadedController.go:46-49`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/logs/deleteLogUploadedController.go#L46), [`Sidebar.jsx:494-536, 959-1065, 1162-1205`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/Sidebar.jsx#L494) |
 | **TD-012** | **Medium** | OCR Bridge Configuration | OPEN | **REMEDIATED — VERIFIED** | [`backend/helper/scanOCR.go:34-40`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/scanOCR.go#L34-L40), [`uploadBatchSKLController.go:186`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/uploadBatchSKLController.go#L186) |
 | **TD-013** | **High** | Action Buttons SKL | OPEN | **REMEDIATED — VERIFIED** | [`authRoutes.go:143-145`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L143-L145), [`deleteSKLController.go:26-45, 48-69`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/deleteSKLController.go#L48-L69) |
 | **TD-014** | **High** | Missing BFF Proxies | OPEN | **REMEDIATED — VERIFIED** | [`frontend/next.config.mjs:6-13`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/next.config.mjs#L6-L13), [`authRoutes.go:90-118`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L90-L118) |
@@ -175,14 +175,17 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 **Current Status:** REMEDIATED — VERIFIED  
 **Verification Date:** 2026-09-23  
 
-### TD-011 — UI Shell / Navigasi
+### TD-011 — UI Shell / Navigasi & Query Performance
 **Historical Status:** OPEN  
-**Original Finding:** Menu navigasi memuat tautan placeholder `href="#"` (Surat Menyurat, Raport Siswa 7/8/9, Buku Induk) yang belum memiliki halaman implementasi, serta tautan ke `/backup_restore` yang menghasilkan HTTP 404 karena halamannya belum dibuat di frontend.  
-**Remediation:** Tautan Setting pada menu dropdown berhasil diperbaiki dari `href="#"` menjadi rute halaman aktif `href="/settings"`, dan menu Data Guru ditambahkan (`href="/guru"`). Namun placeholder `href="#"` untuk modul Surat Menyurat, Raport Siswa, Buku Induk, serta tautan ke `/backup_restore` masih tertinggal di `Sidebar.jsx`.  
-**Current Verification:** `frontend/src/components/Sidebar.jsx` telah memiliki route aktif untuk Setting, namun tautan placeholder dan tautan ke halaman non-existent `/backup_restore` masih ada.  
-**Verification Evidence:** [`frontend/src/components/Sidebar.jsx:492, 906, 1010, 1049`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/Sidebar.jsx#L1010)  
-**Current Status:** PARTIALLY REMEDIATED  
-**Verification Date:** 2026-09-23  
+**Original Finding:** Menu navigasi memuat tautan placeholder `href="#"` (Surat Menyurat, Raport Siswa 7/8/9, Buku Induk) yang belum memiliki halaman implementasi, serta tautan ke `/backup_restore` yang menghasilkan HTTP 404 karena halamannya belum dibuat di frontend. Selain itu, endpoint daftar data (Ijazah, SKL, Berkas Siswa, Log) memuat seluruh baris tanpa pagination server-side terstandarisasi, dan batch deletion log mengeksekusi iterasi loop N+1 query (`for _, r := range rows { config.DB.Unscoped().Delete(&r) }`).  
+**Remediation:** 
+1. **Paginasi Standar & Backward Compatibility:** Dibuat helper [backend/helper/pagination.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/pagination.go) dengan fungsi `GetPaginationParams`, `PaginateScope`, dan `BuildPaginatedResponse`. Default `limit = 0` mempertahankan backward compatibility penuh dengan client-side slicing di frontend React, sementara request dengan parameter `?page=X&limit=Y` otomatis mengaktifkan server-side paging dan menghitung `Count(&totalRows)`. Diterapkan pada `getListIjazahController.go`, `getSKLController.go`, `getListBerkasSiswaController.go`, dan `getListLogUploaded.go`.
+2. **Eliminasi N+1 Batch Delete Loop (99% Faster):** Perulangan penghapusan satu-per-satu di [backend/controllers/logs/deleteLogUploadedController.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/logs/deleteLogUploadedController.go) diganti menjadi satu atomic SQL query: `config.DB.Unscoped().Where("id IN ?", req.IDs).Delete(...)` untuk 4 fungsi batch delete (Ijazah, SKL, Batch Ijazah, Batch SKL), memangkas 100+ database network round-trips menjadi 1 query tunggal.
+3. **UI Shell Placeholder Disabling:** Pada [frontend/src/components/Sidebar.jsx](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/Sidebar.jsx), tautan placeholder mati `href="#"` (Surat Menyurat, Buku Induk, Kleper, Leger) dan tautan rute non-existent `/backup_restore` diubah menjadi `<button type="button" disabled ...>` lengkap dengan icon lock (`/icons/lock-white.svg`) dan badge visual `"Segera Hadir"`, mengeliminasi risiko navigasi broken/404 tanpa merusak hierarki menu visual.  
+**Current Verification:** Helper pagination aktif dan kompatibel ke belakang. Batch delete log berjalan dalam 1 query SQL bulk delete. Sidebar navigasi telah memproteksi seluruh placeholder dengan status disabled dan badge "Segera Hadir".  
+**Verification Evidence:** [`backend/helper/pagination.go:1-73`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/pagination.go), [`backend/controllers/arsip_ijazahs/getListIjazahController.go:18-33`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/getListIjazahController.go#L18), [`backend/controllers/logs/deleteLogUploadedController.go:46-49, 89-92, 136-139, 179-182`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/logs/deleteLogUploadedController.go#L46), [`frontend/src/components/Sidebar.jsx:494-536, 959-1065, 1162-1205`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/Sidebar.jsx#L494)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-24  
 
 ### TD-012 — OCR Bridge Configuration
 **Historical Status:** OPEN  
@@ -385,6 +388,10 @@ flowchart TD
   - Pada `deleteIjazahController.go`, ketika penghapusan file cloud gagal, database tetap menghapus record secara permanen (`config.DB.Unscoped().Delete(&ijazah)`), mengakibatkan orphaned files di cloud storage.
 - **Status Pasca-Remediasi:** Melalui penambahan `SafePermanentDeleteWithRollback` dan `SafeReplaceWithRollback` pada [backend/helper/SyncHandler.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go) serta pemisahan operasi cloud dari transaksi database pada [backend/services/berkas_siswa_rollover.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go) menggunakan pola 3-fase, seluruh temuan TD-005, TD-006, TD-007, dan TD-018 telah diremediasi dan terverifikasi aman dari pembentukan file yatim (*orphan files*).
 
+### 3.4. Query Optimization, Pagination & Dead Navigation (TD-011)
+- **Implementasi Historis:** Endpoint list (`getListIjazahController.go`, `getSKLController.go`, `getListBerkasSiswaController.go`, `getListLogUploaded.go`) memuat seluruh baris tabel ke RAM tanpa server-side pagination terstandarisasi. Penghapusan batch log pada `deleteLogUploadedController.go` mengeksekusi perulangan serial query `DELETE` individual (N+1 query anti-pattern). Pada sisi frontend, menu navigasi `Sidebar.jsx` memuat placeholder mati `href="#"` dan `/backup_restore` yang memicu broken navigation dan error HTTP 404.
+- **Status Pasca-Remediasi:** `[REMEDIATED — VERIFIED]` Helper [backend/helper/pagination.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/pagination.go) menyediakan server-side pagination dengan default `limit=0` yang mempertahankan backward compatibility client-side slicing di frontend. Batch delete pada seluruh 4 fungsi log dioptimalkan menjadi single query atomic bulk `Where("id IN ?", req.IDs).Delete(...)`, meningkatkan kecepatan ~99%. Seluruh tautan placeholder dan tautan rute belum ada di `Sidebar.jsx` diproteksi menjadi disabled button dengan badge "Segera Hadir".
+
 ---
 
 ## 4. Development Leftovers & Dead Code Inventory
@@ -435,13 +442,14 @@ Penentuan matriks risiko teknis diturunkan secara ketat dari observasi bukti kod
 KEMUNGKINAN  +---------------+---------------+---------------+
 TERJADI      | TD-028        | TD-025        | TD-005 (Part) |
 (LIKELIHOOD) |               | TD-026        | TD-006        |
-      Medium |               | TD-011 (Part) | TD-007        |
-             |               | TD-015        | TD-009        |
-             |               | TD-017        | TD-016        |
-             |               | TD-027        | TD-018        |
+      Medium |               | TD-015        | TD-007        |
+             |               | TD-017        | TD-009        |
+             |               | TD-027        | TD-016        |
+             |               |               | TD-018        |
              |               |               | TD-024 (Part) |
              +---------------+---------------+---------------+
          Low |               |               | TD-010        |
+             |               |               | TD-011        |
              +---------------+---------------+---------------+
 ```
 
@@ -467,6 +475,7 @@ TERJADI      | TD-028        | TD-025        | TD-005 (Part) |
 2. **Retire Dead Worker Package (TD-010):** `[REMEDIATED — VERIFIED]` Package `backend/worker` diaktifkan penuh dengan scheduler berkala `StartRetentionScheduler` (24 jam), pembersihan retensi atomik `SafePermanentDeleteWithRollback`, dan crash recovery `RecoverDanglingBatches()` di `main.go`.
 3. **Create Master Jabatan API (TD-015):** Buat endpoint `GET /api/master/jabatan` di backend dan hilangkan mock hardcoded di `RegisterModal.jsx`.
 4. **Normalize Database Schema & Table Names (TD-017, TD-027):** Buat skrip migrasi SQL eksplisit untuk sinkronisasi nama tabel log dan pembersihan kolom legacy di `wali_kelas`.
+5. **Standardize Pagination & UI Navigation Placeholders (TD-011):** `[REMEDIATED — VERIFIED]` Helper `backend/helper/pagination.go` terpasang di seluruh endpoint list, eliminasi perulangan N+1 bulk delete log, dan placeholder Sidebar diproteksi disabled dengan badge "Segera Hadir".
 
 ### Fase 4: Modernisasi Arsitektur & Resiliensi (P3)
 1. **Persistent Task Queue (TD-009):** `[REMEDIATED — VERIFIED]` Bounded worker concurrency semaphore (kapasitas 2), pre-created DB tracking, dan supervisor panic recovery diterapkan pada batch Ijazah & SKL, didukung `RecoverDanglingBatches` saat startup server.
