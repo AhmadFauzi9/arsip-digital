@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -22,6 +23,9 @@ import (
 var tahunLulusRegex = regexp.MustCompile(`^\d{4}-\d{4}$`)
 
 const MaxFilesPerBatch = 50
+
+// TD-009 FIXED: Concurrency semaphore untuk membatasi beban CPU/RAM OCR simultan
+var batchUploadSem = make(chan struct{}, 2)
 
 func UploadIjazahBatch(c *gin.Context) {
 	// 1. Setup ID & User
@@ -132,8 +136,27 @@ func UploadIjazahBatch(c *gin.Context) {
 		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 	}
 
-	// 6. Start Async Processing
-	go processBatchAsync(batchID, userID, tempDir, extractedDir, pdfFiles, siswaList, storageType)
+	// TD-009 FIXED: Pre-create tracking record di DB sebelum proses async dimulai
+	now := time.Now()
+	_ = config.DB.Create(&models.LogUploadBatchIjazah{
+		BatchID:        batchID,
+		Status:         "processing",
+		TotalFiles:     totalFiles,
+		FilesProcessed: 0,
+		FilesSukses:    0,
+		FilesGagal:     0,
+		Message:        "Batch sedang diproses di antrean worker",
+		StartTime:      now,
+		UploadedBy:     userID,
+	})
+
+	// 6. Start Async Processing dengan managed bounded semaphore (TD-009)
+	go func() {
+		batchUploadSem <- struct{}{}
+		defer func() { <-batchUploadSem }()
+
+		processBatchAsync(batchID, userID, tempDir, extractedDir, pdfFiles, siswaList, storageType)
+	}()
 
 	c.JSON(http.StatusOK, gin.H{
 		"message":  "Batch upload diterima dan sedang diproses di latar belakang.",
@@ -146,11 +169,26 @@ func UploadIjazahBatch(c *gin.Context) {
 func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string, files []os.DirEntry, siswaList []common.DataSiswaExel, storageType string) {
 	defer os.RemoveAll(tempDir)
 
+	// TD-009 FIXED: Supervisor panic recovery mencegah batch menggantung
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("[PANIC RECOVER] processBatchAsync batchID=%s: %v", batchID, r)
+			finish := time.Now()
+			config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]any{
+				"status":      "gagal total",
+				"message":     fmt.Sprintf("Worker panic crash: %v", r),
+				"finish_time": &finish,
+			})
+			updateRedisProgress(batchID, "failed", len(files), len(files), 0, len(files))
+		}
+	}()
+
 	totalFiles := len(files)
 	var sukses, gagal []string
 	now := time.Now()
 	const MB = 1024 * 1024
 	maxSizeMB := 2
+	targetFolder := config.GetEnv("DROPBOX_MAIN_FOLDER", "/Arsip Ijazah")
 
 	updateRedisProgress(batchID, "processing", 0, totalFiles, 0, 0)
 
@@ -162,7 +200,6 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			matchedSiswa *common.DataSiswaExel
 			namaFileBaru string
 			newPath      string
-			uploadResult helper.UploadResult
 			filePDF      *os.File
 			skl          models.SKL
 			save         models.ArsipIjazah
@@ -262,21 +299,6 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 		}
 		// --------------------------------------------------------
 
-		// Upload
-		filePDF, err = os.Open(newPath)
-		if err != nil {
-			errorReason = "Gagal membuka file"
-			os.Remove(newPath)
-			goto HandleError
-		}
-		uploadResult, err = helper.UploadFile(storageType, filePDF, namaFileBaru, "")
-		filePDF.Close()
-		if err != nil {
-			errorReason = "Gagal upload: " + err.Error()
-			os.Remove(newPath)
-			goto HandleError
-		}
-
 		// Prepare DB Data
 		{
 			tempatLahir := ocrResult.TempatLahir
@@ -308,8 +330,6 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 				Kelas:        strings.ToUpper(helper.SanitizeUTF8(matchedSiswa.Kelas)),
 				TahunLulus:   helper.SanitizeUTF8(finalTahunLulus),
 				NamaFile:     namaFileBaru,
-				LinkDrive:    uploadResult.Link,
-				DriveFileID:  uploadResult.FileID,
 				StorageType:  storageType,
 				Keterangan:   helper.SanitizeUTF8(helper.NormalizeKeterangan(matchedSiswa.Keterangan)),
 				NoIjazah:     finalNoIjazah,                                 // Pointer
@@ -318,15 +338,28 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 			}
 		}
 
-		if err := config.DB.Create(&save).Error; err != nil {
-			helper.DeleteFile(storageType, uploadResult.FileID)
+		// Upload & Simpan Transaksional (Rollback otomatis jika DB gagal)
+		filePDF, err = os.Open(newPath)
+		if err != nil {
+			errorReason = "Gagal membuka file"
 			os.Remove(newPath)
+			goto HandleError
+		}
 
+		_, err = helper.SafeUploadWithRollback(storageType, filePDF, namaFileBaru, targetFolder, func(uploadRes helper.UploadResult) error {
+			save.LinkDrive = uploadRes.Link
+			save.DriveFileID = uploadRes.FileID
+			return config.DB.Create(&save).Error
+		})
+		filePDF.Close()
+
+		if err != nil {
+			os.Remove(newPath)
 			// Jika error duplikat (1062), tampilkan pesan yang lebih informatif (termasuk status Trash)
 			if friendly, ok := TryBuildFriendlyDuplicateMessageFromDBErr(err, save.NamaSiswa); ok {
 				errorReason = friendly
 			} else {
-				errorReason = "DB Error: " + err.Error()
+				errorReason = err.Error()
 			}
 			goto HandleError
 		}
@@ -366,17 +399,15 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 		}
 	}
 
-	_ = config.DB.Create(&models.LogUploadBatchIjazah{
-		BatchID:        batchID,
-		Status:         finalStatus,
-		TotalFiles:     totalFiles,
-		FilesProcessed: len(sukses) + len(gagal),
-		FilesSukses:    len(sukses),
-		FilesGagal:     len(gagal),
-		Message:        fmt.Sprintf("Batch selesai. Sukses: %d, Gagal: %d", len(sukses), len(gagal)),
-		StartTime:      now,
-		FinishTime:     &now,
-		UploadedBy:     userID,
+	// TD-009 FIXED: Update record status akhir batch yang telah diinisialisasi
+	finishNow := time.Now()
+	config.DB.Model(&models.LogUploadBatchIjazah{}).Where("batch_id = ?", batchID).Updates(map[string]any{
+		"status":          finalStatus,
+		"files_processed": len(sukses) + len(gagal),
+		"files_sukses":    len(sukses),
+		"files_gagal":     len(gagal),
+		"message":         fmt.Sprintf("Batch selesai. Sukses: %d, Gagal: %d", len(sukses), len(gagal)),
+		"finish_time":     &finishNow,
 	})
 }
 

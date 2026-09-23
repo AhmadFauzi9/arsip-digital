@@ -7,10 +7,13 @@ import (
 	"arsip-digital/backend/middleware"
 	"arsip-digital/backend/models"
 	"arsip-digital/backend/routes"
+	"arsip-digital/backend/seed"
+	"arsip-digital/backend/worker"
 	"fmt"
 	"log"
 	"os"
 	"os/exec"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -117,6 +120,15 @@ func main() {
 		&models.WaliKelas{},
 		&models.BerkasSiswaArsip{},
 		&models.BerkasSiswaTrash{},
+
+		// Permission models (pastikan model ini memang ada di project kamu)
+		&models.Permission{},
+		&models.RolePermission{},
+		&models.UserPermission{},
+
+		&models.MasterKoordinator{},
+		&models.Koordinator{},
+		&models.MasterMapel{},
 	}
 
 	if err := config.DB.AutoMigrate(allModels...); err != nil {
@@ -127,6 +139,12 @@ func main() {
 
 	// 🔹 SEED SUPERUSER (Jalankan setelah migrasi)
 	SeedSuperuser()
+
+	// 🔹 Seed permission otomatis (menggantikan tombol bootstrap)
+	if err := seed.EnsurePermissions(config.DB); err != nil {
+		// dibuat non-fatal agar behaviour aplikasi yang sudah ada tidak “mati total”
+		log.Printf("[WARN] EnsurePermissions gagal: %v", err)
+	}
 
 	// 🔹 Pastikan setting storage_type sudah ada
 	var settingCount int64
@@ -140,6 +158,10 @@ func main() {
 			log.Println("[INIT] storage_type default diset ke DROPBOX")
 		}
 	}
+
+	// 🔹 Worker Package & Schedulers (TD-010 & TD-009 Dangling Recovery)
+	worker.RecoverDanglingBatches()
+	worker.StartRetentionScheduler(24 * time.Hour)
 
 	// Routing backend & frontend
 	r := gin.Default()

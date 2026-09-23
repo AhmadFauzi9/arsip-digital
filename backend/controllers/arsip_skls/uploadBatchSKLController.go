@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -22,6 +23,9 @@ import (
 var tahunLulusRegexSKL = regexp.MustCompile(`^\d{4}-\d{4}$`)
 
 const MaxFilesPerBatch = 50
+
+// TD-009 FIXED: Concurrency semaphore untuk membatasi beban CPU/RAM OCR SKL simultan
+var batchUploadSKLSem = make(chan struct{}, 2)
 
 func UploadBatchSKL(c *gin.Context) {
 	// 1. Setup Batch ID & User ID
@@ -131,8 +135,28 @@ func UploadBatchSKL(c *gin.Context) {
 		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 	}
 
-	// 6. Jalankan Proses Async (Goroutine)
-	go processBatchSKLAsync(batchID, userID, tempDir, extractedDir, pdfFiles, siswaList, storageType)
+	// TD-009 FIXED: Pre-create tracking record di DB sebelum proses async dimulai
+	now := time.Now()
+	_ = config.DB.Create(&models.LogUploadBatchSKL{
+		BatchID:        batchID,
+		Status:         "processing",
+		TotalFiles:     totalFiles,
+		FilesProcessed: 0,
+		FilesSukses:    0,
+		FilesGagal:     0,
+		Message:        "Batch SKL sedang diproses di antrean worker",
+		StartTime:      now,
+		UploadedBy:     userID,
+		CreatedAt:      now,
+	})
+
+	// 6. Jalankan Proses Async dengan managed bounded semaphore (TD-009)
+	go func() {
+		batchUploadSKLSem <- struct{}{}
+		defer func() { <-batchUploadSKLSem }()
+
+		processBatchSKLAsync(batchID, userID, tempDir, extractedDir, pdfFiles, siswaList, storageType)
+	}()
 
 	// 7. Return Response Cepat
 	c.JSON(http.StatusOK, gin.H{
@@ -146,11 +170,26 @@ func UploadBatchSKL(c *gin.Context) {
 func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir string, files []os.DirEntry, siswaList []common.DataSiswaExel, storageType string) {
 	defer os.RemoveAll(tempDir)
 
+	// TD-009 FIXED: Supervisor panic recovery mencegah batch menggantung
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("[PANIC RECOVER] processBatchSKLAsync batchID=%s: %v", batchID, r)
+			finish := time.Now()
+			config.DB.Model(&models.LogUploadBatchSKL{}).Where("batch_id = ?", batchID).Updates(map[string]any{
+				"status":      "gagal total",
+				"message":     fmt.Sprintf("Worker panic crash: %v", r),
+				"finish_time": &finish,
+			})
+			updateRedisProgressSKL(batchID, "failed", len(files), len(files), 0, len(files))
+		}
+	}()
+
 	totalFiles := len(files)
 	var sukses, gagal []string
 	now := time.Now()
 	const MB = 1024 * 1024
 	maxSizeMB := 1
+	targetFolder := config.GetEnv("DROPBOX_MAIN_FOLDER_SKL", "/Arsip SKL")
 
 	// Init Redis Progress
 	updateRedisProgressSKL(batchID, "processing", 0, totalFiles, 0, 0)
@@ -164,7 +203,6 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 			namaFileBaru string
 			newPath      string
 			existing     models.SKL
-			uploadResult helper.UploadResult
 			filePDF      *os.File
 			save         models.SKL
 		)
@@ -239,22 +277,7 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 			goto HandleError
 		}
 
-		// 6. Upload Cloud
-		filePDF, err = os.Open(newPath)
-		if err != nil {
-			errorReason = "Gagal membuka file"
-			os.Remove(newPath)
-			goto HandleError
-		}
-		uploadResult, err = helper.UploadFile(storageType, filePDF, namaFileBaru, "")
-		filePDF.Close()
-		if err != nil {
-			errorReason = "Gagal upload: " + err.Error()
-			os.Remove(newPath)
-			goto HandleError
-		}
-
-		// 7. Simpan DB (Gabungkan data Excel dengan OCR jika Excel kosong)
+		// 6. Siapkan Data DB (Gabungkan data Excel dengan OCR jika Excel kosong)
 		{
 			// Tempat Lahir (Fallback ke OCR jika Excel kosong, tapi biasanya Excel lengkap)
 			tempatLahir := matchedSiswa.TempatLahir
@@ -294,17 +317,29 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 				Kelas:        strings.ToUpper(helper.SanitizeUTF8(matchedSiswa.Kelas)),
 				TahunLulus:   helper.SanitizeUTF8(finalTahunLulus),
 				NamaFile:     namaFileBaru,
-				LinkDrive:    uploadResult.Link,
-				DriveFileID:  uploadResult.FileID,
 				StorageType:  storageType,
 				Keterangan:   helper.SanitizeUTF8(helper.NormalizeKeterangan(keterangan)),
 				UploadedBy:   userID,
 			}
 		}
 
-		if err := config.DB.Create(&save).Error; err != nil {
-			errorReason = "DB Error: " + err.Error()
-			helper.DeleteFile(storageType, uploadResult.FileID)
+		// 7. Upload & Simpan Transaksional (Rollback otomatis jika DB gagal)
+		filePDF, err = os.Open(newPath)
+		if err != nil {
+			errorReason = "Gagal membuka file"
+			os.Remove(newPath)
+			goto HandleError
+		}
+
+		_, err = helper.SafeUploadWithRollback(storageType, filePDF, namaFileBaru, targetFolder, func(uploadRes helper.UploadResult) error {
+			save.LinkDrive = uploadRes.Link
+			save.DriveFileID = uploadRes.FileID
+			return config.DB.Create(&save).Error
+		})
+		filePDF.Close()
+
+		if err != nil {
+			errorReason = "Gagal proses upload & simpan: " + err.Error()
 			os.Remove(newPath)
 			goto HandleError
 		}
@@ -336,18 +371,15 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 		}
 	}
 
-	_ = config.DB.Create(&models.LogUploadBatchSKL{
-		BatchID:        batchID,
-		Status:         finalStatus,
-		TotalFiles:     totalFiles,
-		FilesProcessed: len(sukses) + len(gagal),
-		FilesSukses:    len(sukses),
-		FilesGagal:     len(gagal),
-		Message:        fmt.Sprintf("Batch SKL selesai. Sukses: %d, Gagal: %d", len(sukses), len(gagal)),
-		StartTime:      now,
-		FinishTime:     &now,
-		UploadedBy:     userID,
-		CreatedAt:      time.Now(),
+	// TD-009 FIXED: Update record status akhir batch yang telah diinisialisasi
+	finishNow := time.Now()
+	config.DB.Model(&models.LogUploadBatchSKL{}).Where("batch_id = ?", batchID).Updates(map[string]any{
+		"status":          finalStatus,
+		"files_processed": len(sukses) + len(gagal),
+		"files_sukses":    len(sukses),
+		"files_gagal":     len(gagal),
+		"message":         fmt.Sprintf("Batch SKL selesai. Sukses: %d, Gagal: %d", len(sukses), len(gagal)),
+		"finish_time":     &finishNow,
 	})
 }
 
