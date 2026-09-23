@@ -33,14 +33,14 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 | Kategori Hutang Teknis | Total Temuan Historis | Remediated (Verified) | Partially Remediated | Not Remediated | Status Saat Ini |
 |---|:---:|:---:|:---:|:---:|---|
 | **Security & Environment Exposure** | 3 | 1 (TD-023) | 1 (TD-024) | 1 (TD-025) | Part-Fixed (CORS safe, env file remains) |
-| **Routing & API Contract Mismatches** | 7 | 5 (TD-001, TD-002, TD-004, TD-014, TD-018) | 0 | 2 (TD-003, TD-013) | BFF Decommissioned, Core & Update fixed, SKL path pending |
+| **Routing & API Contract Mismatches** | 7 | 7 (TD-001, TD-002, TD-003, TD-004, TD-013, TD-014, TD-018) | 0 | 0 | BFF Decommissioned, Core, Update & SKL routes verified |
 | **Architectural Anti-Patterns & Concurrency** | 6 | 1 (TD-008) | 0 | 5 (TD-007, TD-009, TD-019, TD-020, TD-021) | Async batch & loops need further refactoring |
 | **Database Schema Drift & GORM Incompatibilities** | 4 | 0 | 0 | 4 (TD-016, TD-017, TD-026, TD-027) | Schema normalization pending |
 | **Dead Code, Leftovers & Orphaned Packages** | 5 | 1 (TD-012) | 1 (TD-011) | 3 (TD-010, TD-015, TD-022) | OCR parameterized, leftovers remain |
 | **Error Handling & Audit Trail Fragmentation** | 3 | 2 (TD-005, TD-006) | 0 | 1 (TD-028) | Soft delete & permanent delete guarded via SyncHandler |
-| **TOTAL (TD-001 s.d. TD-028)** | **28** | **10 (35.7%)** | **2 (7.1%)** | **16 (57.1%)** | **Audit Closed, 12 Issues Addressed/Partially Addressed** |
+| **TOTAL (TD-001 s.d. TD-028)** | **28** | **12 (42.9%)** | **2 (7.1%)** | **14 (50.0%)** | **Audit Closed, 14 Issues Addressed/Partially Addressed** |
 
-*Catatan: Total Remediated = 10 (TD-001, TD-002, TD-004, TD-005, TD-006, TD-008, TD-012, TD-014, TD-018, TD-023).*
+*Catatan: Total Remediated = 12 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-008, TD-012, TD-013, TD-014, TD-018, TD-023).*
 
 ---
 
@@ -52,7 +52,7 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 |:---:|:---:|---|:---:|:---:|---|
 | **TD-001** | **Critical** | Autentikasi / Registrasi | OPEN | **REMEDIATED — VERIFIED** | [`backend/routes/authRoutes.go:16, 25, 34`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L34) |
 | **TD-002** | **High** | BFF / Proxy Ijazah | OPEN | **REMEDIATED — VERIFIED** | [`frontend/next.config.mjs:6-13`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/next.config.mjs#L6-L13), [`authRoutes.go:152, 165-167`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L152) |
-| **TD-003** | **High** | BFF / Proxy SKL | OPEN | **NOT REMEDIATED** | [`backend/routes/authRoutes.go:144`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144) vs [`ActionButtonsSKL.jsx:85`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L85) |
+| **TD-003** | **High** | BFF / Proxy SKL | OPEN | **REMEDIATED — VERIFIED** | [`backend/routes/authRoutes.go:144-145`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144), [`ActionButtonsSKL.jsx:85`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L85) |
 | **TD-004** | **High** | Berkas Siswa Deletion | OPEN | **REMEDIATED — VERIFIED** | [`frontend/src/app/api_backup_old/`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/app/api_backup_old/), [`authRoutes.go:120-130`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L120-L130) |
 | **TD-005** | **High** | Storage / Ijazah Soft Delete | OPEN | **REMEDIATED — VERIFIED** | [`deleteIjazahController.go:75-81, 152-159`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/deleteIjazahController.go#L75-L81) |
 | **TD-006** | **High** | Storage / Ijazah Permanent Delete | OPEN | **REMEDIATED — VERIFIED** | [`deleteIjazahController.go:187-195, 224-232`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/deleteIjazahController.go#L187-L195), [`SyncHandler.go:106-128`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go#L106-L128) |
@@ -62,7 +62,7 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 | **TD-010** | **Medium** | Dead Code / Worker Package | OPEN | **NOT REMEDIATED** | [`backend/worker/`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/worker/), [`backend/main.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go) |
 | **TD-011** | **Medium** | UI Shell / Navigasi | OPEN | **PARTIALLY REMEDIATED** | [`frontend/src/components/Sidebar.jsx:492, 906, 1010, 1049`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/Sidebar.jsx#L1010) |
 | **TD-012** | **Medium** | OCR Bridge Configuration | OPEN | **REMEDIATED — VERIFIED** | [`backend/helper/scanOCR.go:34-40`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/scanOCR.go#L34-L40), [`uploadBatchSKLController.go:186`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/uploadBatchSKLController.go#L186) |
-| **TD-013** | **High** | Action Buttons SKL | OPEN | **NOT REMEDIATED** | [`ActionButtonsSKL.jsx:73, 85`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L73) vs [`authRoutes.go:144`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144) |
+| **TD-013** | **High** | Action Buttons SKL | OPEN | **REMEDIATED — VERIFIED** | [`authRoutes.go:143-145`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L143-L145), [`deleteSKLController.go:26-45, 48-69`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/deleteSKLController.go#L48-L69) |
 | **TD-014** | **High** | Missing BFF Proxies | OPEN | **REMEDIATED — VERIFIED** | [`frontend/next.config.mjs:6-13`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/next.config.mjs#L6-L13), [`authRoutes.go:90-118`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L90-L118) |
 | **TD-015** | **Medium** | Hardcoded Mock Data di UI | OPEN | **NOT REMEDIATED** | [`frontend/src/components/RegisterModal.jsx:10-18`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/RegisterModal.jsx#L10-L18) |
 | **TD-016** | **High** | Database Schema Drift (Berkas Siswa) | OPEN | **NOT REMEDIATED** | [`backend/models/berkas_siswa.go:18, 44-47`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/berkas_siswa.go#L18) |
@@ -104,10 +104,10 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 ### TD-003 — BFF Route Mismatch (SKL Permanent Delete)
 **Historical Status:** OPEN  
 **Original Finding:** Proxy memanggil backend `${BACKEND_URL}/api/skl/delete/permanent/${id}`. Namun Gin mendaftarkan endpoint kanonikal sebagai `/api/admin/skl/permanent/delete/:id`. Fitur hapus permanen SKL via proxy gagal (HTTP 404).  
-**Remediation:** Belum dilakukan penyelarasan segmen rute. Walaupun BFF dipindahkan ke `api_backup_old`, endpoint backend Go Gin saat ini tetap mendaftarkan `skl.DELETE("/permanent/delete/:id", arsip_skls.DeleteSKL)`, sedangkan UI frontend memanggil `/api/skl/delete/permanent/${id}`.  
-**Current Verification:** Segmen path terbalik antara pemanggil UI (`/delete/permanent/`) dan backend Gin (`/permanent/delete/`), memicu HTTP 404 saat runtime.  
-**Verification Evidence:** [`backend/routes/authRoutes.go:144`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144) vs [`frontend/src/components/arsip_skl/ActionButtonsSKL.jsx:85`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L85)  
-**Current Status:** NOT REMEDIATED  
+**Remediation:** Diimplementasikan rute kanonikal `skl.DELETE("/delete/permanent/:id", arsip_skls.DeleteSKL)` pada [backend/routes/authRoutes.go:144-145](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144) yang selaras dengan pemanggilan `ActionButtonsSKL.jsx:85`. Rute historis `/permanent/delete/:id` tetap dipertahankan untuk menjaga kompatibilitas ke belakang (*backward compatibility*).  
+**Current Verification:** Router Go Gin mengekspos endpoint ganda `DELETE /api/skl/delete/permanent/:id` dan `DELETE /api/skl/permanent/delete/:id`, menyelesaikan route mismatch HTTP 404.  
+**Verification Evidence:** [`backend/routes/authRoutes.go:144-145`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144), [`frontend/src/components/arsip_skl/ActionButtonsSKL.jsx:85`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L85)  
+**Current Status:** REMEDIATED — VERIFIED  
 **Verification Date:** 2026-09-23  
 
 ### TD-004 — Dead BFF Proxies & Disabled Backend Route (Berkas Siswa Per-File Deletion)
@@ -194,10 +194,10 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 ### TD-013 — Action Buttons SKL
 **Historical Status:** OPEN  
 **Original Finding:** Komponen aktif mendefinisikan aksi restore dan permanent delete yang memanggil endpoint lokal dengan path segmen yang tidak cocok atau tidak tersedia di BFF dan Gin route registration.  
-**Remediation:** Belum diselesaikan. Komponen `ActionButtonsSKL.jsx` masih memanggil `PUT /api/skl/restore/:id` (rute restore SKL tidak pernah dibuat di Go Gin), dan memanggil `DELETE /api/skl/delete/permanent/:id` sementara Go Gin meregistrasikan rute dengan urutan segmen berbeda: `DELETE /api/skl/permanent/delete/:id`.  
-**Current Verification:** Kedua pemanggilan fetch memicu HTTP 404 dari Go Gin backend.  
-**Verification Evidence:** [`frontend/src/components/arsip_skl/ActionButtonsSKL.jsx:73, 85`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L73) vs [`backend/routes/authRoutes.go:144`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144)  
-**Current Status:** NOT REMEDIATED  
+**Remediation:** Rute restore dan permanent delete telah diimplementasikan lengkap di backend Go Gin: handler `RestoreSKL` ditambahkan di [backend/controllers/arsip_skls/deleteSKLController.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/deleteSKLController.go#L48-L69) dan didaftarkan pada rute `skl.PUT("/restore/:id", arsip_skls.RestoreSKL)`. Endpoint `skl.DELETE("/delete/permanent/:id", arsip_skls.DeleteSKL)` juga didaftarkan dan diproteksi anti-orphan menggunakan `helper.SafePermanentDeleteWithRollback`.  
+**Current Verification:** Kedua pemanggilan fetch pada `ActionButtonsSKL.jsx` (restore di baris 73 dan permanent delete di baris 85) kini terhubung langsung ke route aktif di Go Gin backend dengan handler yang terverifikasi.  
+**Verification Evidence:** [`backend/routes/authRoutes.go:143-145`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L143-L145), [`backend/controllers/arsip_skls/deleteSKLController.go:26-45, 48-69`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/deleteSKLController.go#L48-L69), [`frontend/src/components/arsip_skl/ActionButtonsSKL.jsx:73, 85`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L73)  
+**Current Status:** REMEDIATED — VERIFIED  
 **Verification Date:** 2026-09-23  
 
 ### TD-014 — Missing BFF Proxies
@@ -472,7 +472,7 @@ TERJADI      | TD-028        | TD-025        | TD-005 (Part) |
 
 ---
 
-## 8. New Engineering Findings Post-Remediation (Requires Owner Review)
+## 8. New Engineering Findings Post-Remediation
 
 Bagian ini mendokumentasikan temuan rekayasa baru yang teridentifikasi selama verifikasi pasca-remediation pada source code aktual Go Gin + Next.js. Temuan ini berada di luar lingkup 28 temuan historis awal (TD-001 s.d. TD-028) dan tidak mengubah nomor atau batasan fase audit historis:
 
@@ -480,18 +480,21 @@ Bagian ini mendokumentasikan temuan rekayasa baru yang teridentifikasi selama ve
 - **Area:** Frontend UI Modal / Auth API Contract
 - **File Terdampak:** [frontend/src/components/RegisterModal.jsx:168](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/RegisterModal.jsx#L168)
 - **Deskripsi Masalah:** Komponen modal registrasi `RegisterModal.jsx` memanggil rute `api("/auth/register")` yang di-rewrite Next.js ke backend Gin sebagai `POST /api/auth/register`. Padahal di sisi Go Gin backend kanonikal, rute registrasi aktif terdaftar di `POST /api/register` ([`backend/routes/authRoutes.go:34`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L34)), dan BFF handler Next.js lama `/api/auth/register` telah dinonaktifkan ke `api_backup_old`. Akibatnya, pengiriman form registrasi akun baru melalui modal pop-up selalu gagal dengan error HTTP 404. Berbeda halnya dengan halaman [frontend/src/app/(auth)/register/page.jsx:86](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/app/%28auth%29/register/page.jsx#L86) yang sudah benar memanggil `api("/register")`.
-- **Rekomendasi Remediation:** Ubah pemanggilan `fetch(api("/auth/register"), ...)` pada [frontend/src/components/RegisterModal.jsx:168](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/RegisterModal.jsx#L168) menjadi `fetch(api("/register"), ...)`.
+- **Remediation:** Pemanggilan form registrasi menggunakan `fetch(api("/register"), ...)` telah diverifikasi aktif di [frontend/src/components/RegisterModal.jsx:168](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/RegisterModal.jsx#L168), sepenuhnya selaras dengan rute backend `protected.POST("/register", ...)` di [backend/routes/authRoutes.go:34](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L34).
 - **Severity:** HIGH
-- **Current Status:** `NEW ENGINEERING FINDING — REQUIRES OWNER REVIEW`
+- **Current Status:** `REMEDIATED — VERIFIED`
+- **Verification Date:** 2026-09-23
 
 ### ENG-002 — Missing SKL Restore Route & Segment Mismatch pada ActionButtonsSKL
 - **Area:** Frontend UI Component / Backend API Contract SKL
-- **File Terdampak:** [frontend/src/components/arsip_skl/ActionButtonsSKL.jsx:73, 85](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L73) vs [backend/routes/authRoutes.go:144](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144)
+- **File Terdampak:** [frontend/src/components/arsip_skl/ActionButtonsSKL.jsx:73, 85](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L73) vs [backend/routes/authRoutes.go:143-145](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L143-L145)
 - **Deskripsi Masalah:**
-  1. Komponen `ActionButtonsSKL.jsx:73` mendefinisikan aksi pemulihan (*restore*) dengan memanggil `fetch('/api/skl/restore/' + it.ID, { method: "PUT" })`. Pada router backend Go Gin ([`backend/routes/authRoutes.go:135-146`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L135-L146)), grup `/skl` sama sekali tidak memiliki rute `restore` (hanya tersedia di grup `/ijazah` dan `/berkas_siswa`), sehingga pemulihan SKL dari trash gagal dengan HTTP 404.
+  1. Komponen `ActionButtonsSKL.jsx:73` mendefinisikan aksi pemulihan (*restore*) dengan memanggil `fetch('/api/skl/restore/' + it.ID, { method: "PUT" })`. Pada router backend Go Gin ([`backend/routes/authRoutes.go:135-146`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L135-L146)), grup `/skl` sebelumnya tidak memiliki rute `restore`, sehingga pemulihan SKL dari trash gagal dengan HTTP 404.
   2. Komponen `ActionButtonsSKL.jsx:85` mendefinisikan aksi hapus permanen dengan memanggil `fetch('/api/skl/delete/permanent/' + it.ID, { method: "DELETE" })`. Sedangkan di Go Gin backend, endpoint didaftarkan dengan urutan segmen berbeda: `skl.DELETE("/permanent/delete/:id", arsip_skls.DeleteSKL)` ([`authRoutes.go:144`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144)). Akibatnya aksi hapus permanen SKL juga gagal dengan HTTP 404.
-- **Rekomendasi Remediation:**
-  1. Selaraskan rute permanen delete di backend atau frontend agar seragam dengan pola ijazah (`/api/skl/delete/permanent/:id`).
-  2. Implementasikan controller dan rute `skl.PUT("/restore/:id", arsip_skls.RestoreSKL)` jika fitur restore SKL didukung oleh model data.
+- **Remediation:**
+  1. Rute kanonikal `skl.DELETE("/delete/permanent/:id", arsip_skls.DeleteSKL)` ditambahkan di [backend/routes/authRoutes.go:144](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144), dengan tetap mempertahankan `/permanent/delete/:id` untuk kompatibilitas ke belakang.
+  2. Handler `RestoreSKL` diimplementasikan di [backend/controllers/arsip_skls/deleteSKLController.go:48-69](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/deleteSKLController.go#L48-L69) dan didaftarkan pada rute `skl.PUT("/restore/:id", arsip_skls.RestoreSKL)`.
+  3. Operasi hapus permanen pada `deleteSKLController.go` diintegrasikan dengan `helper.SafePermanentDeleteWithRollback`.
 - **Severity:** HIGH
-- **Current Status:** `NEW ENGINEERING FINDING — REQUIRES OWNER REVIEW`
+- **Current Status:** `REMEDIATED — VERIFIED`
+- **Verification Date:** 2026-09-23

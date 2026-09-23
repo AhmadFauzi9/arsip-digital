@@ -1,4 +1,3 @@
-// controllers/deleteSKLController.go
 package arsip_skls
 
 import (
@@ -16,31 +15,57 @@ func DeleteSKL(c *gin.Context) {
 	id := c.Param("id")
 	var skl models.SKL
 
-	// Cari data SKL
-	if err := config.DB.First(&skl, id).Error; err != nil {
+	// Cari data SKL (termasuk yang soft-deleted jika diakses dari trash)
+	if err := config.DB.Unscoped().First(&skl, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "SKL tidak ditemukan"})
 		return
 	}
 
-	// Hapus file dari storage jika ada
+	// Ambil storageType prioritas
+	storageType := strings.ToUpper(strings.TrimSpace(skl.StorageType))
+	if storageType == "" {
+		storageType = "DROPBOX"
+	}
+
+	// Hapus file dan database secara aman (anti-orphan)
 	if skl.DriveFileID != "" {
-		switch strings.ToUpper(strings.TrimSpace(skl.StorageType)) {
-		case "DROPBOX":
-			_ = helper.DeleteFileFromDropbox(skl.DriveFileID)
-		case "GOOGLE_DRIVE":
-			_ = helper.DeleteFileFromDrive(skl.DriveFileID)
-		case "IDCLOUDHOST":
-			_ = helper.DeleteFileFromIdCloudHost(skl.DriveFileID)
+		if err := helper.SafePermanentDeleteWithRollback(storageType, skl.DriveFileID, func() error {
+			return config.DB.Unscoped().Delete(&skl).Error
+		}); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data SKL: " + err.Error()})
+			return
+		}
+	} else {
+		if err := config.DB.Unscoped().Delete(&skl).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data SKL"})
+			return
 		}
 	}
 
-	// Hard delete (hapus permanen)
-	if err := config.DB.Unscoped().Delete(&skl).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data SKL"})
+	c.JSON(http.StatusOK, gin.H{"message": "SKL berhasil dihapus permanen"})
+}
+
+// RestoreSKL memulihkan 1 data SKL dari soft delete
+func RestoreSKL(c *gin.Context) {
+	id := c.Param("id")
+	var skl models.SKL
+
+	if err := config.DB.Unscoped().First(&skl, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "SKL tidak ditemukan"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "SKL berhasil dihapus permanen"})
+	if !skl.DeletedAt.Valid {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Data belum berada di sampah"})
+		return
+	}
+
+	if err := config.DB.Unscoped().Model(&skl).Update("deleted_at", nil).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memulihkan data SKL"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "SKL berhasil dipulihkan"})
 }
 
 // DeleteSKLBatch menghapus banyak SKL sekaligus + file permanen
@@ -54,18 +79,26 @@ func DeleteSKLBatch(c *gin.Context) {
 	}
 
 	var rows []models.SKL
-	config.DB.Where("id IN ?", req.IDs).Find(&rows)
+	config.DB.Unscoped().Where("id IN ?", req.IDs).Find(&rows)
 
 	deleted := 0
 	for _, r := range rows {
-		// Hapus file dari storage
-		if r.DriveFileID != "" {
-			_ = helper.DeleteFile(strings.ToUpper(strings.TrimSpace(r.StorageType)), r.DriveFileID)
+		storageType := strings.ToUpper(strings.TrimSpace(r.StorageType))
+		if storageType == "" {
+			storageType = "DROPBOX"
 		}
 
-		// Hard delete
-		if err := config.DB.Unscoped().Delete(&r).Error; err == nil {
-			deleted++
+		if r.DriveFileID != "" {
+			err := helper.SafePermanentDeleteWithRollback(storageType, r.DriveFileID, func() error {
+				return config.DB.Unscoped().Delete(&r).Error
+			})
+			if err == nil {
+				deleted++
+			}
+		} else {
+			if err := config.DB.Unscoped().Delete(&r).Error; err == nil {
+				deleted++
+			}
 		}
 	}
 
