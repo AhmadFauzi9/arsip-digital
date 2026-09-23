@@ -314,18 +314,16 @@ func EditIjazahByAdmin(c *gin.Context) {
 			}
 		}
 
-		// Arsip & Upload Cloud (Logic lama tetap dipertahankan)
-		if existing.DriveFileID != "" {
-			archiveName := fmt.Sprintf("%s+archive+%s.pdf", strings.TrimSuffix(existing.NamaFile, filepath.Ext(existing.NamaFile)), time.Now().Format("20060102-150405"))
-			_ = helper.RenameFile(storageType, existing.DriveFileID, archiveName)
-			if arsipFolder := config.GetEnv("FOLDER_ARSIP_ID", ""); arsipFolder != "" {
-				_ = helper.MoveFile(storageType, existing.DriveFileID, arsipFolder)
-			}
+		// Upload File Pengganti via SafeReplaceWithRollback
+		f, err := os.Open(localPath)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membaca file lokal: " + err.Error()})
+			return
 		}
-
-		f, _ := os.Open(localPath)
 		defer f.Close()
-		up, err := helper.UploadFile(storageType, f, newFilename, "")
+
+		targetFolder := config.GetEnv("DROPBOX_MAIN_FOLDER", "/Arsip Ijazah")
+		up, err := helper.UploadFile(storageType, f, newFilename, targetFolder)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal upload: " + err.Error()})
 			return
@@ -335,18 +333,47 @@ func EditIjazahByAdmin(c *gin.Context) {
 		updates["link_drive"] = up.Link
 		updates["drive_file_id"] = up.FileID
 		updates["storage_type"] = storageType
+
+		oldFileID := existing.DriveFileID
+
+		// Gunakan SafeReplaceWithRollback: simpan perubahan ke DB; jika DB gagal, rollback file baru di cloud;
+		// jika DB sukses, bersihkan file lama dari cloud storage.
+		replacedRes, err := helper.SafeReplaceWithRollback(oldFileID, storageType, up, func(newFile helper.UploadResult) error {
+			if len(updates) > 0 {
+				if err := config.DB.Model(&existing).Updates(updates).Error; err != nil {
+					return err
+				}
+				_ = config.DB.Create(&log)
+			}
+			return nil
+		})
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan pembaruan ijazah: " + err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, EditIjazahResponse{
+			Message:   "Data ijazah berhasil diperbarui",
+			OldNisn:   existing.NISN,
+			NewNisn:   newNisn,
+			LinkDrive: replacedRes.Link,
+		})
+		return
 	}
 
-	// 9. Simpan Perubahan ke DB
+	// 9. Simpan Perubahan ke DB jika tidak ada file baru yang diunggah
 	if len(updates) > 0 {
-		config.DB.Model(&existing).Updates(updates)
+		if err := config.DB.Model(&existing).Updates(updates).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan perubahan: " + err.Error()})
+			return
+		}
 		_ = config.DB.Create(&log)
 	}
 
 	c.JSON(http.StatusOK, EditIjazahResponse{
 		Message:   "Data ijazah berhasil diperbarui",
 		OldNisn:   existing.NISN,
-		NewNisn:   newNisn, // Tetap menggunakan logic File 1 yang benar (return newNisn)
+		NewNisn:   newNisn,
 		LinkDrive: existing.LinkDrive,
 	})
 }

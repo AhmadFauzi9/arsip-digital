@@ -1,0 +1,497 @@
+# Technical Debt & Code Smell Review
+
+Audit Phase: **Batch 15 — Phase 14: Technical Debt Review (POST-REMEDIATION VERIFIED)**  
+Repository Source: `\\wsl.localhost\Ubuntu\home\jipau\arsip-digital`  
+Historical Audit Status: **FINAL / CLOSED — STRICT HISTORICAL CLOSURE PRESERVED**  
+Project-Map Update Status: **APPROVED & VERIFIED (2026-09-23)**  
+Evidence Classification: `REMEDIATED — VERIFIED` | `PARTIALLY REMEDIATED` | `NOT REMEDIATED` | `NEW ENGINEERING FINDING`
+
+---
+
+## 1. Executive Summary & Assessment Methodology
+
+### 1.1. Metodologi Penilaian (Objective Technical Evidence)
+Tingkat keparahan (*Severity*) dan prioritas penanganan hutang teknis diturunkan secara objektif dari dua dimensi teknis terukur:
+1. **Kemungkinan Terjadi (*Likelihood*):** Frekuensi modul/jalur dipanggil dalam operasi normal pengguna atau frekuensi kondisi pemicu kegagalan terpenuhi.
+   - **High:** Terjadi pada alur utama pengguna (CRUD harian, upload, registrasi) atau otomatis terjadi setiap kali endpoint dipanggil.
+   - **Medium:** Terjadi pada alur administratif sekunder, skenario kegagalan jaringan, atau beban konkuren tertentu.
+   - **Low:** Terjadi hanya saat skenario edge-case ekstrim atau pada kode yang sudah tidak aktif terpanggil.
+2. **Dampak Teknis (*Impact*):** Konsekuensi terhadap integritas data, keamanan sistem, availability, atau maintainability basis kode.
+   - **High:** Kerusakan integritas data permanen (file yatim di cloud, desinkronisasi DB), pembobolan keamanan (secret leak, CORS bypass), atau kegagalan fitur total (HTTP 404/405/500).
+   - **Medium:** Penurunan performa jaringan/DB (connection exhaustion, sequential looping), log audit hilang, atau kompleksitas refactoring tinggi.
+   - **Low:** Clutter repositori tanpa dampak runtime langsung (file duplikat yang tidak di-import, dead code terisolasi).
+
+Matriks Pemetaan Keparahan (*Severity Matrix*):
+- **CRITICAL:** High Likelihood + High Impact (atau celah keamanan fatal terkonfirmasi).
+- **HIGH:** High Likelihood + Medium Impact ATAU Medium Likelihood + High Impact.
+- **MEDIUM:** Medium Likelihood + Medium Impact ATAU High Likelihood + Low Impact.
+- **LOW:** Low Likelihood + Low/Medium Impact.
+
+### 1.2. Technical Debt Scorecard (Post-Remediation Verification)
+Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan struktur berkas repositori:
+
+| Kategori Hutang Teknis | Total Temuan Historis | Remediated (Verified) | Partially Remediated | Not Remediated | Status Saat Ini |
+|---|:---:|:---:|:---:|:---:|---|
+| **Security & Environment Exposure** | 3 | 1 (TD-023) | 1 (TD-024) | 1 (TD-025) | Part-Fixed (CORS safe, env file remains) |
+| **Routing & API Contract Mismatches** | 7 | 5 (TD-001, TD-002, TD-004, TD-014, TD-018) | 0 | 2 (TD-003, TD-013) | BFF Decommissioned, Core & Update fixed, SKL path pending |
+| **Architectural Anti-Patterns & Concurrency** | 6 | 1 (TD-008) | 0 | 5 (TD-007, TD-009, TD-019, TD-020, TD-021) | Async batch & loops need further refactoring |
+| **Database Schema Drift & GORM Incompatibilities** | 4 | 0 | 0 | 4 (TD-016, TD-017, TD-026, TD-027) | Schema normalization pending |
+| **Dead Code, Leftovers & Orphaned Packages** | 5 | 1 (TD-012) | 1 (TD-011) | 3 (TD-010, TD-015, TD-022) | OCR parameterized, leftovers remain |
+| **Error Handling & Audit Trail Fragmentation** | 3 | 2 (TD-005, TD-006) | 0 | 1 (TD-028) | Soft delete & permanent delete guarded via SyncHandler |
+| **TOTAL (TD-001 s.d. TD-028)** | **28** | **10 (35.7%)** | **2 (7.1%)** | **16 (57.1%)** | **Audit Closed, 12 Issues Addressed/Partially Addressed** |
+
+*Catatan: Total Remediated = 10 (TD-001, TD-002, TD-004, TD-005, TD-006, TD-008, TD-012, TD-014, TD-018, TD-023).*
+
+---
+
+## 2. Complete Technical Debt & Bug Inventory (TD-001 s.d. TD-028)
+
+### 2.1. Tabel Rekapitulasi Status Historis vs Status Aktual
+
+| ID | Severity | Area / Modul | Historical Status | Current Verified Status | Lokasi Bukti Kode Sumber Aktual |
+|:---:|:---:|---|:---:|:---:|---|
+| **TD-001** | **Critical** | Autentikasi / Registrasi | OPEN | **REMEDIATED — VERIFIED** | [`backend/routes/authRoutes.go:16, 25, 34`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L34) |
+| **TD-002** | **High** | BFF / Proxy Ijazah | OPEN | **REMEDIATED — VERIFIED** | [`frontend/next.config.mjs:6-13`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/next.config.mjs#L6-L13), [`authRoutes.go:152, 165-167`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L152) |
+| **TD-003** | **High** | BFF / Proxy SKL | OPEN | **NOT REMEDIATED** | [`backend/routes/authRoutes.go:144`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144) vs [`ActionButtonsSKL.jsx:85`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L85) |
+| **TD-004** | **High** | Berkas Siswa Deletion | OPEN | **REMEDIATED — VERIFIED** | [`frontend/src/app/api_backup_old/`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/app/api_backup_old/), [`authRoutes.go:120-130`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L120-L130) |
+| **TD-005** | **High** | Storage / Ijazah Soft Delete | OPEN | **REMEDIATED — VERIFIED** | [`deleteIjazahController.go:75-81, 152-159`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/deleteIjazahController.go#L75-L81) |
+| **TD-006** | **High** | Storage / Ijazah Permanent Delete | OPEN | **REMEDIATED — VERIFIED** | [`deleteIjazahController.go:187-195, 224-232`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/deleteIjazahController.go#L187-L195), [`SyncHandler.go:106-128`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go#L106-L128) |
+| **TD-007** | **High** | Berkas Siswa Rollover | OPEN | **NOT REMEDIATED** | [`berkas_siswa_rollover.go:95-180`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go#L95-L180) *(Helper SyncHandler.go available but unintegrated)* |
+| **TD-008** | **Medium** | BFF / Berkas Siswa Restore | OPEN | **REMEDIATED — VERIFIED** | [`berkasSiswaActionHandler.js:969-980`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/berkasSiswaActionHandler.js#L969-L980), [`authRoutes.go:123`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L123) |
+| **TD-009** | **High** | Concurrency / Background Processing | OPEN | **NOT REMEDIATED** | [`uploadBatchIjazahController.go:136`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L136) |
+| **TD-010** | **Medium** | Dead Code / Worker Package | OPEN | **NOT REMEDIATED** | [`backend/worker/`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/worker/), [`backend/main.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go) |
+| **TD-011** | **Medium** | UI Shell / Navigasi | OPEN | **PARTIALLY REMEDIATED** | [`frontend/src/components/Sidebar.jsx:492, 906, 1010, 1049`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/Sidebar.jsx#L1010) |
+| **TD-012** | **Medium** | OCR Bridge Configuration | OPEN | **REMEDIATED — VERIFIED** | [`backend/helper/scanOCR.go:34-40`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/scanOCR.go#L34-L40), [`uploadBatchSKLController.go:186`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/uploadBatchSKLController.go#L186) |
+| **TD-013** | **High** | Action Buttons SKL | OPEN | **NOT REMEDIATED** | [`ActionButtonsSKL.jsx:73, 85`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L73) vs [`authRoutes.go:144`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144) |
+| **TD-014** | **High** | Missing BFF Proxies | OPEN | **REMEDIATED — VERIFIED** | [`frontend/next.config.mjs:6-13`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/next.config.mjs#L6-L13), [`authRoutes.go:90-118`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L90-L118) |
+| **TD-015** | **Medium** | Hardcoded Mock Data di UI | OPEN | **NOT REMEDIATED** | [`frontend/src/components/RegisterModal.jsx:10-18`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/RegisterModal.jsx#L10-L18) |
+| **TD-016** | **High** | Database Schema Drift (Berkas Siswa) | OPEN | **NOT REMEDIATED** | [`backend/models/berkas_siswa.go:18, 44-47`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/berkas_siswa.go#L18) |
+| **TD-017** | **Medium** | Database Schema Drift (Wali Kelas) | OPEN | **NOT REMEDIATED** | [`arsip_digital_backup.sql:594-599`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/arsip_digital_backup.sql#L594) vs [`models/wali_kelas.go:10-31`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/wali_kelas.go#L10-L31) |
+| **TD-018** | **High** | File Update Data Staleness | OPEN | **REMEDIATED — VERIFIED** | [`updateIjazahController.go:339-354, 360`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/updateIjazahController.go#L339-L354), [`SyncHandler.go:136-160`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go#L136-L160) |
+| **TD-019** | **Medium** | Kontrak Upload Spreadsheet Asinkron | OPEN | **NOT REMEDIATED** | [`uploadBerkasSiswaController.go:168-250`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/berkas_siswa/uploadBerkasSiswaController.go#L168-L250) |
+| **TD-020** | **High** | Anti-Pattern: Client Batch Loop | OPEN | **NOT REMEDIATED** | [`frontend/src/utils/ijazahActionHandler.js:214-226`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/ijazahActionHandler.js#L214-L226) |
+| **TD-021** | **Medium** | Anti-Pattern: Client Export Bypass | OPEN | **NOT REMEDIATED** | [`frontend/src/utils/exportExcel.js:1-60`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportExcel.js#L1-L60) |
+| **TD-022** | **Low** | Development Leftovers (File Duplikat OS) | OPEN | **NOT REMEDIATED** | Root & Subfolder Repositori (11 Berkas) |
+| **TD-023** | **Critical** | CORS Misconfiguration | OPEN | **REMEDIATED — VERIFIED** | [`backend/middleware/cors.go:16-28`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/middleware/cors.go#L16-L28) |
+| **TD-024** | **Critical** | Secret Exposure & Logging | OPEN | **PARTIALLY REMEDIATED** | [`backend/helper/uploadToDrive.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/uploadToDrive.go) (Deleted) vs [`backend/env_copy`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/env_copy) |
+| **TD-025** | **Medium** | Hardcoded Port Binding | OPEN | **NOT REMEDIATED** | [`backend/main.go:169`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go#L169) |
+| **TD-026** | **Medium** | Unconfigured DB Connection Pool | OPEN | **NOT REMEDIATED** | [`backend/config/db.go:24-30`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/config/db.go#L24-L30) |
+| **TD-027** | **Medium** | Database Table Naming Drift | OPEN | **NOT REMEDIATED** | [`models/log_upload_file_ijazah.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/log_upload_file_ijazah.go), [`models/log_upload_file_skl.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/log_upload_file_skl.go) |
+| **TD-028** | **Low** | Discarded Log Insertion Errors | OPEN | **NOT REMEDIATED** | [`updateIjazahController.go:343`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/updateIjazahController.go#L343) |
+
+---
+
+### 2.2. Traceability Detail Remediation & Verification
+
+### TD-001 — Double Prefix Route Registrasi Backend
+**Historical Status:** OPEN  
+**Original Finding:** Endpoint registrasi backend terdaftar di Gin sebagai `POST /api/api/register` karena subgrup `apiAdmin` mewarisi prefix ganda (`api.Group("/api")`). Kedua proxy Next.js memanggil `/api/register`. Registrasi user baru via web gagal (HTTP 404).  
+**Remediation:** Subgrup `apiAdmin := adminZone.Group("/api")` dihapus. Route registrasi dipindahkan langsung ke dalam grup protected di bawah prefix kanonikal `/api` menggunakan handler berizin: `protected.POST("/register", middleware.RequirePermissions("user.create"), controllers.Register)`. Next.js rewrite me-forward `/api/register` langsung ke backend.  
+**Current Verification:** File [backend/routes/authRoutes.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L16-L35) membuktikan rute terdaftar tepat di `/api/register`. [frontend/next.config.mjs](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/next.config.mjs#L6-L13) me-rewrite seluruh `/api/:path*` ke `${API_BASE}/api/:path*`.  
+**Verification Evidence:** [`backend/routes/authRoutes.go:16, 25, 34`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L34), [`frontend/next.config.mjs:6-13`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/next.config.mjs#L6-L13)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-23  
+
+### TD-002 — BFF Route Mismatch (Ijazah Proxies)
+**Historical Status:** OPEN  
+**Original Finding:** `frontend/src/app/api/ijazah/{delete-batch,download/zip,download/excel,permanent-delete}/route.js` mem-forward ke endpoint Gin yang tidak terdaftar (`/api/ijazah/delete-batch`, `/api/ijazah/download/zip`, `/api/ijazah/download/excel`, `/api/ijazah/permanent_delete/:id`). Semuanya menghasilkan HTTP 404 dari backend jika dipanggil.  
+**Remediation:** Seluruh BFF route handler di Next.js dinonaktifkan secara by design dan dipindahkan ke direktori arsip `frontend/src/app/api_backup_old/`. Frontend kini langsung berkomunikasi via Next.js rewrite ke backend Go Gin yang mengekspos endpoint kanonikal: `POST /api/ijazah/download/batch-zip`, `POST /api/ijazah/delete/batch`, `DELETE /api/ijazah/delete/permanent/:id`, dan `DELETE /api/ijazah/delete/permanent/batch`. Download excel ditangani langsung via client SheetJS.  
+**Current Verification:** `frontend/src/app/api` sudah tidak ada di sistem berkas. Direktori arsip `frontend/src/app/api_backup_old/ijazah/` memuat berkas lama. Endpoint Go Gin terverifikasi aktif di `authRoutes.go`.  
+**Verification Evidence:** [`frontend/next.config.mjs:6-13`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/next.config.mjs#L6-L13), [`backend/routes/authRoutes.go:152, 165-167`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L152), [`frontend/src/utils/ijazahActionHandler.js:233, 293, 326`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/ijazahActionHandler.js#L233)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-23  
+
+### TD-003 — BFF Route Mismatch (SKL Permanent Delete)
+**Historical Status:** OPEN  
+**Original Finding:** Proxy memanggil backend `${BACKEND_URL}/api/skl/delete/permanent/${id}`. Namun Gin mendaftarkan endpoint kanonikal sebagai `/api/admin/skl/permanent/delete/:id`. Fitur hapus permanen SKL via proxy gagal (HTTP 404).  
+**Remediation:** Belum dilakukan penyelarasan segmen rute. Walaupun BFF dipindahkan ke `api_backup_old`, endpoint backend Go Gin saat ini tetap mendaftarkan `skl.DELETE("/permanent/delete/:id", arsip_skls.DeleteSKL)`, sedangkan UI frontend memanggil `/api/skl/delete/permanent/${id}`.  
+**Current Verification:** Segmen path terbalik antara pemanggil UI (`/delete/permanent/`) dan backend Gin (`/permanent/delete/`), memicu HTTP 404 saat runtime.  
+**Verification Evidence:** [`backend/routes/authRoutes.go:144`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144) vs [`frontend/src/components/arsip_skl/ActionButtonsSKL.jsx:85`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L85)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-004 — Dead BFF Proxies & Disabled Backend Route (Berkas Siswa Per-File Deletion)
+**Historical Status:** OPEN  
+**Original Finding:** Endpoint backend untuk hapus per-file dokumen siswa (`/delete/:id/:file_type` dan `/permanent-delete/:id/:file_type`) dinonaktifkan dengan komentar kode (`//`). Sementara di frontend BFF terdapat 3 file proxy aktif yang memanggil rute ini, menghasilkan HTTP 404.  
+**Remediation:** Keputusan rekayasa menetapkan penghapusan per-file tidak lagi digunakan dan digantikan oleh penghapusan siswa utuh (`/api/berkas_siswa/delete/:id`). Seluruh proxy per-file yang tidak terpakai telah dinonaktifkan dan dipindahkan ke `frontend/src/app/api_backup_old/berkas_siswa/delete/[id]/[type]/` dan `permanent-delete/[id]/[type]/`. Tidak ada lagi komponen aktif yang memanggil rute per-file.  
+**Current Verification:** Verifikasi static grep pada codebase frontend tidak menemukan pemanggilan rute `/delete/[id]/[type]`. Endpoint aktif yang beroperasi adalah soft delete siswa utuh di `authRoutes.go:124`.  
+**Verification Evidence:** [`backend/routes/authRoutes.go:120-130`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L120-L130), [`frontend/src/app/api_backup_old/berkas_siswa/delete/[id]/[type]/route.js`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/app/api_backup_old/berkas_siswa/delete/%5Bid%5D/%5Btype%5D/route.js)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-23  
+
+### TD-005 — Cloud Trash Move Without Guaranteed DB Update (Ijazah Soft Delete)
+**Historical Status:** OPEN  
+**Original Finding:** File fisik berhasil dipindahkan ke folder trash cloud, namun jika `config.DB.Save(&ijazah)` gagal, error hanya di-log dan eksekusi tetap lanjut ke `config.DB.Delete(&ijazah)`. Akibatnya `DriveFileID` baru tidak tersimpan dan record DB menunjuk ke path file lama yang sudah dipindah.  
+**Remediation:** Pada fungsi batch `SoftDeleteBatchIjazah`, penanganan error telah diperbaiki dengan pengecekan `if err := config.DB.Save(&ijazah).Error; err != nil { continue }` sehingga tidak melanjutkan ke `DB.Delete`. Pada fungsi satuan `SoftDeleteIjazah`, penanganan error telah diperbaiki dengan menambahkan error guard langsung `c.JSON(http.StatusInternalServerError, ...); return` saat `config.DB.Save(&ijazah)` gagal, mencegah eksekusi berlanjut ke `DB.Delete`.  
+**Current Verification:** Baris 75-81 dan 152-159 pada `deleteIjazahController.go` berhasil menghentikan proses jika pembaruan ID folder trash gagal disimpan ke database.  
+**Verification Evidence:** [`backend/controllers/arsip_ijazahs/deleteIjazahController.go:75-81, 152-159`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/deleteIjazahController.go#L75-L81)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-23  
+
+### TD-006 — Silent Cloud Deletion Failure & Database Purge (Ijazah Permanent Delete)
+**Historical Status:** OPEN  
+**Original Finding:** Jika penghapusan file di cloud storage gagal (`helper.DeleteFile`), controller hanya mencetak warning log dan **tetap mengeksekusi** `config.DB.Unscoped().Delete(&ijazah)`. Mengakibatkan file ijazah sensitif tertinggal sebagai berkas yatim (*cloud-orphaned file*) selamanya tanpa metadata DB pelacak.  
+**Remediation:** Diimplementasikan fungsi anti-orphan transaksional `SafePermanentDeleteWithRollback` pada [backend/helper/SyncHandler.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go) (baris 106-128). Logika ini mengeksekusi `DeleteFile` terlebih dahulu; jika I/O cloud gagal, eksekusi DB dibatalkan sehingga record DB tetap tersimpan dan file tidak menjadi yatim. Helper ini telah diintegrasikan secara penuh pada fungsi single permanent delete dan batch permanent delete di [backend/controllers/arsip_ijazahs/deleteIjazahController.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/deleteIjazahController.go).  
+**Current Verification:** Pemeriksaan kode sumber `deleteIjazahController.go:187-195` (satuan) dan baris `224-232` (batch) membuktikan bahwa operasi permanent delete sekarang diproteksi oleh `helper.SafePermanentDeleteWithRollback`.  
+**Verification Evidence:** [`backend/controllers/arsip_ijazahs/deleteIjazahController.go:187-195, 224-232`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/deleteIjazahController.go#L187-L195), [`backend/helper/SyncHandler.go:106-128`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go#L106-L128)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-23  
+
+### TD-007 — Non-Atomic Cloud Operations Inside DB Transaction (Berkas Siswa Rollover)
+**Historical Status:** OPEN  
+**Original Finding:** Pemindahan fisik file cloud dijalankan di dalam blok transaksi database `config.DB.Transaction`. Operasi cloud I/O tidak dapat di-rollback oleh MySQL jika transaksi DB gagal. Selain itu, logika fisik hanya memproses Dropbox (`if storageKey != "DROPBOX" continue`), mengabaikan Google Drive/IDCloudHost.  
+**Remediation:** Belum dirombak. Meskipun Google Drive dan IDCloudHost kini telah didegradasi/dihapus dari helper aktif dan helper [backend/helper/SyncHandler.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go) telah tersedia untuk upload, operasi pemindahan fisik folder pada `berkas_siswa_rollover.go` belum menggunakan pola kompensasi asinkron dan masih bersarang di dalam blok `tx := config.DB.Transaction(...)`. (*Catatan Owner: helper available but unintegrated*).  
+**Current Verification:** Logika I/O cloud tetap berada di dalam transaksi database relasional di [backend/services/berkas_siswa_rollover.go:95-180](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go#L95-L180).  
+**Verification Evidence:** [`backend/services/berkas_siswa_rollover.go:95-180`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go#L95-L180)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-008 — BFF Anti-Pattern: Client Sequential Iteration on Restore (Berkas Siswa)
+**Historical Status:** OPEN  
+**Original Finding:** BFF memecah array ID dan mengirimkan request `PUT /berkas_siswa/restore/${id}` satu per satu secara paralel menggunakan `Promise.allSettled`, alih-alih mendelegasikan langsung ke endpoint batch resmi backend `PUT /api/admin/berkas_siswa/restore/batch` (`authRoutes.go:126`).  
+**Remediation:** BFF handler lama dengan iterasi loop dipindahkan ke `api_backup_old`. Modul frontend `berkasSiswaActionHandler.js` telah memperbarui fungsi `restoreBerkasSiswaBatch` untuk memanggil endpoint resmi Go Gin backend `PUT /api/berkas_siswa/restore/batch` secara atomik dalam satu HTTP request payload JSON `{ ids }`.  
+**Current Verification:** Backend Gin meregistrasikan handler batch resmi `berkasRestricted.PUT("/restore/batch", berkas_siswa.RestoreBerkasSiswaBatch)`. Frontend mengirimkan payload utuh langsung ke rute tersebut.  
+**Verification Evidence:** [`frontend/src/utils/berkasSiswaActionHandler.js:969-980`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/berkasSiswaActionHandler.js#L969-L980), [`backend/routes/authRoutes.go:123`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L123)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-23  
+
+### TD-009 — Unmanaged In-Process Goroutines (Background Processing)
+**Historical Status:** OPEN  
+**Original Finding:** Pemrosesan batch ZIP dan OCR diluncurkan sebagai goroutine in-process lokal (`go processBatchAsync(...)`). Tidak ada persistent task queue, supervisor, atau retry worker. Jika backend crash/restart, job mati seketika dan status batch di DB/Redis menggantung selamanya di `processing`. Status di Redis juga memiliki TTL 1 jam.  
+**Remediation:** Belum diimplementasikan antrean terdistribusi (Redis Asynq/Machinery). Goroutine in-process masih digunakan secara langsung di controller upload batch.  
+**Current Verification:** Pemanggilan goroutine lokal tanpa pengawasan supervisor persisten masih aktif pada baris 136 `uploadBatchIjazahController.go`.  
+**Verification Evidence:** [`backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go:136`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L136)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-010 — Dead Code / Worker Package
+**Historical Status:** OPEN  
+**Original Finding:** Seluruh package `worker` tidak pernah di-import atau dipanggil oleh backend aktif. Konstanta antrean `RedisBatchJobQueue` di `models/job_payload.go:15` tidak pernah diproduksi/dikonsumsi. Logika pembersih retensi 3 bulan (`CleanupExpiredIjazahs`) tidak memiliki scheduler pemanggil.  
+**Remediation:** Meskipun helper di dalam `retentionCleaner.go` sempat disesuaikan, package `backend/worker` secara keseluruhan tetap tidak di-import oleh `backend/main.go` maupun controller mana pun, serta belum memiliki cron runner aktif.  
+**Current Verification:** Grep terhadap `backend/` membuktikan nol import terhadap package `arsip-digital/backend/worker`.  
+**Verification Evidence:** [`backend/worker/`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/worker/), [`backend/main.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-011 — UI Shell / Navigasi
+**Historical Status:** OPEN  
+**Original Finding:** Menu navigasi memuat tautan placeholder `href="#"` (Surat Menyurat, Raport Siswa 7/8/9, Buku Induk) yang belum memiliki halaman implementasi, serta tautan ke `/backup_restore` yang menghasilkan HTTP 404 karena halamannya belum dibuat di frontend.  
+**Remediation:** Tautan Setting pada menu dropdown berhasil diperbaiki dari `href="#"` menjadi rute halaman aktif `href="/settings"`, dan menu Data Guru ditambahkan (`href="/guru"`). Namun placeholder `href="#"` untuk modul Surat Menyurat, Raport Siswa, Buku Induk, serta tautan ke `/backup_restore` masih tertinggal di `Sidebar.jsx`.  
+**Current Verification:** `frontend/src/components/Sidebar.jsx` telah memiliki route aktif untuk Setting, namun tautan placeholder dan tautan ke halaman non-existent `/backup_restore` masih ada.  
+**Verification Evidence:** [`frontend/src/components/Sidebar.jsx:492, 906, 1010, 1049`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/Sidebar.jsx#L1010)  
+**Current Status:** PARTIALLY REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-012 — OCR Bridge Configuration
+**Historical Status:** OPEN  
+**Original Finding:** Lokasi executable Python dan skrip OCR di-hardcode ke path lingkungan Linux spesifik (`/home/jipau/arsip-digital/...`). Menimbulkan kegagalan fatal (*exec format error* / *file not found*) jika dijalankan pada OS Windows atau container Docker tanpa penyesuaian manual.  
+**Remediation:** Eksekusi engine OCR dipusatkan ke dalam helper [backend/helper/scanOCR.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/scanOCR.go). Helper membaca path dari variabel lingkungan `OCR_PYTHON_PATH` (default fallback: `"python3"`) dan `OCR_SCRIPT_PATH` (default dinamis berbasis `GetRootDir()`). Seluruh controller upload batch telah beralih memanggil `helper.ScanOCR(filePath)` tanpa hardcoded path.  
+**Current Verification:** Controller upload SKL dan Ijazah bersih dari string path lokal Linux dan memanggil interface terpadu `helper.ScanOCR`.  
+**Verification Evidence:** [`backend/helper/scanOCR.go:34-40`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/scanOCR.go#L34-L40), [`backend/controllers/arsip_skls/uploadBatchSKLController.go:186`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/uploadBatchSKLController.go#L186)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-23  
+
+### TD-013 — Action Buttons SKL
+**Historical Status:** OPEN  
+**Original Finding:** Komponen aktif mendefinisikan aksi restore dan permanent delete yang memanggil endpoint lokal dengan path segmen yang tidak cocok atau tidak tersedia di BFF dan Gin route registration.  
+**Remediation:** Belum diselesaikan. Komponen `ActionButtonsSKL.jsx` masih memanggil `PUT /api/skl/restore/:id` (rute restore SKL tidak pernah dibuat di Go Gin), dan memanggil `DELETE /api/skl/delete/permanent/:id` sementara Go Gin meregistrasikan rute dengan urutan segmen berbeda: `DELETE /api/skl/permanent/delete/:id`.  
+**Current Verification:** Kedua pemanggilan fetch memicu HTTP 404 dari Go Gin backend.  
+**Verification Evidence:** [`frontend/src/components/arsip_skl/ActionButtonsSKL.jsx:73, 85`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L73) vs [`backend/routes/authRoutes.go:144`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-014 — Missing BFF Proxies
+**Historical Status:** OPEN  
+**Original Finding:** Halaman UI memanggil rute proxy BFF yang belum dibuat: `/api/settings` (GET & POST), `/api/master/kelas` (CRUD), serta `/api/master/tahun` (handler POST, PUT, DELETE tidak ada). Seluruh aksi pengelolaan kelas, tahun ajaran baru, dan setting storage gagal total via UI.  
+**Remediation:** Arsitektur proxy Next.js BFF dinonaktifkan dan seluruh endpoint dialihkan menggunakan Next.js rewrites langsung ke Backend Go Gin. Di Backend Go Gin, endpoint `/api/settings/`, `/api/master/kelas` (CRUD), dan `/api/master/tahun` (CRUD) telah diimplementasikan secara lengkap dan aktif di bawah grup rute admin. Halaman settings dan master data kini berfungsi normal.  
+**Current Verification:** `frontend/next.config.mjs` me-rewrite `/api/:path*` ke Go Gin. Backend memiliki handler controller aktif: `GetSettings`, `UpdateSetting`, `GetAllMasterKelas`, `CreateMasterKelas`, `UpdateMasterKelas`, `DeleteMasterKelas`, `GetAllMasterTahun`, `CreateMasterTahun`, `UpdateMasterTahun`, `DeleteMasterTahun`.  
+**Verification Evidence:** [`frontend/next.config.mjs:6-13`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/next.config.mjs#L6-L13), [`backend/routes/authRoutes.go:90-118`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L90-L118), [`frontend/src/app/(dashboard)/settings/page.jsx:50, 96, 102`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/app/(dashboard)/settings/page.jsx#L50)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-23  
+
+### TD-015 — Hardcoded Mock Data di UI
+**Historical Status:** OPEN  
+**Original Finding:** Daftar pilihan jabatan guru di-hardcode dalam array JavaScript statis (ID 1-7) dengan catatan komentar `// Nanti diganti fetch API`. Backend menyimpan relasi di tabel `master_jabatans`, namun backend tidak pernah mengekspos API endpoint untuk mengambil master jabatan.  
+**Remediation:** Belum diimplementasikan. Array dummy statis `AVAILABLE_POSITIONS` masih terpasang pada `RegisterModal.jsx`, dan endpoint `GET /api/master/jabatan` belum dibuat di backend Go.  
+**Current Verification:** Array statis 7 item masih berada di baris 10-18 `RegisterModal.jsx`.  
+**Verification Evidence:** [`frontend/src/components/RegisterModal.jsx:10-18`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/RegisterModal.jsx#L10-L18)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-016 — Database Schema Drift (Berkas Siswa)
+**Historical Status:** OPEN  
+**Original Finding:** DDL dump MySQL mendefinisikan kolom `induk` dengan index biasa (`KEY idx_berkas_siswas_induk`), sedangkan model GORM menandainya sebagai `uniqueIndex`. Jika ada data siswa dengan nomor induk kosong `""` atau ganda, AutoMigrate GORM akan crash dengan error duplicate key. Model juga mempertahankan 4 kolom legacy usang.  
+**Remediation:** Kolom `induk` diberi nama index eksplisit `uniqueIndex:idx_berkas_induk`, namun sifat kekangan unik (`uniqueIndex`) tetap dipertahankan. 4 field legacy (`HasIjazah`, `IjazahFileName`, `LinkDrive`, `DriveFileID`) masih ada di dalam struct model.  
+**Current Verification:** Definisi struct GORM pada `backend/models/berkas_siswa.go` masih menyertakan unique constraint dan field legacy.  
+**Verification Evidence:** [`backend/models/berkas_siswa.go:18, 44-47`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/berkas_siswa.go#L18)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-017 — Database Schema Drift (Wali Kelas)
+**Historical Status:** OPEN  
+**Original Finding:** Tabel `wali_kelas` di DDL dump menyimpan kolom legacy (`wali_walas`, `nama_wali_kelas`, `no_hp`, `nip_niy`). Kolom-kolom ini sudah dihapus dari struct model GORM, namun GORM AutoMigrate tidak pernah menghapus kolom di database fisik, menyisakan data skema yatim piatu.  
+**Remediation:** Belum dilakukan migrasi DDL fisik MySQL untuk membuang kolom-kolom yatim piatu tersebut.  
+**Current Verification:** Skema model struct tidak berubah dan belum ada skrip pembersihan SQL eksplisit di repositori.  
+**Verification Evidence:** [`arsip_digital_backup.sql:594-599`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/arsip_digital_backup.sql#L594) vs [`backend/models/wali_kelas.go:10-31`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/wali_kelas.go#L10-L31)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-018 — File Update Data Staleness
+**Historical Status:** OPEN  
+**Original Finding:** Pada penggantian file ijazah, error rename dan pemindahan file lama diabaikan (`_ = helper.RenameFile`). Jika upload file baru gagal, file lama sudah terlanjur dipindah. Jika berhasil, respons JSON mengembalikan `LinkDrive: existing.LinkDrive` (stale URL lama), bukan URL baru hasil upload.  
+**Remediation:** Diimplementasikan helper anti-orphan transaksional `SafeReplaceWithRollback` pada [backend/helper/SyncHandler.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go) (baris 136-160). Controller [backend/controllers/arsip_ijazahs/updateIjazahController.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/updateIjazahController.go) telah dirombak untuk menggunakan `helper.SafeReplaceWithRollback`: upload file baru diverifikasi terlebih dahulu, disimpan ke database via closure, rollback hapus file baru jika DB gagal simpan, dan menghapus file lama jika DB berhasil diperbarui. Payload respons JSON kini secara akurat mengembalikan URL publik terbaru `LinkDrive: replacedRes.Link`.  
+**Current Verification:** `updateIjazahController.go:339-354` memanggil `helper.SafeReplaceWithRollback` dan baris 360 mengembalikan URL terbaru hasil upload `replacedRes.Link`.  
+**Verification Evidence:** [`backend/controllers/arsip_ijazahs/updateIjazahController.go:339-354, 360`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/updateIjazahController.go#L339-L354), [`backend/helper/SyncHandler.go:136-160`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go#L136-L160)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-23  
+
+### TD-019 — Kontrak Upload Spreadsheet Asinkron
+**Historical Status:** OPEN  
+**Original Finding:** Upload batch spreadsheet diproses secara sinkron, sedangkan UI single-file mengandung polling status pekerjaan (*job polling*) dengan pola penanganan status yang bervariasi antar modul.  
+**Remediation:** Upload satuan berkas siswa telah ditingkatkan keandalannya dengan helper transaksional (`SafeUploadMultipleWithRollback`), namun endpoint upload batch spreadsheet (`UploadBatchBerkasSiswa`) tetap berjalan secara sinkron langsung membaca baris file Excel di dalam siklus HTTP request.  
+**Current Verification:** Handler `UploadBatchBerkasSiswa` memproses seluruh baris lembar kerja secara sinkron tanpa menghasilkan background `job_id`.  
+**Verification Evidence:** [`backend/controllers/berkas_siswa/uploadBerkasSiswaController.go:168-250`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/berkas_siswa/uploadBerkasSiswaController.go#L168-L250)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-020 — Anti-Pattern: Client Batch Loop
+**Historical Status:** OPEN  
+**Original Finding:** Fungsi `handleBulkDelete` mengeksekusi perulangan JavaScript `for (const item of items)` dan memanggil endpoint delete satuan secara serial. Mengabaikan endpoint batch resmi backend, berisiko tinggi timeout pada penghapusan ratusan data sekaligus dan tidak memiliki transaksi atomik.  
+**Remediation:** Belum diselaraskan di UI. Meskipun backend Go Gin telah menyediakan endpoint `POST /api/ijazah/delete/batch` ([`authRoutes.go:165`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L165)), fungsi `handleBulkDelete` di frontend masih mempertahankan perulangan client-side.  
+**Current Verification:** Kode sumber `ijazahActionHandler.js:217-222` mengeksekusi iterasi berurutan pemanggilan DELETE satuan.  
+**Verification Evidence:** [`frontend/src/utils/ijazahActionHandler.js:214-226`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/ijazahActionHandler.js#L214-L226)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-021 — Anti-Pattern: Client Export Bypass
+**Historical Status:** OPEN  
+**Original Finding:** Ekspor Excel ijazah diproses sepenuhnya di browser client via SheetJS dari array tabel yang dimuat di RAM browser. Mem-bypass proxy `download/excel/route.js` yang memanggil rute backend fiktif. Menghasilkan inkonsistensi jika data yang dimuat di tabel belum dipaginasi lengkap.  
+**Remediation:** Rute proxy fiktif telah didecommissioning, namun strategi ekspor data masih dipertahankan berjalan di sisi client menggunakan SheetJS (`exportExcel.js`). Belum ada endpoint backend streaming XLSX untuk data penuh.  
+**Current Verification:** Ekspor XLSX ijazah tetap dieksekusi client-side dari data array state browser.  
+**Verification Evidence:** [`frontend/src/utils/exportExcel.js:1-60`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportExcel.js#L1-L60), [`frontend/src/utils/ijazahActionHandler.js:268-281`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/ijazahActionHandler.js#L268-L281)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-022 — Development Leftovers (File Duplikat OS)
+**Historical Status:** OPEN  
+**Original Finding:** Terdapat 11 file salinan OS di repositori: `uploadSKLSatuanController copy.txt` (backend), `page copy.jsx` & `page copy 2.jsx` (arsip_skl), `UploadBatchSKLForm copy.jsx`, `exportLogExcel copy.js`, `arsip_berkas_siswa copy.css`, `docusaurus.config copy.js`, `sidebars copy.js`, `env_copy`, `env copy.local`, dan `struktur_folder.txt`.  
+**Remediation:** Belum dilakukan pembersihan repositori.  
+**Current Verification:** Seluruh 11 berkas salinan OS diverifikasi masih ada di direktori kerja WSL.  
+**Verification Evidence:** File fisik di repositori (`backend/env_copy`, `frontend/env copy.local`, `struktur_folder.txt`, dll).  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-023 — CORS Misconfiguration
+**Historical Status:** OPEN  
+**Original Finding:** Middleware CORS memantulkan (*reflect*) header `Origin` apa pun dari browser secara dinamis dan memasangkan `Access-Control-Allow-Credentials: true` tanpa whitelist domain terpercaya. Membuka kerentanan CSRF/CORS credentialed cross-origin request dari situs pihak ketiga manapun.  
+**Remediation:** Middleware [backend/middleware/cors.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/middleware/cors.go#L16-L28) telah diperbarui dengan daftar whitelist origin eksplisit (`http://localhost:3000` dan `http://127.0.0.1:3000`). Header `Access-Control-Allow-Credentials: true` hanya disematkan jika Origin berada dalam whitelist terpercaya. Origin lain diarahkan ke fallback statis tanpa kredensial.  
+**Current Verification:** Kode sumber `cors.go` tidak lagi memantulkan origin asing secara dinamis bersama kredensial.  
+**Verification Evidence:** [`backend/middleware/cors.go:16-28`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/middleware/cors.go#L16-L28)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-23  
+
+### TD-024 — Secret Exposure & Logging
+**Historical Status:** OPEN  
+**Original Finding:** Kredensial produksi live ter-commit dalam teks biasa di repositori (RSA Private Key 2048-bit Google Service Account, Dropbox Refresh Token, JWT Secret, Password DB). Selain itu, potongan kunci privat dicetak ke terminal stdout saat runtime upload.  
+**Remediation:** File `backend/helper/uploadToDrive.go` yang mencetak potongan kunci privat RSA ke terminal runtime telah dihapus secara permanen dari repositori. Namun, berkas salinan `backend/env_copy` yang memuat teks kredensial masih tersimpan di filesystem repositori.  
+**Current Verification:** File `uploadToDrive.go` terbukti telah dihapus (`ls` menghasilkan error No such file), namun `backend/env_copy` masih ada.  
+**Verification Evidence:** [`backend/helper/uploadToDrive.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/uploadToDrive.go) (Deleted), [`backend/env_copy:1-140`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/env_copy)  
+**Current Status:** PARTIALLY REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-025 — Hardcoded Port Binding
+**Historical Status:** OPEN  
+**Original Finding:** Port listener server Go di-hardcode ke `:8084` dan tidak membaca variabel lingkungan `PORT` atau `APP_PORT`. Menghambat fleksibilitas deployment pada platform kontainer/cloud orchestration (Docker/K8s/Cloud Run).  
+**Remediation:** Belum diimplementasikan pembacaan variabel lingkungan.  
+**Current Verification:** Baris 169 pada `backend/main.go` masih memanggil `r.Run(":8084")` secara statis.  
+**Verification Evidence:** [`backend/main.go:169`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go#L169)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-026 — Unconfigured DB Connection Pool
+**Historical Status:** OPEN  
+**Original Finding:** Inisialisasi GORM tidak mengonfigurasi batas pool koneksi `sql.DB` (`SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`). Di bawah beban batch OCR konkuren, koneksi baru dibuat tanpa batas hingga memicu MySQL `Error 1040: Too many connections`.  
+**Remediation:** Belum dikonfigurasi.  
+**Current Verification:** Inisialisasi basis data di `backend/config/db.go` hanya memanggil `gorm.Open` dan belum mengekstrak `sqlDB, err := DB.DB()` untuk penyetelan connection pool.  
+**Verification Evidence:** [`backend/config/db.go:24-30`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/config/db.go#L24-L30)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-027 — Database Table Naming Drift
+**Historical Status:** OPEN  
+**Original Finding:** Dump SQL menggunakan nama `log_gagal_upload_file_ijazahs` dan `log_gagal_upload_file_skls`, sedangkan model GORM memetakan ke `log_upload_file_ijazahs` dan `log_upload_file_skls`. Menimbulkan duplikasi tabel log atau query riwayat kosong jika tabel tidak disinkronkan.  
+**Remediation:** Belum ada penyelarasan pemetaan nama tabel di struct GORM (`TableName() string`).  
+**Current Verification:** Model struct di `backend/models/log_upload_file_ijazah.go` dan `log_upload_file_skl.go` masih menggunakan konvensi penamaan default GORM tanpa mapping khusus.  
+**Verification Evidence:** [`backend/models/log_upload_file_ijazah.go:10-18`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/log_upload_file_ijazah.go#L10-L18), [`backend/models/log_upload_file_skl.go:10-18`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/log_upload_file_skl.go#L10-L18)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+### TD-028 — Discarded Log Insertion Errors
+**Historical Status:** OPEN  
+**Original Finding:** Pembuatan record audit log dibuang menggunakan blank identifier `_ = config.DB.Create(&log)`. Jika insert log gagal (masalah skema atau koneksi), kegagalan terjadi secara senyap (*silent failure*) tanpa pencatatan error di server log.  
+**Remediation:** Belum ditangani. Blank identifier `_ = config.DB.Create(&log)` masih ditemukan di controller ijazah.  
+**Current Verification:** Baris 343 pada `updateIjazahController.go` masih mengabaikan nilai kembalian error dari `DB.Create(&log)`.  
+**Verification Evidence:** [`backend/controllers/arsip_ijazahs/updateIjazahController.go:343`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/updateIjazahController.go#L343)  
+**Current Status:** NOT REMEDIATED  
+**Verification Date:** 2026-09-23  
+
+---
+
+## 3. Deep-Dive Architectural Anti-Patterns
+
+```mermaid
+flowchart TD
+    subgraph AntiPattern1 ["Anti-Pattern: Client-Side Batch Iteration Loop"]
+        BrowserUI["Browser UI (React)"]
+        BrowserUI -->|"1. Loop 500x HTTP DELETE\n(/api/ijazah/delete/:id)"| NextBFF["Next.js Rewrites"]
+        NextBFF -->|"2. 500x Individual Requests"| GinEngine["Go Backend (:8084)"]
+        GinEngine -->|"3. 500x DB Queries & Cloud Moves"| CloudDB["MySQL / Dropbox"]
+        style BrowserUI fill:#ffebee,stroke:#c62828
+    end
+
+    subgraph IdealPattern1 ["Pola Ideal: Atomic Batch Endpoint"]
+        BrowserUI2["Browser UI (React)"]
+        BrowserUI2 -->|"1. Single HTTP POST\n{ ids: [1, 2, ... 500] }"| GinEngine2["Go Backend Batch Endpoint"]
+        GinEngine2 -->|"2. Single Transaction & Bulk Delete"| CloudDB2["MySQL (IN ?) & Cloud Batch"]
+        style BrowserUI2 fill:#e8f5e9,stroke:#2e7d32
+    end
+```
+
+### 3.1. Client-Side Sequential Batch Deletion Loop (TD-020)
+- **Implementasi Aktual:** Pada [`frontend/src/utils/ijazahActionHandler.js:214-222`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/ijazahActionHandler.js#L214-L222), saat admin memilih banyak data ijazah untuk dihapus, UI mengeksekusi:
+  ```javascript
+  for (const item of items) {
+    const id = item.ID ?? item.id;
+    if (!id) continue;
+    const url = api(`/ijazah/delete/${id}`);
+    await makeAuthenticatedRequest(url, { method: "DELETE" });
+  }
+  ```
+- **Masalah:** Mengirim $N$ HTTP request terpisah secara berurutan. Jika admin menghapus 100 baris, akan terjadi 100 round-trip HTTP ke backend. Jika browser ditutup atau koneksi terputus di item ke-40, data tersisa dalam kondisi tidak konsisten (*partial deletion*).
+- **Backend Sudah Menyediakan Solusi:** Backend telah memiliki endpoint batch `POST /api/ijazah/delete/batch` pada [`authRoutes.go:165`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L165), namun belum dipanggil oleh handler UI.
+
+### 3.2. Unmanaged In-Process Goroutines (TD-009)
+- **Implementasi Aktual:** Background batch processing pada [`uploadBatchIjazahController.go:136`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L136) dijalankan melalui:
+  ```go
+  go processBatchAsync(batchID, userID, tempDir, extractedDir, pdfFiles, siswaList, storageType)
+  ```
+- **Masalah:** Goroutine tidak dikelola oleh worker pool terstandarisasi. Tidak ada batas konkurensi goroutine. Jika server dimatikan atau di-restart saat batch ZIP sedang berjalan, seluruh proses terhenti seketika. File sementara di folder `tmp/` tertinggal dan status di database tetap bernilai `processing` selamanya.
+
+### 3.3. Distributed State Desynchronization (TD-005, TD-006, TD-018)
+- **Implementasi Historis:** Pada operasi file cloud (Dropbox) dan database relasional, kegagalan storage I/O sebelumnya tidak membatalkan operasi DB:
+  - Pada `deleteIjazahController.go`, ketika penghapusan file cloud gagal, database tetap menghapus record secara permanen (`config.DB.Unscoped().Delete(&ijazah)`), mengakibatkan orphaned files di cloud storage.
+- **Status Pasca-Remediasi:** Melalui penambahan `SafePermanentDeleteWithRollback` dan `SafeReplaceWithRollback` pada [backend/helper/SyncHandler.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go), TD-005, TD-006, dan TD-018 telah diremediasi dan terverifikasi aman dari pembentukan file yatim (*orphan files*). TD-007 (rollover) masih tertunda dan memerlukan refactoring arsitektural terpisah.
+
+---
+
+## 4. Development Leftovers & Dead Code Inventory
+
+Daftar lengkap 11 file salinan/duplikat OS yang terdeteksi di repositori:
+
+| No | Lokasi Berkas Repositori | Ukuran (Bytes) | Jenis File & Keterangan | Rekomendasi Tindakan (Future Work) |
+|:---:|---|:---:|---|---|
+| 1 | `backend/controllers/arsip_skls/uploadSKLSatuanController copy.txt` | 8.689 | Salinan file controller Go dalam ekstensi teks | Hapus berkas duplikat |
+| 2 | `frontend/src/app/(dashboard)/arsip_skl/page copy.jsx` | 18.340 | Salinan file halaman Next.js | Hapus berkas duplikat |
+| 3 | `frontend/src/app/(dashboard)/arsip_skl/page copy 2.jsx` | 17.449 | Salinan kedua file halaman Next.js | Hapus berkas duplikat |
+| 4 | `frontend/src/components/arsip_skl/UploadBatchSKLForm copy.jsx` | 5.433 | Salinan komponen React form upload SKL | Hapus berkas duplikat |
+| 5 | `frontend/src/utils/exportLogExcel copy.js` | 2.376 | Salinan helper ekspor log Excel | Hapus berkas duplikat |
+| 6 | `frontend/src/styles/arsip_berkas_siswa copy.css` | 2.119 | Salinan file stylesheet CSS | Hapus berkas duplikat |
+| 7 | `documentation/docusaurus.config copy.js` | 4.812 | Salinan konfigurasi dokumentasi Docusaurus | Hapus berkas duplikat |
+| 8 | `documentation/sidebars copy.js` | 855 | Salinan konfigurasi sidebar Docusaurus | Hapus berkas duplikat |
+| 9 | `frontend/env copy.local` | 232 | Salinan manual konfigurasi environment | Ganti dengan `.env.local.example` tersanitasi |
+| 10 | `backend/env_copy` | 7.292 | Salinan konfigurasi backend berisi kredensial asli | Ganti dengan `.env.example` tersanitasi |
+| 11 | `struktur_folder.txt` (Root) | 29.806 | Dump teks struktur folder pengembangan lama | Arsipkan atau hapus |
+
+---
+
+## 5. Database Schema Drift & GORM Migration Risks
+
+Analisis komparatif antara DDL dump fisik (`arsip_digital_backup.sql`) dengan definisi model struct GORM di `backend/models/`:
+
+| Tabel Database | Definisi di DDL Dump MySQL | Definisi di Model GORM | Sifat & Dampak Drift |
+|---|---|---|---|
+| `berkas_siswas.induk` | `KEY idx_berkas_siswas_induk (induk)` (Index biasa non-unik) | `gorm:"type:varchar(20);column:induk;uniqueIndex:idx_berkas_induk"` | **Risiko Crash Migrasi:** AutoMigrate akan gagal jika ada nilai kosong `""` ganda pada kolom induk. |
+| `berkas_siswas` (Legacy Fields) | Kolom `has_ijazah`, `ijazah_file_name`, `link_drive`, `drive_file_id` tidak ada di dump | Struct mempertahankan 4 kolom legacy dengan tag komentar `// Legacy` | Membingungkan pemeliharaan kode; kolom tidak terpakai dalam skema aktif. |
+| `wali_kelas` | Memiliki 4 kolom tambahan: `wali_walas`, `nama_wali_kelas`, `no_hp`, `nip_niy` | Kolom dihapus dari struct; digantikan oleh relasi `GuruID` | **Orphan Columns:** GORM tidak pernah menghapus kolom di DB fisik; kolom usang tertinggal selamanya di MySQL. |
+| `log_upload_*` (Table Names) | `log_gagal_upload_file_ijazahs` & `log_gagal_upload_file_skls` | `log_upload_file_ijazahs` & `log_upload_file_skls` | **Naming Drift:** GORM akan membuat tabel baru terpisah, menyebabkan data riwayat upload lama di backup dump tidak terbaca. |
+
+---
+
+## 6. Technical Risk Matrix (Likelihood vs Impact)
+
+Penentuan matriks risiko teknis diturunkan secara ketat dari observasi bukti kode sumber:
+
+```
+                      DAMPAK TEKNIS (IMPACT)
+                  Low             Medium            High
+             +---------------+---------------+---------------+
+        High | TD-022        | TD-020        | ENG-001       |
+             |               | TD-021        | ENG-002       |
+             |               |               | TD-003        |
+             |               |               | TD-013        |
+KEMUNGKINAN  +---------------+---------------+---------------+
+TERJADI      | TD-028        | TD-025        | TD-005 (Part) |
+(LIKELIHOOD) |               | TD-026        | TD-006        |
+      Medium |               | TD-011 (Part) | TD-007        |
+             |               | TD-015        | TD-009        |
+             |               | TD-017        | TD-016        |
+             |               | TD-027        | TD-018        |
+             |               |               | TD-024 (Part) |
+             +---------------+---------------+---------------+
+         Low |               |               | TD-010        |
+             +---------------+---------------+---------------+
+```
+
+---
+
+## 7. Phased Refactoring Roadmap (Strictly Advisory / Future Work)
+
+> [!NOTE]
+> Roadmap di bawah ini merupakan panduan rekayasa masa depan (*future engineering advisory*) dan **tidak dieksekusi** dalam audit STRICT READ-ONLY ini:
+
+### Fase 1: Keamanan & Stabilitas Kritis (P0)
+1. **Revoke & Rotate Credentials (TD-024):** Cabut seluruh kunci Service Account GCP, token Dropbox, dan JWT secret yang terekspos di `backend/env_copy`. Buat `.env.example` bersih.
+2. **Fix Crash Risk AutoMigrate (TD-016):** Sesuaikan index `induk` pada `berkas_siswa.go` agar tidak memicu kegagalan startup pada data yang memiliki induk kosong.
+3. **Resolve SKL & Modal Route Mismatches (ENG-001, ENG-002, TD-003, TD-013):** Selaraskan endpoint frontend modal registrasi dan tombol aksi SKL.
+
+### Fase 2: Konsolidasi Rute & Perbaikan Integrasi (P1)
+1. **Switch to Backend Atomic Batch Delete (TD-020):** Ubah `handleBulkDelete` di `ijazahActionHandler.js` untuk memanggil backend batch endpoint `POST /api/ijazah/delete/batch` dalam satu payload request.
+2. **Fix Stale Data Return & Safe File Replace (TD-018):** `[REMEDIATED — VERIFIED]` `updateIjazahController.go` mengembalikan link file baru (`replacedRes.Link`), serta mengintegrasikan `SafeReplaceWithRollback` pada `SyncHandler.go`.
+3. **Guarded Permanent Delete via SyncHandler (TD-005, TD-006):** `[REMEDIATED — VERIFIED]` Ekstensi [backend/helper/SyncHandler.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go) dengan `SafePermanentDeleteWithRollback` dan error guard soft delete pada `deleteIjazahController.go`.
+
+### Fase 3: Pembersihan Kode & Normalisasi Skema (P2)
+1. **Remove Duplicate OS Files (TD-022):** Hapus 11 file `*copy.*` dan file temporer dari repositori.
+2. **Retire Dead Worker Package (TD-010):** Bersihkan package `backend/worker` atau integrasikan ke dalam antrean terpadu jika ingin digunakan.
+3. **Create Master Jabatan API (TD-015):** Buat endpoint `GET /api/master/jabatan` di backend dan hilangkan mock hardcoded di `RegisterModal.jsx`.
+4. **Normalize Database Schema & Table Names (TD-017, TD-027):** Buat skrip migrasi SQL eksplisit untuk sinkronisasi nama tabel log dan pembersihan kolom legacy di `wali_kelas`.
+
+### Fase 4: Modernisasi Arsitektur & Resiliensi (P3)
+1. **Persistent Task Queue (TD-009):** Pindahkan pemrosesan batch goroutine lokal ke task queue persisten berbasis Redis (misalnya menggunakan Asynq atau Machinery) dengan worker pool terkelola.
+2. **Database Connection Pooling (TD-026):** Konfigurasikan parameter pool `sql.DB` di `db.go` (`SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`).
+3. **Two-Phase Commit / Compensating Actions (TD-007):** Terapkan mekanisme kompensasi (*outbox pattern* atau *clean-up queue*) jika operasi cloud storage gagal, guna mencegah *orphaned files* di penyimpanan cloud.
+
+---
+
+## 8. New Engineering Findings Post-Remediation (Requires Owner Review)
+
+Bagian ini mendokumentasikan temuan rekayasa baru yang teridentifikasi selama verifikasi pasca-remediation pada source code aktual Go Gin + Next.js. Temuan ini berada di luar lingkup 28 temuan historis awal (TD-001 s.d. TD-028) dan tidak mengubah nomor atau batasan fase audit historis:
+
+### ENG-001 — Broken Registration Route pada RegisterModal UI
+- **Area:** Frontend UI Modal / Auth API Contract
+- **File Terdampak:** [frontend/src/components/RegisterModal.jsx:168](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/RegisterModal.jsx#L168)
+- **Deskripsi Masalah:** Komponen modal registrasi `RegisterModal.jsx` memanggil rute `api("/auth/register")` yang di-rewrite Next.js ke backend Gin sebagai `POST /api/auth/register`. Padahal di sisi Go Gin backend kanonikal, rute registrasi aktif terdaftar di `POST /api/register` ([`backend/routes/authRoutes.go:34`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L34)), dan BFF handler Next.js lama `/api/auth/register` telah dinonaktifkan ke `api_backup_old`. Akibatnya, pengiriman form registrasi akun baru melalui modal pop-up selalu gagal dengan error HTTP 404. Berbeda halnya dengan halaman [frontend/src/app/(auth)/register/page.jsx:86](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/app/%28auth%29/register/page.jsx#L86) yang sudah benar memanggil `api("/register")`.
+- **Rekomendasi Remediation:** Ubah pemanggilan `fetch(api("/auth/register"), ...)` pada [frontend/src/components/RegisterModal.jsx:168](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/RegisterModal.jsx#L168) menjadi `fetch(api("/register"), ...)`.
+- **Severity:** HIGH
+- **Current Status:** `NEW ENGINEERING FINDING — REQUIRES OWNER REVIEW`
+
+### ENG-002 — Missing SKL Restore Route & Segment Mismatch pada ActionButtonsSKL
+- **Area:** Frontend UI Component / Backend API Contract SKL
+- **File Terdampak:** [frontend/src/components/arsip_skl/ActionButtonsSKL.jsx:73, 85](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/arsip_skl/ActionButtonsSKL.jsx#L73) vs [backend/routes/authRoutes.go:144](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144)
+- **Deskripsi Masalah:**
+  1. Komponen `ActionButtonsSKL.jsx:73` mendefinisikan aksi pemulihan (*restore*) dengan memanggil `fetch('/api/skl/restore/' + it.ID, { method: "PUT" })`. Pada router backend Go Gin ([`backend/routes/authRoutes.go:135-146`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L135-L146)), grup `/skl` sama sekali tidak memiliki rute `restore` (hanya tersedia di grup `/ijazah` dan `/berkas_siswa`), sehingga pemulihan SKL dari trash gagal dengan HTTP 404.
+  2. Komponen `ActionButtonsSKL.jsx:85` mendefinisikan aksi hapus permanen dengan memanggil `fetch('/api/skl/delete/permanent/' + it.ID, { method: "DELETE" })`. Sedangkan di Go Gin backend, endpoint didaftarkan dengan urutan segmen berbeda: `skl.DELETE("/permanent/delete/:id", arsip_skls.DeleteSKL)` ([`authRoutes.go:144`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L144)). Akibatnya aksi hapus permanen SKL juga gagal dengan HTTP 404.
+- **Rekomendasi Remediation:**
+  1. Selaraskan rute permanen delete di backend atau frontend agar seragam dengan pola ijazah (`/api/skl/delete/permanent/:id`).
+  2. Implementasikan controller dan rute `skl.PUT("/restore/:id", arsip_skls.RestoreSKL)` jika fitur restore SKL didukung oleh model data.
+- **Severity:** HIGH
+- **Current Status:** `NEW ENGINEERING FINDING — REQUIRES OWNER REVIEW`

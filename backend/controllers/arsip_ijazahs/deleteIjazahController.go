@@ -66,36 +66,6 @@ func SoftDeleteIjazah(c *gin.Context) {
 			// simpan DriveFileID sebagai path baru agar referensi konsisten
 			ijazah.DriveFileID = destPath
 
-		case "GOOGLE_DRIVE":
-			// Pastikan folder trash ada (buat jika perlu) lalu move & rename
-			trashFolderID, err := helper.PastikanFolderGoogleDrive(config.GetEnv("GOOGLE_DRIVE_TRASH_FOLDER_NAME", "Trash Arsip Ijazah"))
-			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal pastikan folder trash di Google Drive", "details": err.Error()})
-				return
-			}
-			// move file to trash folder id
-			if err := helper.MoveFileInDrive(ijazah.DriveFileID, trashFolderID); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memindahkan file ke trash Google Drive", "details": err.Error()})
-				return
-			}
-			if err := helper.RenameFileInDrive(ijazah.DriveFileID, archiveName); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal rename file di Google Drive", "details": err.Error()})
-				return
-			}
-			// untuk Google Drive, DriveFileID tetap id (tidak berubah) jadi no update needed
-
-		case "IDCLOUDHOST":
-			trashFolder := config.GetEnv("IDCLOUDHOST_TRASH_FOLDER", "/Trash Arsip Ijazah")
-			if err := helper.PastikanFolderIdCloudHost(trashFolder); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuat folder trash IDCloudHost", "details": err.Error()})
-				return
-			}
-			dest := path.Join(trashFolder, archiveName)
-			if err := helper.MoveFileInIdCloudHost(ijazah.DriveFileID, dest); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memindahkan file ke trash IDCloudHost", "details": err.Error()})
-				return
-			}
-			ijazah.DriveFileID = dest
 		default:
 			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Storage type tidak dikenali: %s", storageType)})
 			return
@@ -105,6 +75,8 @@ func SoftDeleteIjazah(c *gin.Context) {
 	// update DB (save updated DriveFileID jika ada) lalu soft delete
 	if err := config.DB.Save(&ijazah).Error; err != nil {
 		log.Printf("[SoftDelete] gagal save perubahan: %v\n", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan perubahan lokasi trash: " + err.Error()})
+		return
 	}
 	if err := config.DB.Delete(&ijazah).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal melakukan soft delete data"})
@@ -171,34 +143,6 @@ func SoftDeleteBatchIjazah(c *gin.Context) {
 				}
 				ijazah.DriveFileID = destPath
 
-			case "GOOGLE_DRIVE":
-				trashFolderID, err := helper.PastikanFolderGoogleDrive(config.GetEnv("GOOGLE_DRIVE_TRASH_FOLDER_NAME", "Trash Arsip Ijazah"))
-				if err != nil {
-					log.Printf("Gagal pastikan trash folder Google Drive: %v", err)
-					continue
-				}
-				if err := helper.MoveFileInDrive(ijazah.DriveFileID, trashFolderID); err != nil {
-					log.Printf("Gagal move file di Google Drive: %v", err)
-					continue
-				}
-				if err := helper.RenameFileInDrive(ijazah.DriveFileID, archiveName); err != nil {
-					log.Printf("Gagal rename file di Google Drive: %v", err)
-					continue
-				}
-				// DriveFileID tetap sama di Google Drive
-
-			case "IDCLOUDHOST":
-				trashFolder := config.GetEnv("IDCLOUDHOST_TRASH_FOLDER", "/Trash Arsip Ijazah")
-				if err := helper.PastikanFolderIdCloudHost(trashFolder); err != nil {
-					log.Printf("Gagal pastikan trash folder IDCloudHost: %v", err)
-					continue
-				}
-				dest := path.Join(trashFolder, archiveName)
-				if err := helper.MoveFileInIdCloudHost(ijazah.DriveFileID, dest); err != nil {
-					log.Printf("Gagal move file di IDCloudHost: %v", err)
-					continue
-				}
-				ijazah.DriveFileID = dest
 
 			default:
 				log.Printf("Storage type tidak dikenali: %s", storageType)
@@ -243,14 +187,15 @@ func PermanentDeleteIjazah(c *gin.Context) {
 		storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 	}
 
-	// Hapus file dari storage sesuai type
-	if ijazah.DriveFileID != "" {
-		if err := helper.DeleteFile(storageType, ijazah.DriveFileID); err != nil {
-			log.Printf("Gagal hapus file ID %s dari %s: %v", ijazah.DriveFileID, storageType, err)
-		}
+	// Hapus file dari cloud storage dan DB via SafePermanentDeleteWithRollback
+	err := helper.SafePermanentDeleteWithRollback(storageType, ijazah.DriveFileID, func() error {
+		return config.DB.Unscoped().Delete(&ijazah).Error
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data ijazah permanen: " + err.Error()})
+		return
 	}
 
-	config.DB.Unscoped().Delete(&ijazah)
 	c.JSON(http.StatusOK, gin.H{"message": "Data dihapus permanen dari database dan file dihapus dari cloud"})
 }
 
@@ -278,14 +223,14 @@ func PermanentDeleteIjazahBatch(c *gin.Context) {
 			storageType = config.GetEnv("DEFAULT_STORAGE_TYPE", "DROPBOX")
 		}
 
-		if ijazah.DriveFileID != "" {
-			if err := helper.DeleteFile(storageType, ijazah.DriveFileID); err != nil {
-				log.Printf("Gagal hapus file ID %s dari %s: %v", ijazah.DriveFileID, storageType, err)
-			}
-		}
-
-		if err := config.DB.Unscoped().Delete(&ijazah).Error; err == nil {
+		item := ijazah
+		err := helper.SafePermanentDeleteWithRollback(storageType, item.DriveFileID, func() error {
+			return config.DB.Unscoped().Delete(&item).Error
+		})
+		if err == nil {
 			deletedCount++
+		} else {
+			log.Printf("[PermanentDeleteBatch] Gagal hapus ID %d: %v", item.ID, err)
 		}
 	}
 
