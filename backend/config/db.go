@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"log"
+	"time"
 
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -27,4 +28,13 @@ func ConnectDB() {
 		panic("Gagal Koneksi Database: " + err.Error())
 	}
 	log.Println("Koneksi Database Berhasil")
+
+	sqlDB, err := DB.DB()
+	if err == nil {
+		sqlDB.SetMaxOpenConns(25)
+		sqlDB.SetMaxIdleConns(5)
+		sqlDB.SetConnMaxLifetime(5 * time.Minute)
+		sqlDB.SetConnMaxIdleTime(2 * time.Minute)
+		log.Println("DB connection pool configured: maxOpen=25 maxIdle=5")
+	}
 }

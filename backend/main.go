@@ -171,6 +171,13 @@ func main() {
 	routes.AuthRoutes(r)
 
 	// Jalankan server
-	log.Printf("Server berjalan di http://localhost:8084")
-	r.Run(":8084")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = os.Getenv("APP_PORT")
+	}
+	if port == "" {
+		port = "8084"
+	}
+	log.Printf("Starting server on :%s", port)
+	r.Run(":" + port)
 }

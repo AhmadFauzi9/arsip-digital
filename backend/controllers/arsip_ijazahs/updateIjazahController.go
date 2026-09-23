@@ -5,6 +5,7 @@ import (
 	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -194,41 +195,41 @@ func EditIjazahByAdmin(c *gin.Context) {
 
 	// 7. Persiapan Log & Updates Map
 	updates := make(map[string]any)
-	log := models.LogPerubahanIjazah{UpdatedBy: adminID}
+	auditLog := models.LogPerubahanIjazah{UpdatedBy: adminID}
 
 	upperNama := strings.ToUpper(nama)
 	upperKelas := strings.ToUpper(kelas)
 
 	if upperNama != existing.NamaSiswa {
 		updates["nama_siswa"] = upperNama
-		log.NamaSebelum, log.NamaSesudah = existing.NamaSiswa, upperNama
+		auditLog.NamaSebelum, auditLog.NamaSesudah = existing.NamaSiswa, upperNama
 	}
 	if newNisn != existing.NISN {
 		updates["nisn"] = newNisn
-		log.NISNSebelum, log.NISNSesudah = existing.NISN, newNisn
+		auditLog.NISNSebelum, auditLog.NISNSesudah = existing.NISN, newNisn
 	}
 	if tempat != existing.TempatLahir {
 		updates["tempat_lahir"] = helper.CapitalizeWords(tempat)
-		log.TempatSebelum, log.TempatSesudah = existing.TempatLahir, helper.CapitalizeWords(tempat)
+		auditLog.TempatSebelum, auditLog.TempatSesudah = existing.TempatLahir, helper.CapitalizeWords(tempat)
 	}
 	if parsedTanggal.Format("2006-01-02") != existing.TanggalLahir.Format("2006-01-02") {
 		updates["tanggal_lahir"] = parsedTanggal
-		log.TanggalSebelum, log.TanggalSesudah = existing.TanggalLahir, parsedTanggal
+		auditLog.TanggalSebelum, auditLog.TanggalSesudah = existing.TanggalLahir, parsedTanggal
 	} else {
-		log.TanggalSesudah = existing.TanggalLahir
+		auditLog.TanggalSesudah = existing.TanggalLahir
 	}
 	if upperKelas != existing.Kelas {
 		updates["kelas"] = upperKelas
-		log.KelasSebelum, log.KelasSesudah = existing.Kelas, upperKelas
+		auditLog.KelasSebelum, auditLog.KelasSesudah = existing.Kelas, upperKelas
 	}
 	if tahun != existing.TahunLulus {
 		updates["tahun_lulus"] = tahun
-		log.TahunSebelum, log.TahunSesudah = existing.TahunLulus, tahun
+		auditLog.TahunSebelum, auditLog.TahunSesudah = existing.TahunLulus, tahun
 	}
 	capitalizedKeterangan := helper.CapitalizeWords(keterangan)
 	if capitalizedKeterangan != existing.Keterangan {
 		updates["keterangan"] = capitalizedKeterangan
-		log.KeteranganSebelum, log.KeteranganSesudah = existing.Keterangan, capitalizedKeterangan
+		auditLog.KeteranganSebelum, auditLog.KeteranganSesudah = existing.Keterangan, capitalizedKeterangan
 	}
 
 	// Logic Pointer No Ijazah
@@ -248,13 +249,13 @@ func EditIjazahByAdmin(c *gin.Context) {
 
 	if isNoIjazahChanged {
 		updates["no_ijazah"] = ptrNoIjazah
-		log.NoIjazahSebelum = getStringFromPtrLocal(existing.NoIjazah)
-		log.NoIjazahSesudah = getStringFromPtrLocal(ptrNoIjazah)
+		auditLog.NoIjazahSebelum = getStringFromPtrLocal(existing.NoIjazah)
+		auditLog.NoIjazahSesudah = getStringFromPtrLocal(ptrNoIjazah)
 	}
 
 	if noKeputusan != existing.NoKeputusan {
 		updates["no_keputusan"] = noKeputusan
-		log.NoKeputusanSebelum, log.NoKeputusanSesudah = existing.NoKeputusan, noKeputusan
+		auditLog.NoKeputusanSebelum, auditLog.NoKeputusanSesudah = existing.NoKeputusan, noKeputusan
 	}
 
 	// 8. Proses Upload File
@@ -343,7 +344,9 @@ func EditIjazahByAdmin(c *gin.Context) {
 				if err := config.DB.Model(&existing).Updates(updates).Error; err != nil {
 					return err
 				}
-				_ = config.DB.Create(&log)
+				if err := config.DB.Create(&auditLog).Error; err != nil {
+					log.Printf("[AUDIT-LOG-FAIL] failed to insert audit log: %v", err)
+				}
 			}
 			return nil
 		})
@@ -367,7 +370,9 @@ func EditIjazahByAdmin(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan perubahan: " + err.Error()})
 			return
 		}
-		_ = config.DB.Create(&log)
+		if err := config.DB.Create(&auditLog).Error; err != nil {
+			log.Printf("[AUDIT-LOG-FAIL] failed to insert audit log: %v", err)
+		}
 	}
 
 	c.JSON(http.StatusOK, EditIjazahResponse{
