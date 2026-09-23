@@ -492,23 +492,10 @@ export default function Sidebar() {
 
         {/* SURAT MENYURAT (TD-011 FIXED: Disabled placeholder) */}
         <div className="list-item">
-          <button
-            type="button"
-            disabled
+          <div
+            className="disabled-link"
             data-tooltip="Surat Menyurat (Segera Hadir)"
-            className="sidebar-btn-disabled"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              width: "100%",
-              background: "none",
-              border: "none",
-              color: "rgba(255, 255, 255, 0.45)",
-              cursor: "not-allowed",
-              padding: "0.6rem 1rem",
-              textAlign: "left",
-              font: "inherit",
-            }}
+            style={{ opacity: 0.45, cursor: "not-allowed", pointerEvents: "none" }}
           >
             <Icon
               src="/icons/lock-white.svg"
@@ -516,23 +503,8 @@ export default function Sidebar() {
               aria-hidden="true"
               style={{ opacity: 0.5 }}
             />
-            <span className="description" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              Surat Menyurat
-              <span
-                style={{
-                  fontSize: "10px",
-                  padding: "2px 6px",
-                  borderRadius: "4px",
-                  backgroundColor: "rgba(255, 255, 255, 0.15)",
-                  color: "#ffc107",
-                  fontWeight: "500",
-                  lineHeight: "1",
-                }}
-              >
-                Segera Hadir
-              </span>
-            </span>
-          </button>
+            <span className="description">Surat Menyurat</span>
+          </div>
         </div>
 
         {/* Berkas Siswa */}
@@ -956,23 +928,10 @@ export default function Sidebar() {
             }`}
           >
             <li>
-              <button
-                type="button"
-                disabled
+              <div
+                className="disabled-link"
                 data-tooltip="Buku Induk (Segera Hadir)"
-                className="sidebar-btn-disabled"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  width: "100%",
-                  background: "none",
-                  border: "none",
-                  color: "rgba(255, 255, 255, 0.45)",
-                  cursor: "not-allowed",
-                  padding: "0.6rem 1rem",
-                  textAlign: "left",
-                  font: "inherit",
-                }}
+                style={{ opacity: 0.45, cursor: "not-allowed", pointerEvents: "none" }}
               >
                 <Icon
                   src="/icons/lock-white.svg"
@@ -980,42 +939,14 @@ export default function Sidebar() {
                   aria-hidden="true"
                   style={{ opacity: 0.5 }}
                 />
-                <span className="description" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  Buku Induk
-                  <span
-                    style={{
-                      fontSize: "10px",
-                      padding: "2px 6px",
-                      borderRadius: "4px",
-                      backgroundColor: "rgba(255, 255, 255, 0.15)",
-                      color: "#ffc107",
-                      fontWeight: "500",
-                      lineHeight: "1",
-                    }}
-                  >
-                    Segera Hadir
-                  </span>
-                </span>
-              </button>
+                <span className="description">Buku Induk</span>
+              </div>
             </li>
             <li>
-              <button
-                type="button"
-                disabled
+              <div
+                className="disabled-link"
                 data-tooltip="Kleper (Segera Hadir)"
-                className="sidebar-btn-disabled"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  width: "100%",
-                  background: "none",
-                  border: "none",
-                  color: "rgba(255, 255, 255, 0.45)",
-                  cursor: "not-allowed",
-                  padding: "0.6rem 1rem",
-                  textAlign: "left",
-                  font: "inherit",
-                }}
+                style={{ opacity: 0.45, cursor: "not-allowed", pointerEvents: "none" }}
               >
                 <Icon
                   src="/icons/lock-white.svg"
@@ -1023,42 +954,14 @@ export default function Sidebar() {
                   aria-hidden="true"
                   style={{ opacity: 0.5 }}
                 />
-                <span className="description" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  Kleper
-                  <span
-                    style={{
-                      fontSize: "10px",
-                      padding: "2px 6px",
-                      borderRadius: "4px",
-                      backgroundColor: "rgba(255, 255, 255, 0.15)",
-                      color: "#ffc107",
-                      fontWeight: "500",
-                      lineHeight: "1",
-                    }}
-                  >
-                    Segera Hadir
-                  </span>
-                </span>
-              </button>
+                <span className="description">Kleper</span>
+              </div>
             </li>
             <li>
-              <button
-                type="button"
-                disabled
+              <div
+                className="disabled-link"
                 data-tooltip="Leger (Segera Hadir)"
-                className="sidebar-btn-disabled"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  width: "100%",
-                  background: "none",
-                  border: "none",
-                  color: "rgba(255, 255, 255, 0.45)",
-                  cursor: "not-allowed",
-                  padding: "0.6rem 1rem",
-                  textAlign: "left",
-                  font: "inherit",
-                }}
+                style={{ opacity: 0.45, cursor: "not-allowed", pointerEvents: "none" }}
               >
                 <Icon
                   src="/icons/lock-white.svg"
@@ -1066,23 +969,8 @@ export default function Sidebar() {
                   aria-hidden="true"
                   style={{ opacity: 0.5 }}
                 />
-                <span className="description" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  Leger
-                  <span
-                    style={{
-                      fontSize: "10px",
-                      padding: "2px 6px",
-                      borderRadius: "4px",
-                      backgroundColor: "rgba(255, 255, 255, 0.15)",
-                      color: "#ffc107",
-                      fontWeight: "500",
-                      lineHeight: "1",
-                    }}
-                  >
-                    Segera Hadir
-                  </span>
-                </span>
-              </button>
+                <span className="description">Leger</span>
+              </div>
             </li>
           </ul>
         </div>
@@ -1161,23 +1049,10 @@ export default function Sidebar() {
               {/* Backup & Restore (TD-011 FIXED: Disabled placeholder) */}
               {isAdminOrSuper && (
                 <li>
-                  <button
-                    type="button"
-                    disabled
+                  <div
+                    className="disabled-link"
                     data-tooltip="Backup & Restore (Segera Hadir)"
-                    className="sidebar-btn-disabled"
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      width: "100%",
-                      background: "none",
-                      border: "none",
-                      color: "rgba(255, 255, 255, 0.45)",
-                      cursor: "not-allowed",
-                      padding: "0.6rem 1rem",
-                      textAlign: "left",
-                      font: "inherit",
-                    }}
+                    style={{ opacity: 0.45, cursor: "not-allowed", pointerEvents: "none" }}
                   >
                     <Icon
                       src="/icons/lock-white.svg"
@@ -1185,23 +1060,8 @@ export default function Sidebar() {
                       aria-hidden="true"
                       style={{ opacity: 0.5 }}
                     />
-                    <span className="description" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                      Backup & Restore
-                      <span
-                        style={{
-                          fontSize: "10px",
-                          padding: "2px 6px",
-                          borderRadius: "4px",
-                          backgroundColor: "rgba(255, 255, 255, 0.15)",
-                          color: "#ffc107",
-                          fontWeight: "500",
-                          lineHeight: "1",
-                        }}
-                      >
-                        Segera Hadir
-                      </span>
-                    </span>
-                  </button>
+                    <span className="description">Backup & Restore</span>
+                  </div>
                 </li>
               )}
             </ul>
