@@ -34,13 +34,15 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 |---|:---:|:---:|:---:|:---:|---|
 | **Security & Environment Exposure** | 3 | 1 (TD-023) | 1 (TD-024) | 1 (TD-025) | Part-Fixed (CORS safe, env file remains) |
 | **Routing & API Contract Mismatches** | 7 | 7 (TD-001, TD-002, TD-003, TD-004, TD-013, TD-014, TD-018) | 0 | 0 | BFF Decommissioned, Core, Update & SKL routes verified |
-| **Architectural Anti-Patterns & Concurrency** | 6 | 2 (TD-007, TD-008) | 0 | 4 (TD-009, TD-019, TD-020, TD-021) | Rollover archive atomic decoupled, loops need further refactoring |
+| **Architectural Anti-Patterns & Concurrency** | 6 | 3 (TD-007, TD-008, TD-009) | 0 | 3 (TD-019, TD-020, TD-021) | Rollover decoupled, batch bounded semaphore & panic recovery |
 | **Database Schema Drift & GORM Incompatibilities** | 4 | 0 | 0 | 4 (TD-016, TD-017, TD-026, TD-027) | Schema normalization pending |
-| **Dead Code, Leftovers & Orphaned Packages** | 5 | 1 (TD-012) | 1 (TD-011) | 3 (TD-010, TD-015, TD-022) | OCR parameterized, leftovers remain |
+| **Dead Code, Leftovers & Orphaned Packages** | 5 | 2 (TD-010, TD-012) | 1 (TD-011) | 2 (TD-015, TD-022) | OCR parameterized, worker package & retention active |
 | **Error Handling & Audit Trail Fragmentation** | 3 | 2 (TD-005, TD-006) | 0 | 1 (TD-028) | Soft delete & permanent delete guarded via SyncHandler |
-| **TOTAL (TD-001 s.d. TD-028)** | **28** | **13 (46.4%)** | **2 (7.1%)** | **13 (46.4%)** | **Audit Closed, 15 Issues Addressed/Partially Addressed** |
+| **TOTAL (TD-001 s.d. TD-028)** | **28** | **15 (53.6%)** | **2 (7.1%)** | **11 (39.3%)** | **Audit Closed, 17 Issues Addressed/Partially Addressed** |
 
-*Catatan: Total Remediated = 13 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-007, TD-008, TD-012, TD-013, TD-014, TD-018, TD-023).*
+*Catatan: Total Remediated = 15 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-007, TD-008, TD-009, TD-010, TD-012, TD-013, TD-014, TD-018, TD-023).*
+*Catatan: Partially Remediated = 2 (TD-011, TD-024).*
+*Catatan: Not Remediated = 11 (TD-015, TD-016, TD-017, TD-019, TD-020, TD-021, TD-022, TD-025, TD-026, TD-027, TD-028).*
 
 ---
 
@@ -58,8 +60,8 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 | **TD-006** | **High** | Storage / Ijazah Permanent Delete | OPEN | **REMEDIATED — VERIFIED** | [`deleteIjazahController.go:187-195, 224-232`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/deleteIjazahController.go#L187-L195), [`SyncHandler.go:106-128`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go#L106-L128) |
 | **TD-007** | **High** | Berkas Siswa Rollover | OPEN | **REMEDIATED — VERIFIED** | [`backend/services/berkas_siswa_rollover.go:95-288`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/services/berkas_siswa_rollover.go#L95-L288) |
 | **TD-008** | **Medium** | BFF / Berkas Siswa Restore | OPEN | **REMEDIATED — VERIFIED** | [`berkasSiswaActionHandler.js:969-980`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/berkasSiswaActionHandler.js#L969-L980), [`authRoutes.go:123`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L123) |
-| **TD-009** | **High** | Concurrency / Background Processing | OPEN | **NOT REMEDIATED** | [`uploadBatchIjazahController.go:136`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L136) |
-| **TD-010** | **Medium** | Dead Code / Worker Package | OPEN | **NOT REMEDIATED** | [`backend/worker/`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/worker/), [`backend/main.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go) |
+| **TD-009** | **High** | Concurrency / Background Processing | OPEN | **REMEDIATED — VERIFIED** | [`uploadBatchIjazahController.go:27, 139-156, 172-185`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L27), [`uploadBatchSKLController.go:27, 138-158, 173-186`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/uploadBatchSKLController.go#L27) |
+| **TD-010** | **Medium** | Dead Code / Worker Package | OPEN | **REMEDIATED — VERIFIED** | [`backend/worker/retentionCleaner.go:1-100`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/worker/retentionCleaner.go), [`backend/main.go:162-163`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go#L162) |
 | **TD-011** | **Medium** | UI Shell / Navigasi | OPEN | **PARTIALLY REMEDIATED** | [`frontend/src/components/Sidebar.jsx:492, 906, 1010, 1049`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/Sidebar.jsx#L1010) |
 | **TD-012** | **Medium** | OCR Bridge Configuration | OPEN | **REMEDIATED — VERIFIED** | [`backend/helper/scanOCR.go:34-40`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/scanOCR.go#L34-L40), [`uploadBatchSKLController.go:186`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/uploadBatchSKLController.go#L186) |
 | **TD-013** | **High** | Action Buttons SKL | OPEN | **REMEDIATED — VERIFIED** | [`authRoutes.go:143-145`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L143-L145), [`deleteSKLController.go:26-45, 48-69`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/deleteSKLController.go#L48-L69) |
@@ -158,19 +160,19 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 ### TD-009 — Unmanaged In-Process Goroutines (Background Processing)
 **Historical Status:** OPEN  
 **Original Finding:** Pemrosesan batch ZIP dan OCR diluncurkan sebagai goroutine in-process lokal (`go processBatchAsync(...)`). Tidak ada persistent task queue, supervisor, atau retry worker. Jika backend crash/restart, job mati seketika dan status batch di DB/Redis menggantung selamanya di `processing`. Status di Redis juga memiliki TTL 1 jam.  
-**Remediation:** Belum diimplementasikan antrean terdistribusi (Redis Asynq/Machinery). Goroutine in-process masih digunakan secara langsung di controller upload batch.  
-**Current Verification:** Pemanggilan goroutine lokal tanpa pengawasan supervisor persisten masih aktif pada baris 136 `uploadBatchIjazahController.go`.  
-**Verification Evidence:** [`backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go:136`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L136)  
-**Current Status:** NOT REMEDIATED  
+**Remediation:** Concurrency dibatasi menggunakan bounded semaphore channel (`batchUploadSem` & `batchUploadSKLSem` dengan kapasitas 2) untuk mencegah kehabisan memori/CPU saat multi-proses OCR berjalan serentak. Rekord batch di DB diinisialisasi terlebih dahulu dengan status `"processing"` sebelum goroutine diluncurkan, dan supervisor panic recovery (`defer func() { if r := recover(); r != nil { ... } }`) menangkap panic crash, mengupdate DB ke status `"gagal total"`, mengupdate status Redis ke `"failed"`, serta membersihkan folder temporer.  
+**Current Verification:** File [backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go:27, 139-156, 172-185](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L27) dan [backend/controllers/arsip_skls/uploadBatchSKLController.go:27, 138-158, 173-186](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/uploadBatchSKLController.go#L27) membuktikan implementasi semaphore pembatas konkurensi, inisialisasi awal log batch di DB, serta supervisor panic recovery aktif.  
+**Verification Evidence:** [`uploadBatchIjazahController.go:27, 139-156, 172-185`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L27), [`uploadBatchSKLController.go:27, 138-158, 173-186`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/uploadBatchSKLController.go#L27)  
+**Current Status:** REMEDIATED — VERIFIED  
 **Verification Date:** 2026-09-23  
 
 ### TD-010 — Dead Code / Worker Package
 **Historical Status:** OPEN  
 **Original Finding:** Seluruh package `worker` tidak pernah di-import atau dipanggil oleh backend aktif. Konstanta antrean `RedisBatchJobQueue` di `models/job_payload.go:15` tidak pernah diproduksi/dikonsumsi. Logika pembersih retensi 3 bulan (`CleanupExpiredIjazahs`) tidak memiliki scheduler pemanggil.  
-**Remediation:** Meskipun helper di dalam `retentionCleaner.go` sempat disesuaikan, package `backend/worker` secara keseluruhan tetap tidak di-import oleh `backend/main.go` maupun controller mana pun, serta belum memiliki cron runner aktif.  
-**Current Verification:** Grep terhadap `backend/` membuktikan nol import terhadap package `arsip-digital/backend/worker`.  
-**Verification Evidence:** [`backend/worker/`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/worker/), [`backend/main.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go)  
-**Current Status:** NOT REMEDIATED  
+**Remediation:** Package `backend/worker` diaktifkan dan di-import langsung pada [`backend/main.go:11, 162-163`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go#L162). File [backend/worker/retentionCleaner.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/worker/retentionCleaner.go) diperbarui menggunakan `helper.SafePermanentDeleteWithRollback` untuk pembersihan ijazah & SKL kedaluwarsa secara atomik, ditambahkan `RecoverDanglingBatches()` untuk membersihkan batch menggantung saat backend di-restart, serta dijalankan background cron scheduler berkala 24 jam via `StartRetentionScheduler(24 * time.Hour)`.  
+**Current Verification:** Package `arsip-digital/backend/worker` aktif di-import dan dipanggil di `main.go`. Seluruh logika retensi dan recovery batch tereksekusi otomatis pada siklus hidup server.  
+**Verification Evidence:** [`backend/worker/retentionCleaner.go:1-100`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/worker/retentionCleaner.go), [`backend/main.go:11, 162-163`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/main.go#L162)  
+**Current Status:** REMEDIATED — VERIFIED  
 **Verification Date:** 2026-09-23  
 
 ### TD-011 — UI Shell / Navigasi
@@ -371,11 +373,12 @@ flowchart TD
 - **Backend Sudah Menyediakan Solusi:** Backend telah memiliki endpoint batch `POST /api/ijazah/delete/batch` pada [`authRoutes.go:165`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L165), namun belum dipanggil oleh handler UI.
 
 ### 3.2. Unmanaged In-Process Goroutines (TD-009)
-- **Implementasi Aktual:** Background batch processing pada [`uploadBatchIjazahController.go:136`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L136) dijalankan melalui:
+- **Implementasi Historis:** Background batch processing pada [`uploadBatchIjazahController.go:136`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/uploadBatchIjazahController.go#L136) sebelumnya dijalankan melalui goroutine lokal unmanaged:
   ```go
   go processBatchAsync(batchID, userID, tempDir, extractedDir, pdfFiles, siswaList, storageType)
   ```
 - **Masalah:** Goroutine tidak dikelola oleh worker pool terstandarisasi. Tidak ada batas konkurensi goroutine. Jika server dimatikan atau di-restart saat batch ZIP sedang berjalan, seluruh proses terhenti seketika. File sementara di folder `tmp/` tertinggal dan status di database tetap bernilai `processing` selamanya.
+- **Status Pasca-Remediasi:** `[REMEDIATED — VERIFIED]` Diterapkan bounded semaphore channel (`batchUploadSem` & `batchUploadSKLSem` kapasitas 2), pre-created DB tracking status `"processing"`, supervisor panic recovery via `defer/recover` untuk mencegah status menggantung, serta pemulihan batch menggantung otomatis saat server boot via `worker.RecoverDanglingBatches()`.
 
 ### 3.3. Distributed State Desynchronization (TD-005, TD-006, TD-007, TD-018)
 - **Implementasi Historis:** Pada operasi file cloud (Dropbox) dan database relasional, kegagalan storage I/O sebelumnya tidak membatalkan operasi DB:
@@ -461,12 +464,12 @@ TERJADI      | TD-028        | TD-025        | TD-005 (Part) |
 
 ### Fase 3: Pembersihan Kode & Normalisasi Skema (P2)
 1. **Remove Duplicate OS Files (TD-022):** Hapus 11 file `*copy.*` dan file temporer dari repositori.
-2. **Retire Dead Worker Package (TD-010):** Bersihkan package `backend/worker` atau integrasikan ke dalam antrean terpadu jika ingin digunakan.
+2. **Retire Dead Worker Package (TD-010):** `[REMEDIATED — VERIFIED]` Package `backend/worker` diaktifkan penuh dengan scheduler berkala `StartRetentionScheduler` (24 jam), pembersihan retensi atomik `SafePermanentDeleteWithRollback`, dan crash recovery `RecoverDanglingBatches()` di `main.go`.
 3. **Create Master Jabatan API (TD-015):** Buat endpoint `GET /api/master/jabatan` di backend dan hilangkan mock hardcoded di `RegisterModal.jsx`.
 4. **Normalize Database Schema & Table Names (TD-017, TD-027):** Buat skrip migrasi SQL eksplisit untuk sinkronisasi nama tabel log dan pembersihan kolom legacy di `wali_kelas`.
 
 ### Fase 4: Modernisasi Arsitektur & Resiliensi (P3)
-1. **Persistent Task Queue (TD-009):** Pindahkan pemrosesan batch goroutine lokal ke task queue persisten berbasis Redis (misalnya menggunakan Asynq atau Machinery) dengan worker pool terkelola.
+1. **Persistent Task Queue (TD-009):** `[REMEDIATED — VERIFIED]` Bounded worker concurrency semaphore (kapasitas 2), pre-created DB tracking, dan supervisor panic recovery diterapkan pada batch Ijazah & SKL, didukung `RecoverDanglingBatches` saat startup server.
 2. **Database Connection Pooling (TD-026):** Konfigurasikan parameter pool `sql.DB` di `db.go` (`SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`).
 3. **Two-Phase Commit / Compensating Actions (TD-007):** `[REMEDIATED — VERIFIED]` Penerapan pola 3-fase pemisahan cloud I/O dari transaksi DB relasional pada arsip rollover berkas siswa (`berkas_siswa_rollover.go`).
 
