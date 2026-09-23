@@ -7,6 +7,7 @@ import (
 	"arsip-digital/backend/models"
 	"errors"
 	"fmt"
+	"log"
 	"path"
 	"strings"
 	"time"
@@ -93,200 +94,204 @@ func ArchiveKelas9ByKelasAndDeleteFromActive(tahunAjaran string, kelas string, a
 
 func archiveKelas9AndDeleteFromActive(tahunAjaran string, kelasFilter string, archivedBy *uint) error {
 	db := config.DB
-	return db.Transaction(func(tx *gorm.DB) error {
-		var kelas9 []models.BerkasSiswa
 
-		tahunAjaran = strings.TrimSpace(tahunAjaran)
-		kelasFilter = strings.TrimSpace(kelasFilter)
+	// =========================================================================
+	// FASE 1: Kumpulkan Data & Validasi Identitas (Di Luar Transaksi DB)
+	// =========================================================================
+	var kelas9 []models.BerkasSiswa
 
-		if tahunAjaran == "" {
-			return errors.New("tahun ajaran wajib diisi")
-		}
+	tahunAjaran = strings.TrimSpace(tahunAjaran)
+	kelasFilter = strings.TrimSpace(kelasFilter)
 
-		normalizedKelas := ""
-		if kelasFilter != "" {
-			normalizedKelas = normalizeKelasForFolder(kelasFilter)
+	if tahunAjaran == "" {
+		return errors.New("tahun ajaran wajib diisi")
+	}
 
-			if normalizedKelas == "9" {
-				normalizedKelas = ""
-			} else {
-				if !strings.HasPrefix(normalizedKelas, "9") {
-					return fmt.Errorf("hanya boleh mengarsipkan kelas 9. kelas diterima: %s", kelasFilter)
-				}
-			}
-		}
+	normalizedKelas := ""
+	if kelasFilter != "" {
+		normalizedKelas = normalizeKelasForFolder(kelasFilter)
 
-		if normalizedKelas != "" {
-			if err := tx.
-				Where("tahun_ajaran = ?", tahunAjaran).
-				Where("kelas LIKE ?", "9%").
-				Where("UPPER(REPLACE(REPLACE(kelas,'-',''),' ','')) = ?", normalizedKelas).
-				Find(&kelas9).Error; err != nil {
-				return err
-			}
+		if normalizedKelas == "9" {
+			normalizedKelas = ""
 		} else {
-			if err := tx.
-				Where("tahun_ajaran = ? AND kelas LIKE ?", tahunAjaran, "9%").
-				Find(&kelas9).Error; err != nil {
-				return err
+			if !strings.HasPrefix(normalizedKelas, "9") {
+				return fmt.Errorf("hanya boleh mengarsipkan kelas 9. kelas diterima: %s", kelasFilter)
 			}
 		}
+	}
 
-		if len(kelas9) == 0 {
-			if normalizedKelas != "" {
-				return fmt.Errorf("tidak ada data kelas %s untuk tahun ajaran %s", normalizedKelas, tahunAjaran)
+	if normalizedKelas != "" {
+		if err := db.
+			Where("tahun_ajaran = ?", tahunAjaran).
+			Where("kelas LIKE ?", "9%").
+			Where("UPPER(REPLACE(REPLACE(kelas,'-',''),' ','')) = ?", normalizedKelas).
+			Find(&kelas9).Error; err != nil {
+			return err
+		}
+	} else {
+		if err := db.
+			Where("tahun_ajaran = ? AND kelas LIKE ?", tahunAjaran, "9%").
+			Find(&kelas9).Error; err != nil {
+			return err
+		}
+	}
+
+	if len(kelas9) == 0 {
+		if normalizedKelas != "" {
+			return fmt.Errorf("tidak ada data kelas %s untuk tahun ajaran %s", normalizedKelas, tahunAjaran)
+		}
+		return errors.New("tidak ada data kelas 9 untuk tahun ajaran tersebut")
+	}
+
+	var invalidNames []string
+	for _, r := range kelas9 {
+		if strings.TrimSpace(r.Induk) == "" || strings.TrimSpace(r.NISN) == "" {
+			n := strings.TrimSpace(r.NamaSiswa)
+			if n == "" {
+				n = fmt.Sprintf("id=%d", r.ID)
 			}
-			return errors.New("tidak ada data kelas 9 untuk tahun ajaran tersebut")
+			invalidNames = append(invalidNames, n)
+		}
+	}
+	if len(invalidNames) > 0 {
+		show := invalidNames
+		if len(show) > 10 {
+			show = show[:10]
+		}
+		return fmt.Errorf("gagal arsip: masih ada %d siswa INDUK/NISN kosong (contoh: %s)",
+			len(invalidNames), strings.Join(show, ", "))
+	}
+
+	archiveRoot := config.GetEnv("DROPBOX_MAIN_FOLDER_ARSIP_BERKAS", "/Arsip Berkas Siswa")
+
+	type fileMoveTask struct {
+		StorageKey string
+		SourceID   string
+		Target     string
+	}
+	var moveTasks []fileMoveTask
+	destFolders := make(map[string]bool)
+
+	now := time.Now()
+	arsipRecords := make([]models.BerkasSiswaArsip, 0, len(kelas9))
+	ids := make([]uint, 0, len(kelas9))
+
+	for _, r := range kelas9 {
+		ids = append(ids, r.ID)
+
+		rec := models.BerkasSiswaArsip{
+			NamaSiswa:   r.NamaSiswa,
+			Induk:       r.Induk,
+			NISN:        r.NISN,
+			Kelas:       strings.TrimSpace(r.Kelas),
+			TahunAjaran: r.TahunAjaran,
+			Keterangan:  r.Keterangan,
+
+			HasIjazahDepan:         r.HasIjazahDepan,
+			NamaFileIjazahDepan:    r.NamaFileIjazahDepan,
+			LinkDriveIjazahDepan:   r.LinkDriveIjazahDepan,
+			DriveFileIDIjazahDepan: r.DriveFileIDIjazahDepan,
+
+			HasIjazahBelakang:         r.HasIjazahBelakang,
+			NamaFileIjazahBelakang:    r.NamaFileIjazahBelakang,
+			LinkDriveIjazahBelakang:   r.LinkDriveIjazahBelakang,
+			DriveFileIDIjazahBelakang: r.DriveFileIDIjazahBelakang,
+
+			HasKK:         r.HasKK,
+			NamaFileKK:    r.NamaFileKK,
+			LinkDriveKK:   r.LinkDriveKK,
+			DriveFileIDKK: r.DriveFileIDKK,
+
+			StorageType: r.StorageType,
+			UploadedBy:  r.UploadedBy,
+
+			OriginalID: r.ID,
+			ArchivedAt: now,
+			ArchivedBy: archivedBy,
 		}
 
-		// 2) Validasi identitas wajib lengkap sebelum arsip
-		var invalidNames []string
-		for _, r := range kelas9 {
-			if strings.TrimSpace(r.Induk) == "" || strings.TrimSpace(r.NISN) == "" {
-				n := strings.TrimSpace(r.NamaSiswa)
-				if n == "" {
-					n = fmt.Sprintf("id=%d", r.ID)
-				}
-				invalidNames = append(invalidNames, n)
-			}
-		}
-		if len(invalidNames) > 0 {
-			show := invalidNames
-			if len(show) > 10 {
-				show = show[:10]
-			}
-			return fmt.Errorf("gagal arsip: masih ada %d siswa INDUK/NISN kosong (contoh: %s)",
-				len(invalidNames), strings.Join(show, ", "))
-		}
-
-		// 3) Pindahkan file fisik ke folder arsip
-		// 3) Pindahkan file fisik ke folder arsip
-		archiveRoot := config.GetEnv("DROPBOX_MAIN_FOLDER_ARSIP_BERKAS", "/Arsip Berkas Siswa")
-
-		for i := range kelas9 {
-			r := &kelas9[i]
-
-			storageKey := strings.ToUpper(strings.TrimSpace(r.StorageType))
-			if storageKey != "DROPBOX" {
-				continue
-			}
-
+		storageKey := strings.ToUpper(strings.TrimSpace(r.StorageType))
+		if storageKey == "DROPBOX" {
 			destFolder := path.Join(archiveRoot, buildArchiveFolderName(r.Kelas, r.TahunAjaran))
-
-			if err := helper.PastikanFolderDropbox(destFolder); err != nil {
-				return fmt.Errorf("gagal memastikan folder dropbox '%s': %w", destFolder, err)
-			}
-
-			moved := map[string]bool{}
-
-			moveOne := func(fileID, fileName, fallback string) (newPath string, usedName string, err error) {
-				id := strings.TrimSpace(fileID)
-				if id == "" {
-					return "", "", nil
-				}
-				if moved[id] {
-					// kalau double, jangan move ulang — anggap path lama sudah valid
-					return id, strings.TrimSpace(fileName), nil
-				}
-
-				name := sanitizeFilename(fileName, fallback)
-				target := path.Join(destFolder, name)
-
-				if err := helper.MoveFile(storageKey, id, target); err != nil {
-					return "", "", fmt.Errorf("gagal move file (%s) ke '%s': %w", id, target, err)
-				}
-				moved[id] = true
-				return target, name, nil
-			}
+			destFolders[destFolder] = true
 
 			base := strings.TrimSpace(r.NISN)
 			if base == "" {
 				base = fmt.Sprintf("id_%d", r.ID)
 			}
 
-			// IMPORTANT: update path di struct r -> nanti yang masuk arsip sudah path baru
-			if newPath, _, err := moveOne(
-				r.DriveFileIDIjazahDepan,
-				r.NamaFileIjazahDepan,
-				fmt.Sprintf("Ijazah_Depan_%s.pdf", base),
-			); err != nil {
-				return err
-			} else if newPath != "" {
-				r.DriveFileIDIjazahDepan = newPath
+			planMove := func(fileID, fileName, fallback string) string {
+				id := strings.TrimSpace(fileID)
+				if id == "" {
+					return ""
+				}
+				name := sanitizeFilename(fileName, fallback)
+				target := path.Join(destFolder, name)
+				moveTasks = append(moveTasks, fileMoveTask{
+					StorageKey: storageKey,
+					SourceID:   id,
+					Target:     target,
+				})
+				return target
 			}
 
-			if newPath, _, err := moveOne(
-				r.DriveFileIDIjazahBelakang,
-				r.NamaFileIjazahBelakang,
-				fmt.Sprintf("Transkrip_%s.pdf", base),
-			); err != nil {
-				return err
-			} else if newPath != "" {
-				r.DriveFileIDIjazahBelakang = newPath
+			if target := planMove(r.DriveFileIDIjazahDepan, r.NamaFileIjazahDepan, fmt.Sprintf("Ijazah_Depan_%s.pdf", base)); target != "" {
+				rec.DriveFileIDIjazahDepan = target
 			}
-
-			if newPath, _, err := moveOne(
-				r.DriveFileIDKK,
-				r.NamaFileKK,
-				fmt.Sprintf("KK_%s.pdf", base),
-			); err != nil {
-				return err
-			} else if newPath != "" {
-				r.DriveFileIDKK = newPath
+			if target := planMove(r.DriveFileIDIjazahBelakang, r.NamaFileIjazahBelakang, fmt.Sprintf("Transkrip_%s.pdf", base)); target != "" {
+				rec.DriveFileIDIjazahBelakang = target
+			}
+			if target := planMove(r.DriveFileIDKK, r.NamaFileKK, fmt.Sprintf("KK_%s.pdf", base)); target != "" {
+				rec.DriveFileIDKK = target
 			}
 		}
 
-		// 4) Bulk insert ke table arsip
-		now := time.Now()
-		arsipRecords := make([]models.BerkasSiswaArsip, 0, len(kelas9))
-		for _, r := range kelas9 {
-			arsipRecords = append(arsipRecords, models.BerkasSiswaArsip{
-				NamaSiswa:   r.NamaSiswa,
-				Induk:       r.Induk,
-				NISN:        r.NISN,
-				Kelas:       strings.TrimSpace(r.Kelas),
-				TahunAjaran: r.TahunAjaran,
-				Keterangan:  r.Keterangan,
+		arsipRecords = append(arsipRecords, rec)
+	}
 
-				HasIjazahDepan:         r.HasIjazahDepan,
-				NamaFileIjazahDepan:    r.NamaFileIjazahDepan,
-				LinkDriveIjazahDepan:   r.LinkDriveIjazahDepan,
-				DriveFileIDIjazahDepan: r.DriveFileIDIjazahDepan,
-
-				HasIjazahBelakang:         r.HasIjazahBelakang,
-				NamaFileIjazahBelakang:    r.NamaFileIjazahBelakang,
-				LinkDriveIjazahBelakang:   r.LinkDriveIjazahBelakang,
-				DriveFileIDIjazahBelakang: r.DriveFileIDIjazahBelakang,
-
-				HasKK:         r.HasKK,
-				NamaFileKK:    r.NamaFileKK,
-				LinkDriveKK:   r.LinkDriveKK,
-				DriveFileIDKK: r.DriveFileIDKK,
-
-				StorageType: r.StorageType,
-				UploadedBy:  r.UploadedBy,
-
-				OriginalID: r.ID,
-				ArchivedAt: now,
-				ArchivedBy: archivedBy,
-			})
-		}
-
+	// =========================================================================
+	// FASE 2: DB Transaction Murni (Atomik & Terisolasi Tanpa Cloud I/O)
+	// =========================================================================
+	err := db.Transaction(func(tx *gorm.DB) error {
+		// 1) Bulk insert ke table arsip
 		if err := tx.CreateInBatches(&arsipRecords, 200).Error; err != nil {
 			return err
 		}
 
-		// 5) Delete dari tabel aktif
-		ids := make([]uint, 0, len(kelas9))
-		for _, r := range kelas9 {
-			ids = append(ids, r.ID)
-		}
+		// 2) Delete dari tabel aktif
 		if err := tx.Where("id IN ?", ids).Delete(&models.BerkasSiswa{}).Error; err != nil {
 			return err
 		}
 
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+
+	// =========================================================================
+	// FASE 3: Cloud Cleanup / File Moving di Luar Transaksi Database
+	// =========================================================================
+	// TD-007 FIXED: Cloud operation outside transaction
+	for folder := range destFolders {
+		if err := helper.PastikanFolderDropbox(folder); err != nil {
+			log.Printf("[TD-007] Warning: gagal memastikan folder dropbox '%s': %v\n", folder, err)
+		}
+	}
+
+	moved := make(map[string]bool)
+	for _, task := range moveTasks {
+		if moved[task.SourceID] {
+			continue
+		}
+		if err := helper.MoveFile(task.StorageKey, task.SourceID, task.Target); err != nil {
+			log.Printf("[TD-007] Warning: gagal memindahkan file cloud (%s) ke '%s': %v\n", task.SourceID, task.Target, err)
+			continue
+		}
+		moved[task.SourceID] = true
+	}
+
+	return nil
 }
 
 // RolloverTahunAjaran: naikkan kelas 8→9 dan 7→8 (hanya jika kelas 9 tahun "from" sudah kosong).
