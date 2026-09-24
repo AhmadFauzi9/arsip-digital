@@ -4,10 +4,12 @@ package controllers
 import (
 	"arsip-digital/backend/config"
 	"arsip-digital/backend/models"
+	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/xuri/excelize/v2"
 )
 
 // MasterTahunItem representasi tahun ajaran dengan jumlah kelas & siswa
@@ -157,3 +159,92 @@ func GetMasterStatistik(c *gin.Context) {
 		"active_tahun":     activeStr,
 	})
 }
+
+// ExportMasterTahunExcel menghasilkan file spreadsheet .xlsx daftar master tahun ajaran
+func ExportMasterTahunExcel(c *gin.Context) {
+	var list []models.MasterTahunAjaran
+	if err := config.DB.Order("kode desc").Find(&list).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data tahun ajaran"})
+		return
+	}
+
+	type TahunKelasCount struct {
+		TahunAjaranID uint
+		Total         int64
+	}
+	var tkCounts []TahunKelasCount
+	config.DB.Model(&models.MasterKelas{}).
+		Select("tahun_ajaran_id, count(*) as total").
+		Where("tahun_ajaran_id IS NOT NULL").
+		Group("tahun_ajaran_id").
+		Scan(&tkCounts)
+
+	kelasCountMap := make(map[uint]int64)
+	for _, tc := range tkCounts {
+		kelasCountMap[tc.TahunAjaranID] = tc.Total
+	}
+
+	type TahunSiswaCount struct {
+		TahunAjaran string
+		Total       int64
+	}
+	var tsCounts []TahunSiswaCount
+	config.DB.Model(&models.BerkasSiswa{}).
+		Select("UPPER(TRIM(tahun_ajaran)) as tahun_ajaran, count(*) as total").
+		Where("deleted_at IS NULL").
+		Group("UPPER(TRIM(tahun_ajaran))").
+		Scan(&tsCounts)
+
+	siswaCountMap := make(map[string]int64)
+	for _, sc := range tsCounts {
+		siswaCountMap[sc.TahunAjaran] = sc.Total
+	}
+
+	f := excelize.NewFile()
+	defer f.Close()
+
+	sheetName := "Master Tahun Ajaran"
+	f.SetSheetName("Sheet1", sheetName)
+
+	headers := []string{"No", "Kode Tahun Ajaran", "Status Aktif", "Jumlah Kelas", "Jumlah Siswa"}
+	for colIdx, h := range headers {
+		cell, _ := excelize.CoordinatesToCellName(colIdx+1, 1)
+		f.SetCellValue(sheetName, cell, h)
+	}
+
+	headerStyle, _ := f.NewStyle(&excelize.Style{
+		Font:      &excelize.Font{Bold: true, Color: "FFFFFF"},
+		Fill:      excelize.Fill{Type: "pattern", Color: []string{"0D6EFD"}, Pattern: 1},
+		Alignment: &excelize.Alignment{Horizontal: "center", Vertical: "center"},
+	})
+	f.SetRowStyle(sheetName, 1, 1, headerStyle)
+
+	for i, t := range list {
+		row := i + 2
+		cleanKode := strings.ToUpper(strings.TrimSpace(t.Kode))
+		statusAktif := "Non-Aktif"
+		if t.IsActive {
+			statusAktif = "Aktif"
+		}
+
+		f.SetCellValue(sheetName, fmt.Sprintf("A%d", row), i+1)
+		f.SetCellValue(sheetName, fmt.Sprintf("B%d", row), t.Kode)
+		f.SetCellValue(sheetName, fmt.Sprintf("C%d", row), statusAktif)
+		f.SetCellValue(sheetName, fmt.Sprintf("D%d", row), kelasCountMap[t.ID])
+		f.SetCellValue(sheetName, fmt.Sprintf("E%d", row), siswaCountMap[cleanKode])
+	}
+
+	f.SetColWidth(sheetName, "A", "A", 8)
+	f.SetColWidth(sheetName, "B", "C", 22)
+	f.SetColWidth(sheetName, "D", "E", 18)
+
+	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	c.Header("Content-Disposition", "attachment; filename=master_tahun_ajaran.xlsx")
+	c.Header("File-Name", "master_tahun_ajaran.xlsx")
+	c.Header("Access-Control-Expose-Headers", "Content-Disposition, File-Name")
+
+	if err := f.Write(c.Writer); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghasilkan file excel"})
+	}
+}
+

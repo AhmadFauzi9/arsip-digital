@@ -32,6 +32,7 @@ Browser  ───(JSON/FormData + Cookie)───►  Next.js API Handler  ─
 | Rute API Next.js | Method HTTP | Path Target Backend | Kontroler / Handler Gin | Status Kecocokan | Catatan |
 |---|---|---|---|---|---|
 | `/api/dashboard` | `GET` | `/api/dashboard` | `controllers.GetUserProfile` | **MATCH** | Mengembalikan struct profil `{id, username, role, ...}`. |
+| `/api/dashboard/stats` | `GET` | `/api/dashboard/stats` | `controllers.DashboardStats` | **MATCH** | Statistik global agregat dashboard & charts (Batch 14). |
 | `/api/dashboard` | `POST, PUT, DELETE` | `/api/dashboard` | *None* | **MISMATCH (API-007)** | Proksi mengekspor method non-GET yang tidak didukung oleh Gin. |
 
 ### C. Modul Ijazah (Ijazah Module)
@@ -123,10 +124,12 @@ Browser  ───(JSON/FormData + Cookie)───►  Next.js API Handler  ─
 |---|---|---|---|---|---|
 | `/api/master/tahun` | `GET` | `/api/master/tahun` | `controllers.GetAllMasterTahun` | **MATCH** | Query daftar tahun master untuk dropdown UI. |
 | `/api/master/kelas` | `GET` | `/api/master/kelas` | `controllers.GetAllMasterKelas` | **MATCH** | Query daftar master kelas (beserta tahun ajaran & wali kelas) untuk dropdown UI. |
+| `/api/master/kelas/export/excel` | `GET` | `/api/master/kelas/export/excel` | `controllers.ExportMasterKelasExcel` | **MATCH** | Ekspor spreadsheet XLSX master kelas & wali (Batch 14). |
 | `/api/master/kelas/:id/wali` | `PUT` | `/api/master/kelas/:id/wali` | `controllers.UpdateWaliKelas` | **MATCH** | Penugasan wali kelas untuk entitas kelas terpilih (`wali_kelas_id` FK ke `gurus.id`). |
 | `/api/master/jabatan` | `GET` | `/api/master/jabatan` | `controllers.GetAllMasterJabatan` | **MATCH** | Query daftar master jabatan. |
 | `/api/master/tahun/:id/active` | `PUT` | `/api/master/tahun/:id/active` | `controllers.SetActiveTahun` | **MATCH** | Mengaktifkan tahun ajaran aktif secara tunggal (Batch 12). |
 | `/api/master/tahun/:id` | `PUT` | `/api/master/tahun/:id` | `controllers.UpdateMasterTahun` | **MATCH** | Memperbarui kode tahun ajaran (Batch 12). |
+| `/api/master/tahun/export/excel` | `GET` | `/api/master/tahun/export/excel` | `controllers.ExportMasterTahunExcel` | **MATCH** | Ekspor spreadsheet XLSX master tahun ajaran (Batch 14). |
 | `/api/master/statistik` | `GET` | `/api/master/statistik` | `controllers.GetMasterStatistik` | **MATCH** | Agregasi total tahun, kelas, kelas tanpa wali, tahun aktif (Batch 12). |
 | `/api/settings/` | `GET, POST` | `/api/settings` | `controllers.GetSettings`, `controllers.UpdateSetting` | **MATCH** | Konfigurasi sistem dan penyimpanan. |
 

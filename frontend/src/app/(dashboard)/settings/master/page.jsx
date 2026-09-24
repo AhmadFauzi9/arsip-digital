@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import Icon from "@/components/ui/Icon";
-import Modal, { safeOpenModal } from "@/components/Modal";
+import Modal from "@/components/Modal";
 import MasterTahunTable from "@/components/settings/MasterTahunTable";
 import MasterKelasTable from "@/components/settings/MasterKelasTable";
 import { makeAuthenticatedRequest } from "@/utils/auth";
@@ -17,6 +17,7 @@ import "@/styles/components/modal.css";
 export default function MasterSettingsPage() {
   const [activeTab, setActiveTab] = useState("tahun"); // 'tahun' | 'kelas' | 'statistik'
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
 
   // Data states
   const [tahunList, setTahunList] = useState([]);
@@ -27,6 +28,7 @@ export default function MasterSettingsPage() {
     kelas_tanpa_wali: 0,
     active_tahun: "-",
   });
+  const [dashboardStats, setDashboardStats] = useState(null);
 
   // Filter states untuk Tab Kelas
   const [filterTahun, setFilterTahun] = useState("");
@@ -112,15 +114,79 @@ export default function MasterSettingsPage() {
     }
   }, []);
 
+  const fetchDashboardStats = useCallback(async () => {
+    try {
+      const res = await makeAuthenticatedRequest(api("/dashboard/stats"), {
+        method: "GET",
+      });
+      if (res && typeof res === "object") {
+        setDashboardStats(res);
+      }
+    } catch (err) {
+      console.warn("Gagal fetch dashboard stats di master settings:", err);
+    }
+  }, []);
+
   const refreshAll = useCallback(async () => {
     setLoading(true);
-    await Promise.all([fetchTahun(), fetchKelas(), fetchStatistik()]);
+    await Promise.all([
+      fetchTahun(),
+      fetchKelas(),
+      fetchStatistik(),
+      fetchDashboardStats(),
+    ]);
     setLoading(false);
-  }, [fetchTahun, fetchKelas, fetchStatistik]);
+  }, [fetchTahun, fetchKelas, fetchStatistik, fetchDashboardStats]);
 
   useEffect(() => {
     refreshAll();
   }, [refreshAll]);
+
+  // Handler Export Excel
+  const handleExportExcel = async (type) => {
+    try {
+      setExporting(true);
+      const url =
+        type === "kelas"
+          ? `/master/kelas/export/excel${
+              filterTahun || filterTingkat
+                ? `?tahun_id=${filterTahun}&tingkat=${filterTingkat}`
+                : ""
+            }`
+          : "/master/tahun/export/excel";
+
+      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      const res = await fetch(api(url), {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      if (!res.ok) {
+        throw new Error("Gagal mengunduh file spreadsheet Excel dari server");
+      }
+
+      const blob = await res.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = downloadUrl;
+      a.download =
+        type === "kelas" ? "master_kelas.xlsx" : "master_tahun_ajaran.xlsx";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(downloadUrl);
+      showFeedback("info", "File Excel berhasil diunduh!", "Ekspor Sukses");
+    } catch (err) {
+      showFeedback(
+        "error",
+        err.message || "Gagal mengekspor file Excel",
+        "Kesalahan Ekspor"
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className="container" style={{ paddingBottom: 32 }}>
@@ -162,7 +228,8 @@ export default function MasterSettingsPage() {
                 fontSize: 14,
                 fontWeight: activeTab === "tahun" ? 700 : 500,
                 color: activeTab === "tahun" ? "#0d6efd" : "#6c757d",
-                borderBottom: activeTab === "tahun" ? "3px solid #0d6efd" : "3px solid transparent",
+                borderBottom:
+                  activeTab === "tahun" ? "3px solid #0d6efd" : "3px solid transparent",
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
@@ -192,7 +259,8 @@ export default function MasterSettingsPage() {
                 fontSize: 14,
                 fontWeight: activeTab === "kelas" ? 700 : 500,
                 color: activeTab === "kelas" ? "#0d6efd" : "#6c757d",
-                borderBottom: activeTab === "kelas" ? "3px solid #0d6efd" : "3px solid transparent",
+                borderBottom:
+                  activeTab === "kelas" ? "3px solid #0d6efd" : "3px solid transparent",
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
@@ -222,26 +290,65 @@ export default function MasterSettingsPage() {
                 fontSize: 14,
                 fontWeight: activeTab === "statistik" ? 700 : 500,
                 color: activeTab === "statistik" ? "#0d6efd" : "#6c757d",
-                borderBottom: activeTab === "statistik" ? "3px solid #0d6efd" : "3px solid transparent",
+                borderBottom:
+                  activeTab === "statistik" ? "3px solid #0d6efd" : "3px solid transparent",
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
               }}
             >
-              📊 Statistik Auto-Seed
+              📊 Statistik & Dashboard
             </button>
           </div>
 
-          <button
-            type="button"
-            className="btn btn-outline-primary"
-            onClick={refreshAll}
-            disabled={loading}
-            style={{ padding: "6px 14px", fontSize: 13 }}
-          >
-            {loading ? "Memuat..." : "↻ Refresh Data"}
-          </button>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            {activeTab === "tahun" && (
+              <button
+                type="button"
+                className="btn btn-outline-success"
+                onClick={() => handleExportExcel("tahun")}
+                disabled={exporting || loading}
+                style={{
+                  padding: "6px 14px",
+                  fontSize: 13,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                📥 {exporting ? "Mengunduh..." : "Export Excel Tahun"}
+              </button>
+            )}
+
+            {activeTab === "kelas" && (
+              <button
+                type="button"
+                className="btn btn-outline-success"
+                onClick={() => handleExportExcel("kelas")}
+                disabled={exporting || loading}
+                style={{
+                  padding: "6px 14px",
+                  fontSize: 13,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                📥 {exporting ? "Mengunduh..." : "Export Excel Kelas"}
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="btn btn-outline-primary"
+              onClick={refreshAll}
+              disabled={loading}
+              style={{ padding: "6px 14px", fontSize: 13 }}
+            >
+              {loading ? "Memuat..." : "↻ Refresh Data"}
+            </button>
+          </div>
         </div>
 
         {/* TAB 1: TAHUN AJARAN */}
@@ -271,7 +378,7 @@ export default function MasterSettingsPage() {
           />
         )}
 
-        {/* TAB 3: STATISTIK AUTO-SEED */}
+        {/* TAB 3: STATISTIK AUTO-SEED & DASHBOARD STATS */}
         {activeTab === "statistik" && (
           <div>
             <div
@@ -296,11 +403,16 @@ export default function MasterSettingsPage() {
               </div>
             </div>
 
+            {/* METRICS MASTER ROMBEL */}
+            <h4 style={{ fontSize: 14, fontWeight: 700, color: "#475569", marginBottom: 12 }}>
+              METRIK MASTER DATA ROMBEL
+            </h4>
             <div
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
                 gap: 16,
+                marginBottom: 24,
               }}
             >
               <div
@@ -392,6 +504,78 @@ export default function MasterSettingsPage() {
                 </div>
               </div>
             </div>
+
+            {/* METRICS DARI DASHBOARD STATS */}
+            {dashboardStats && (
+              <>
+                <h4 style={{ fontSize: 14, fontWeight: 700, color: "#475569", marginBottom: 12 }}>
+                  RINGKASAN ARSIP & KESISWAAN GLOBAL (DARI DASHBOARD)
+                </h4>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: 16,
+                  }}
+                >
+                  <div
+                    style={{
+                      background: "#fff",
+                      border: "1px solid #e9ecef",
+                      borderRadius: 8,
+                      padding: 16,
+                    }}
+                  >
+                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>TOTAL SISWA TERDAFTAR</div>
+                    <div style={{ fontSize: 24, fontWeight: 800, color: "#0d6efd", marginTop: 4 }}>
+                      {dashboardStats.total_siswa}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      background: "#fff",
+                      border: "1px solid #e9ecef",
+                      borderRadius: 8,
+                      padding: 16,
+                    }}
+                  >
+                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>TOTAL GURU & STAF</div>
+                    <div style={{ fontSize: 24, fontWeight: 800, color: "#6f42c1", marginTop: 4 }}>
+                      {dashboardStats.total_guru}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      background: "#fff",
+                      border: "1px solid #e9ecef",
+                      borderRadius: 8,
+                      padding: 16,
+                    }}
+                  >
+                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>ARSIP IJAZAH (UPLOAD)</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, color: "#198754", marginTop: 4 }}>
+                      {dashboardStats.arsip_ijazah?.sudah_upload} / {dashboardStats.arsip_ijazah?.total}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      background: "#fff",
+                      border: "1px solid #e9ecef",
+                      borderRadius: 8,
+                      padding: 16,
+                    }}
+                  >
+                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>BERKAS SISWA (LENGKAP)</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, color: "#0d6efd", marginTop: 4 }}>
+                      {dashboardStats.berkas_siswa?.lengkap} / {dashboardStats.berkas_siswa?.total}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>

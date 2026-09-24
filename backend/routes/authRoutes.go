@@ -29,6 +29,7 @@ func AuthRoutes(r *gin.Engine) {
 	protected.Use(middleware.AuthMiddleware())
 	{
 		protected.GET("/dashboard", controllers.GetUserProfile)
+		protected.GET("/dashboard/stats", controllers.DashboardStats)
 		protected.GET("/session/ping", func(c *gin.Context) {
 			c.JSON(200, gin.H{"message": "Session aktif"})
 		})
@@ -48,7 +49,9 @@ func AuthRoutes(r *gin.Engine) {
 		master := protected.Group("/master")
 		{
 			master.GET("/kelas", controllers.GetAllMasterKelas)
+			master.GET("/kelas/export/excel", controllers.ExportMasterKelasExcel)
 			master.GET("/tahun", controllers.GetAllMasterTahun)
+			master.GET("/tahun/export/excel", controllers.ExportMasterTahunExcel)
 			master.GET("/statistik", controllers.GetMasterStatistik)
 			master.GET("/jabatan", controllers.GetAllMasterJabatan)
 			master.GET("/jabatan/list", controllers.GetAllMasterJabatan)
