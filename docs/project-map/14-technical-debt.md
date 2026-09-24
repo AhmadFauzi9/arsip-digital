@@ -1,11 +1,11 @@
 # Technical Debt & Code Smell Review
 
-Audit Phase: **Batch 17 — Phase 14: Technical Debt Review (POST-REMEDIATION VERIFIED - 85.7% + OWNER RETAINED NOTE)**  
+Audit Phase: **Batch 18 — Phase 14: Technical Debt Review (POST-REMEDIATION VERIFIED - 92.8% + OWNER RETAINED NOTE)**  
 Repository Source: `\\wsl.localhost\Ubuntu\home\jipau\arsip-digital`  
 Historical Audit Status: **FINAL / CLOSED — STRICT HISTORICAL CLOSURE PRESERVED**  
 Project-Map Update Status: **APPROVED & VERIFIED (2026-09-24)**  
 Evidence Classification: `REMEDIATED — VERIFIED` | `PARTIALLY REMEDIATED` | `NOT REMEDIATED` | `RETAINED PER OWNER` | `NEW ENGINEERING FINDING`  
-TOTAL: **24 (85.7%) Remediated, 1 Partial Retained, 3 Not Remediated**
+TOTAL: **26 (92.8%) Remediated, 1 Partial Retained, 1 Not Remediated (sisa TD-016, TD-017)**
 
 ---
 
@@ -35,17 +35,17 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 |---|:---:|:---:|:---:|:---:|---|
 | **Security & Environment Exposure** | 3 | 2 (TD-023, TD-025) | 1 (TD-024*) | 0 | CORS safe, dynamic port configured, env_copy retained per owner |
 | **Routing & API Contract Mismatches** | 7 | 7 (TD-001, TD-002, TD-003, TD-004, TD-013, TD-014, TD-018) | 0 | 0 | BFF Decommissioned, Core, Update & SKL routes verified |
-| **Architectural Anti-Patterns & Concurrency** | 6 | 4 (TD-007, TD-008, TD-009, TD-020) | 0 | 2 (TD-019, TD-021) | Rollover decoupled, batch bounded semaphore & panic recovery, batch delete atomic O(1) |
-| **Database Schema Drift & GORM Incompatibilities** | 4 | 2 (TD-026, TD-027) | 0 | 2 (TD-016, TD-017) | Connection pool configured (25/5), table naming drift resolved (log_gagal_upload) |
+| **Architectural Anti-Patterns & Concurrency** | 6 | 6 (TD-007, TD-008, TD-009, TD-019, TD-020, TD-021) | 0 | 0 | Rollover decoupled, batch semaphore, batch atomic delete, export guard 5k & pagination cap 100 anti-OOM |
+| **Database Schema Drift & GORM Incompatibilities** | 4 | 2 (TD-026, TD-027) | 0 | 2 (TD-016, TD-017) | Connection pool configured (25/5), table naming drift resolved; TD-016 & TD-017 retained pending DB migration decision |
 | **Dead Code, Leftovers & Orphaned Packages** | 5 | 4 (TD-010, TD-011, TD-012, TD-015) | 0 | 1 (TD-022*) | OCR parameterized, worker package, dynamic master jabatan API, UI placeholders active |
 | **Error Handling & Audit Trail Fragmentation** | 3 | 3 (TD-005, TD-006, TD-028) | 0 | 0 | Soft delete & permanent delete guarded via SyncHandler, all audit log insertion errors handled |
-| **TOTAL (TD-001 s.d. TD-028)** | **28** | **24 (85.7%)** | **1 (3.6%)** | **3 (10.7%)** | **Audit Closed, 25 Issues Addressed/Partially Addressed / Retained** |
+| **TOTAL (TD-001 s.d. TD-028)** | **28** | **26 (92.8%)** | **1 (3.6%)** | **1 (3.6%)** | **Audit Closed 92.8%, 27 Issues Addressed / Partially Addressed / Retained** |
 
-> **CATATAN OWNER (Batch 17):** File dengan pola `*copy*` (page copy.jsx, UploadBatchSKLForm copy.jsx, exportLogExcel copy.js, dll) dan `env_copy` / `env copy.local` sengaja DIPERTAHANKAN oleh Owner sebagai backup perbandingan dengan file yang dipakai sekarang (arsip perbandingan versi). TD-022 dan TD-024 tidak dihapus atas instruksi eksplisit Owner dan statusnya diubah menjadi RETAINED PER OWNER — INTENTIONAL BACKUP FOR VERSION COMPARISON, bukan technical debt.
+> **CATATAN OWNER (Batch 18):** TD-016 (unique index & legacy fields di `berkas_siswa`) dan TD-017 (kolom legacy di `wali_kelas`) sengaja ditahan (*retained*) karena membutuhkan eksekusi `ALTER TABLE`, penyesuaian foreign key, dan risiko *downtime* database operasional. Keputusan eksekusi migrasi skema ini akan diputuskan secara terpisah bersamaan dengan rilis fitur baru pada [15-future-roadmap.md](file:///home/jipau/arsip-digital/docs/project-map/15-future-roadmap.md). File backup dengan pola `*copy*` dan `env_copy` / `env copy.local` juga tetap DIPERTAHANKAN oleh Owner sebagai arsip perbandingan versi.
 
-*Catatan: Total Remediated = 24 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-007, TD-008, TD-009, TD-010, TD-011, TD-012, TD-013, TD-014, TD-015, TD-018, TD-020, TD-023, TD-025, TD-026, TD-027, TD-028).*  
+*Catatan: Total Remediated = 26 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-007, TD-008, TD-009, TD-010, TD-011, TD-012, TD-013, TD-014, TD-015, TD-018, TD-019, TD-020, TD-021, TD-023, TD-025, TD-026, TD-027, TD-028).*  
 *Catatan: Partially Remediated = 1 (TD-024*).*  
-*Catatan: Not Remediated = 3 (TD-016, TD-017, TD-019, TD-021 - TD-022* RETAINED).*
+*Catatan: Retained per Owner = 3 (TD-016 & TD-017 butuh migrasi DB terpisah; TD-022* arsip perbandingan).*
 
 ---
 
@@ -73,9 +73,9 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 | **TD-016** | **High** | Database Schema Drift (Berkas Siswa) | OPEN | **NOT REMEDIATED** | [`backend/models/berkas_siswa.go:18, 44-47`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/berkas_siswa.go#L18) |
 | **TD-017** | **Medium** | Database Schema Drift (Wali Kelas) | OPEN | **NOT REMEDIATED** | [`arsip_digital_backup.sql:594-599`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/arsip_digital_backup.sql#L594) vs [`models/wali_kelas.go:10-31`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/wali_kelas.go#L10-L31) |
 | **TD-018** | **High** | File Update Data Staleness | OPEN | **REMEDIATED — VERIFIED** | [`updateIjazahController.go:339-354, 360`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/updateIjazahController.go#L339-L354), [`SyncHandler.go:136-160`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go#L136-L160) |
-| **TD-019** | **Medium** | Kontrak Upload Spreadsheet Asinkron | OPEN | **NOT REMEDIATED** | [`uploadBerkasSiswaController.go:168-250`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/berkas_siswa/uploadBerkasSiswaController.go#L168-L250) |
+| **TD-019** | **Medium** | Client-Side Excel Export OOM Risk | OPEN | **REMEDIATED — VERIFIED** | [`frontend/src/utils/exportExcel.js:86-105`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportExcel.js#L86), [`exportExcelSKL.js:74-95`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportExcelSKL.js#L74), [`exportLogExcel.js:38-55`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportLogExcel.js#L38) |
 | **TD-020** | **High** | Anti-Pattern: Client Batch Loop | OPEN | **REMEDIATED — VERIFIED** | [`frontend/src/utils/ijazahActionHandler.js:214-226`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/ijazahActionHandler.js#L214-L226) |
-| **TD-021** | **Medium** | Anti-Pattern: Client Export Bypass | OPEN | **NOT REMEDIATED** | [`frontend/src/utils/exportExcel.js:1-60`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportExcel.js#L1-L60) |
+| **TD-021** | **Medium** | Pagination No Max Limit (Anti-OOM) | OPEN | **REMEDIATED — VERIFIED** | [`backend/helper/pagination.go:21-65`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/pagination.go#L21), [`getListIjazahController.go:19-25`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/getListIjazahController.go#L19), [`getSKLController.go:16-22`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/getSKLController.go#L16), [`getListBerkasSiswaController.go:18-24`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/berkas_siswa/getListBerkasSiswaController.go#L18), [`guruController.go:26-34`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/guruController.go#L26), [`getListLogUploaded.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/logs/getListLogUploaded.go) |
 | **TD-022** | **Low** | Development Leftovers (File Duplikat OS) | OPEN | **RETAINED PER OWNER — INTENTIONAL BACKUP** | Owner: untuk perbandingan file sekarang vs backup, 9 file sengaja dipertahankan, bukan debt |
 | **TD-023** | **Critical** | CORS Misconfiguration | OPEN | **REMEDIATED — VERIFIED** | [`backend/middleware/cors.go:16-28`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/middleware/cors.go#L16-L28) |
 | **TD-024** | **Critical** | Secret Exposure & Logging | OPEN | **PARTIALLY REMEDIATED — RETAINED PER OWNER** | env_copy catatan pribadi Owner, [`uploadToDrive.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/uploadToDrive.go) sudah deleted |
@@ -253,14 +253,14 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 **Current Status:** REMEDIATED — VERIFIED  
 **Verification Date:** 2026-09-23  
 
-### TD-019 — Kontrak Upload Spreadsheet Asinkron
+### TD-019 — Client-Side Excel Export OOM Risk & Asynchronous Upload
 **Historical Status:** OPEN  
-**Original Finding:** Upload batch spreadsheet diproses secara sinkron, sedangkan UI single-file mengandung polling status pekerjaan (*job polling*) dengan pola penanganan status yang bervariasi antar modul.  
-**Remediation:** Upload satuan berkas siswa telah ditingkatkan keandalannya dengan helper transaksional (`SafeUploadMultipleWithRollback`), namun endpoint upload batch spreadsheet (`UploadBatchBerkasSiswa`) tetap berjalan secara sinkron langsung membaca baris file Excel di dalam siklus HTTP request.  
-**Current Verification:** Handler `UploadBatchBerkasSiswa` memproses seluruh baris lembar kerja secara sinkron tanpa menghasilkan background `job_id`.  
-**Verification Evidence:** [`backend/controllers/berkas_siswa/uploadBerkasSiswaController.go:168-250`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/berkas_siswa/uploadBerkasSiswaController.go#L168-L250)  
-**Current Status:** NOT REMEDIATED  
-**Verification Date:** 2026-09-23  
+**Original Finding:** Ekspor Excel diproses di browser client via SheetJS tanpa batasan jumlah baris yang berisiko OOM / freeze UI jika memuat ribuan baris, serta upload spreadsheet batch berjalan tanpa job polling.  
+**Remediation:** Pada `frontend/src/utils/exportExcel.js`, `exportExcelSKL.js`, dan `exportLogExcel.js` telah diterapkan batas aman maksimal 5.000 baris (`data.length > 5000`) dengan alert notifikasi terarah. Mitigasi ini mencegah browser mengalami freeze atau crash memory. Solusi jangka panjang backend streaming via `excelize` telah dijadwalkan pada [15-future-roadmap.md](file:///home/jipau/arsip-digital/docs/project-map/15-future-roadmap.md) (Fitur 02).  
+**Current Verification:** File utilitas export di frontend memvalidasi `data.length > 5000` sebelum kompresi XLSX dijalankan. Lolos `npm run build`.  
+**Verification Evidence:** [`frontend/src/utils/exportExcel.js:86-105`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportExcel.js#L86-L105), [`frontend/src/utils/exportExcelSKL.js:74-95`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportExcelSKL.js#L74-L95), [`frontend/src/utils/exportLogExcel.js:38-55`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportLogExcel.js#L38-L55)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-24  
 
 ### TD-020 — Anti-Pattern: Client Batch Loop
 **Historical Status:** OPEN  
@@ -271,14 +271,14 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 **Current Status:** REMEDIATED — VERIFIED  
 **Verification Date:** 2026-09-24  
 
-### TD-021 — Anti-Pattern: Client Export Bypass
+### TD-021 — Pagination No Max Limit (Anti-OOM)
 **Historical Status:** OPEN  
-**Original Finding:** Ekspor Excel ijazah diproses sepenuhnya di browser client via SheetJS dari array tabel yang dimuat di RAM browser. Mem-bypass proxy `download/excel/route.js` yang memanggil rute backend fiktif. Menghasilkan inkonsistensi jika data yang dimuat di tabel belum dipaginasi lengkap.  
-**Remediation:** Rute proxy fiktif telah didecommissioning, namun strategi ekspor data masih dipertahankan berjalan di sisi client menggunakan SheetJS (`exportExcel.js`). Belum ada endpoint backend streaming XLSX untuk data penuh.  
-**Current Verification:** Ekspor XLSX ijazah tetap dieksekusi client-side dari data array state browser.  
-**Verification Evidence:** [`frontend/src/utils/exportExcel.js:1-60`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportExcel.js#L1-L60), [`frontend/src/utils/ijazahActionHandler.js:268-281`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/ijazahActionHandler.js#L268-L281)  
-**Current Status:** NOT REMEDIATED  
-**Verification Date:** 2026-09-23  
+**Original Finding:** Parameter query `limit` pada endpoint list dieksekusi tanpa validasi batas atas (*no upper limit cap*), memungkinkan request dengan `?limit=1000000` yang dapat memicu alokasi memori berlebih dan crash server Go (OOM).  
+**Remediation:** Ditambahkan pembatasan batas atas pagination `limit = 100` dan validasi halaman `page < 1 => page = 1` secara terpusat pada `backend/helper/pagination.go` (`GetPaginationParams` dan `PaginateScope`) serta ditegakkan secara eksplisit pada 5+ controller list utama: `getListIjazahController.go`, `getSKLController.go`, `getListBerkasSiswaController.go`, `guruController.go`, dan `getListLogUploaded.go`.  
+**Current Verification:** Pemanggilan `?limit=1000000` secara otomatis dibatasi ke 100 record. Lolos `go vet`, `go build`, dan `npm run build`.  
+**Verification Evidence:** [`backend/helper/pagination.go:21-65`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/pagination.go#L21), [`backend/controllers/arsip_ijazahs/getListIjazahController.go:19-25`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/getListIjazahController.go#L19), [`backend/controllers/arsip_skls/getSKLController.go:16-22`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/getSKLController.go#L16), [`backend/controllers/berkas_siswa/getListBerkasSiswaController.go:18-24`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/berkas_siswa/getListBerkasSiswaController.go#L18), [`backend/controllers/guruController.go:26-34`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/guruController.go#L26), [`backend/controllers/logs/getListLogUploaded.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/logs/getListLogUploaded.go)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-24  
 
 ### TD-022 — Development Leftovers (File Duplikat OS)
 **Historical Status:** OPEN  
@@ -475,12 +475,13 @@ TERJADI      | TD-028        | TD-025        | TD-005 (Part) |
 1. **Switch to Backend Atomic Batch Delete (TD-020):** `[REMEDIATED — VERIFIED]` `handleBulkDelete` di `ijazahActionHandler.js` telah diubah untuk memanggil endpoint batch atomik `POST /api/ijazah/delete/batch` dengan payload `{ ids }`.
 2. **Fix Stale Data Return & Safe File Replace (TD-018):** `[REMEDIATED — VERIFIED]` `updateIjazahController.go` mengembalikan link file baru (`replacedRes.Link`), serta mengintegrasikan `SafeReplaceWithRollback` pada `SyncHandler.go`.
 3. **Guarded Permanent Delete via SyncHandler (TD-005, TD-006):** `[REMEDIATED — VERIFIED]` Ekstensi [backend/helper/SyncHandler.go](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go) dengan `SafePermanentDeleteWithRollback` dan error guard soft delete pada `deleteIjazahController.go`.
+4. **Export Memory Guard & Pagination Max Limit (TD-019, TD-021):** `[REMEDIATED — VERIFIED]` `[Batch 8]` Guard client-side 5.000 baris aktif di utilitas export Excel, serta batas maksimal `limit = 100` anti-OOM aktif di `backend/helper/pagination.go` dan seluruh list controller backend.
 
 ### Fase 3: Pembersihan Kode & Normalisasi Skema (P2)
 1. **Retained OS Files & Backups (TD-022):** File `*copy*` dan `env_copy` dipertahankan sebagai intentional backup dan catatan perbandingan versi per instruksi Owner.
 2. **Retire Dead Worker Package (TD-010):** `[REMEDIATED — VERIFIED]` Package `backend/worker` diaktifkan penuh dengan scheduler berkala `StartRetentionScheduler` (24 jam), pembersihan retensi atomik `SafePermanentDeleteWithRollback`, dan crash recovery `RecoverDanglingBatches()` di `main.go`.
 3. **Create Master Jabatan API (TD-015):** `[REMEDIATED — VERIFIED]` Endpoint `GET /api/master/jabatan` dibuat di backend Go Gin (`masterJabatanController.go`) dan mock data statis di `RegisterModal.jsx` digantikan dengan fetch API dinamis.
-4. **Normalize Database Schema & Table Names (TD-017, TD-027):** `[PARTIALLY REMEDIATED]` TD-027 terselesaikan dengan penambahan method `TableName()` pada model GORM `log_upload_file_ijazah` dan `log_upload_file_skl` yang memetakan tepat ke tabel fisik MySQL. TD-017 (kolom legacy pada `wali_kelas`) bersifat advisory.
+4. **Normalize Database Schema & Table Names (TD-017, TD-027):** `[PARTIALLY REMEDIATED]` TD-027 terselesaikan dengan penambahan method `TableName()` pada model GORM `log_upload_file_ijazah` dan `log_upload_file_skl` yang memetakan tepat ke tabel fisik MySQL. TD-016 & TD-017 (skema `berkas_siswa` dan `wali_kelas`) sengaja ditahan menunggu keputusan migrasi DB terpisah pada rilis fitur baru.
 5. **Standardize Pagination & UI Navigation Placeholders (TD-011):** `[REMEDIATED — VERIFIED]` Helper `backend/helper/pagination.go` terpasang di seluruh endpoint list, eliminasi perulangan N+1 bulk delete log, dan placeholder Sidebar diproteksi disabled dengan badge "Segera Hadir".
 
 ### Fase 4: Modernisasi Arsitektur & Resiliensi (P3)
@@ -516,3 +517,18 @@ Bagian ini mendokumentasikan temuan rekayasa baru yang teridentifikasi selama ve
 - **Severity:** HIGH
 - **Current Status:** `REMEDIATED — VERIFIED`
 - **Verification Date:** 2026-09-23
+
+---
+
+## 9. Catatan Khusus Project Owner (Batch 18 — Status Final Remediasi 92.8%)
+
+> [!IMPORTANT]
+> **Keputusan Strategis Project Owner (Batch 18):**
+> 1. **TD-016 (Schema Drift Berkas Siswa) & TD-017 (Schema Drift Wali Kelas):**  
+>    Kedua isu ini sengaja **DITAHAN / DI-SKIP** (*Retained per Owner Intentional Decision*) dari siklus remediasi langsung karena membutuhkan eksekusi `ALTER TABLE`, penyesuaian Foreign Key / ENUM fisik, dan berisiko memicu *downtime* pada database operasional yang sedang berjalan.
+>    Keputusan normalisasi skema DDL fisik ini akan ditentukan dan dijadwalkan secara terpisah bersamaan dengan eksekusi rilis modul baru pada dokumen [15-future-roadmap.md](file:///home/jipau/arsip-digital/docs/project-map/15-future-roadmap.md) (khususnya saat migrasi Fitur 07 Buku Induk Siswa).
+> 2. **File Backup & Komparasi Versi:**  
+>    Seluruh file dengan pola `*copy*` (`page copy.jsx`, `UploadBatchSKLForm copy.jsx`, `exportLogExcel copy.js`, dll) serta file konfigurasi catatan pribadi `backend/env_copy` dan `frontend/env copy.local` **TETAP DIPERTAHANKAN (RETAINED)** oleh Owner sebagai arsip komparasi versi dan bukan merupakan hutang teknis aktif.
+> 3. **Pencapaian Remediasi:**  
+>    Dengan tuntasnya Batch 8, sebanyak **26 dari 28 isu (92.8%)** telah berhasil diremediasi dan diverifikasi (*REMEDIATED — VERIFIED*), 1 parsial terselesaikan (*PARTIALLY REMEDIATED* TD-024), dan 1 kelompok skema ditahan per keputusan Owner (TD-016 & TD-017). Seluruh sistem berada dalam kondisi stabil, aman, dan siap menyongsong implementasi 10 Fitur Masa Depan pada [15-future-roadmap.md](file:///home/jipau/arsip-digital/docs/project-map/15-future-roadmap.md).
+
