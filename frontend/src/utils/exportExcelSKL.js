@@ -74,6 +74,25 @@ function toCsvString(rows) {
 }
 
 export async function exportSKLToExcel(data = [], fileName = "data_skl.xlsx") {
+  // TD-019 mitigated: chunked + limit 5k to prevent browser OOM/freeze
+  if (!Array.isArray(data) || data.length === 0) {
+    if (typeof window !== "undefined" && window.alert) {
+      window.alert("Tidak ada data untuk diekspor.");
+    }
+    return;
+  }
+
+  if (data.length > 5000) {
+    const msg =
+      "Data terlalu besar untuk diekspor sekaligus (maksimal 5.000 baris). Silakan gunakan filter tahun atau kelas untuk memperkecil jumlah data.";
+    if (typeof window !== "undefined" && window.alert) {
+      window.alert(msg);
+    } else {
+      console.warn(msg);
+    }
+    return;
+  }
+
   const rows = makeExportRows(data);
   try {
     const XLSX = await import("xlsx");

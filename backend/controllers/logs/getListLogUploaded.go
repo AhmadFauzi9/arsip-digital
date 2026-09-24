@@ -20,6 +20,13 @@ func GetListLogUploadedIjazah(c *gin.Context) {
 	var totalRows int64
 
 	page, limit := helper.GetPaginationParams(c)
+	// TD-021: Validasi batas maksimal pagination untuk mencegah OOM
+	if limit > 100 {
+		limit = 100
+	}
+	if page < 1 {
+		page = 1
+	}
 	query := config.DB.Model(&models.LogUploadFileIjazah{})
 
 	if limit > 0 {
@@ -43,6 +50,13 @@ func GetListLogUploadedSKL(c *gin.Context) {
 	var totalRows int64
 
 	page, limit := helper.GetPaginationParams(c)
+	// TD-021: Validasi batas maksimal pagination untuk mencegah OOM
+	if limit > 100 {
+		limit = 100
+	}
+	if page < 1 {
+		page = 1
+	}
 	query := config.DB.Model(&models.LogUploadFileSKL{})
 
 	if limit > 0 {
@@ -70,6 +84,13 @@ func GetLogUploadedBatchIjazah(c *gin.Context) {
 	var totalRows int64
 
 	page, limit := helper.GetPaginationParams(c)
+	// TD-021: Validasi batas maksimal pagination untuk mencegah OOM
+	if limit > 100 {
+		limit = 100
+	}
+	if page < 1 {
+		page = 1
+	}
 	query := config.DB.Model(&models.LogUploadBatchIjazah{})
 
 	if limit > 0 {
@@ -93,6 +114,13 @@ func GetLogUploadedBatchSKL(c *gin.Context) {
 	var totalRows int64
 
 	page, limit := helper.GetPaginationParams(c)
+	// TD-021: Validasi batas maksimal pagination untuk mencegah OOM
+	if limit > 100 {
+		limit = 100
+	}
+	if page < 1 {
+		page = 1
+	}
 	query := config.DB.Model(&models.LogUploadBatchSKL{})
 
 	if limit > 0 {

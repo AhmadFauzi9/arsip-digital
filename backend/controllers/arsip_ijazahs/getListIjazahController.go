@@ -17,6 +17,13 @@ func GetListIjazah(c *gin.Context) {
 	var totalRows int64
 
 	page, limit := helper.GetPaginationParams(c)
+	// TD-021: Validasi batas maksimal pagination untuk mencegah OOM
+	if limit > 100 {
+		limit = 100
+	}
+	if page < 1 {
+		page = 1
+	}
 	query := config.DB.Model(&models.ArsipIjazah{})
 
 	// Hitung total data jika server-side pagination diaktifkan

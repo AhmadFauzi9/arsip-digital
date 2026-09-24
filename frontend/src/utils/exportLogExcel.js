@@ -38,6 +38,23 @@ export async function exportLogToExcel(
   data = [],
   fileName = "data_log.xlsx" // Mengubah default nama file menjadi lebih generik
 ) {
+  // TD-019 mitigated: chunked + limit 5k to prevent browser OOM/freeze
+  if (!Array.isArray(data) || data.length === 0) {
+    console.warn("Export aborted: Data is empty.");
+    return;
+  }
+
+  if (data.length > 5000) {
+    const msg =
+      "Data log terlalu besar untuk diekspor sekaligus (maksimal 5.000 baris). Silakan gunakan filter untuk memperkecil jumlah data.";
+    if (typeof window !== "undefined" && window.alert) {
+      window.alert(msg);
+    } else {
+      console.warn(msg);
+    }
+    return;
+  }
+
   // FIX: Hapus pemetaan hardcoded. Buat pemetaan generik yang hanya menambahkan kolom 'No'.
   const exportData = (Array.isArray(data) ? data : []).map((item, index) => {
     // Tambahkan kolom 'No' di awal objek
@@ -45,11 +62,6 @@ export async function exportLogToExcel(
     // Gabungkan dengan semua kolom data yang dikirimkan dari parent
     return { ...row, ...item };
   });
-
-  if (exportData.length === 0) {
-    console.warn("Export aborted: Data is empty.");
-    return;
-  }
 
   try {
     const XLSX = await import("xlsx");

@@ -16,6 +16,13 @@ func GetListBerkasSiswa(c *gin.Context) {
 	var totalRows int64
 
 	page, limit := helper.GetPaginationParams(c)
+	// TD-021: Validasi batas maksimal pagination untuk mencegah OOM
+	if limit > 100 {
+		limit = 100
+	}
+	if page < 1 {
+		page = 1
+	}
 
 	// 1. Ambil query parameter 'tingkat' dari URL (contoh: ?tingkat=kelas_7)
 	tingkatParam := c.Query("tingkat")

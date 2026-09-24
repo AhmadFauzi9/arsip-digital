@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"arsip-digital/backend/config"
+	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
 	"net/http"
 	"strconv"
@@ -24,16 +25,34 @@ type UpdateGuruInput struct {
 }
 
 func GetGuruList(c *gin.Context) {
-	var gurus []models.Guru
-	if err := config.DB.
+	page, limit := helper.GetPaginationParams(c)
+	// TD-021: Validasi batas maksimal pagination untuk mencegah OOM
+	if limit > 100 {
+		limit = 100
+	}
+	if page < 1 {
+		page = 1
+	}
+
+	query := config.DB.Model(&models.Guru{}).
 		Preload("Jabatans").
-		Preload("WaliKelas").
-		Find(&gurus).Error; err != nil {
+		Preload("WaliKelas")
+
+	var totalRows int64
+	if limit > 0 {
+		if err := query.Count(&totalRows).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghitung total data guru", "details": err.Error()})
+			return
+		}
+	}
+
+	var gurus []models.Guru
+	if err := query.Scopes(helper.PaginateScope(page, limit)).Find(&gurus).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data guru", "details": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"data": gurus})
+	c.JSON(http.StatusOK, helper.BuildPaginatedResponse(gurus, totalRows, page, limit))
 }
 
 func GetGuruByID(c *gin.Context) {
