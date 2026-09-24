@@ -135,6 +135,7 @@ func main() {
 		&models.MasterKoordinator{},
 		&models.Koordinator{},
 		&models.MasterMapel{},
+		&models.AuditLog{},
 	}
 
 	if err := config.DB.AutoMigrate(allModels...); err != nil {

@@ -8,6 +8,7 @@ import StatsCards from "@/components/dashboard/StatsCards";
 import ArsipDonut from "@/components/dashboard/ArsipDonut";
 import UploadTrendChart from "@/components/dashboard/UploadTrendChart";
 import KelasTanpaWaliAlert from "@/components/dashboard/KelasTanpaWaliAlert";
+import SecurityStatusCard from "@/components/dashboard/SecurityStatusCard";
 import { makeAuthenticatedRequest } from "@/utils/auth";
 import { api } from "@/utils/config";
 
@@ -105,6 +106,9 @@ export default function MainDashboardPage() {
         distribusi={stats?.distribusi_per_tingkat ?? []}
         loading={loading}
       />
+
+      {/* ROW 5: INTEGRITAS & KEAMANAN SISTEM */}
+      <SecurityStatusCard />
     </div>
   );
 }

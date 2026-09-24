@@ -14,10 +14,11 @@ import (
 
 func AuthRoutes(r *gin.Engine) {
 	api := r.Group("/api")
+	api.Use(middleware.GlobalRateLimit())
 
 	// PUBLIC
 	{
-		api.POST("/login", controllers.Login)
+		api.POST("/login", middleware.LoginRateLimit(), controllers.Login)
 		api.POST("/logout", controllers.Logout)
 	}
 
@@ -121,6 +122,11 @@ func AuthRoutes(r *gin.Engine) {
 			masterAdmin.PUT("/kelas/:id/wali", controllers.UpdateWaliKelas) // update wali kelas
 			masterAdmin.PUT("/tahun/:id/active", controllers.SetActiveTahun) // set tahun aktif
 			masterAdmin.PUT("/tahun/:id", controllers.UpdateMasterTahun)     // edit kode tahun
+		}
+
+		audit := adminZone.Group("/audit")
+		{
+			audit.GET("/logs", controllers.ListAuditLogs)
 		}
 
 		berkasRestricted := adminZone.Group("/berkas_siswa")

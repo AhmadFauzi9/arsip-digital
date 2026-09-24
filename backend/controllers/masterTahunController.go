@@ -3,6 +3,7 @@ package controllers
 
 import (
 	"arsip-digital/backend/config"
+	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
 	"fmt"
 	"net/http"
@@ -99,6 +100,8 @@ func SetActiveTahun(c *gin.Context) {
 
 	tx.Commit()
 
+	helper.LogAudit(c, "UPDATE", "MASTER_TAHUN", id, fmt.Sprintf("Set tahun aktif: %s", target.Kode), target.Kode)
+
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Tahun ajaran aktif berhasil diperbarui",
 		"data":    target,
@@ -128,6 +131,8 @@ func UpdateMasterTahun(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengupdate kode tahun: " + err.Error()})
 		return
 	}
+
+	helper.LogAudit(c, "UPDATE", "MASTER_TAHUN", id, fmt.Sprintf("Ubah kode tahun ajaran menjadi: %s", tahun.Kode), tahun.Kode)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Kode tahun ajaran berhasil diubah",
@@ -245,6 +250,9 @@ func ExportMasterTahunExcel(c *gin.Context) {
 
 	if err := f.Write(c.Writer); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghasilkan file excel"})
+		return
 	}
+
+	helper.LogAudit(c, "EXPORT", "MASTER_TAHUN", "ALL", fmt.Sprintf("Ekspor spreadsheet master tahun (%d tahun)", len(list)), "master_tahun_ajaran.xlsx")
 }
 

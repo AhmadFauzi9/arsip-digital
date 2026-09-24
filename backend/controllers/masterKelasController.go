@@ -3,6 +3,7 @@ package controllers
 
 import (
 	"arsip-digital/backend/config"
+	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
 	"fmt"
 	"net/http"
@@ -114,6 +115,13 @@ func UpdateWaliKelas(c *gin.Context) {
 	}
 
 	config.DB.Preload("TahunAjaran").Preload("WaliKelas").First(&kelas, id)
+
+	waliName := "-"
+	if kelas.WaliKelas != nil && kelas.WaliKelas.NamaLengkap != "" {
+		waliName = kelas.WaliKelas.NamaLengkap
+	}
+	helper.LogAudit(c, "UPDATE", "MASTER_KELAS", id, fmt.Sprintf("Penugasan wali kelas untuk %s: %s", kelas.NamaKelas, waliName), kelas.NamaKelas)
+
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Wali kelas berhasil diperbarui",
 		"data":    kelas,
@@ -138,6 +146,8 @@ func ExportMasterKelasExcel(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data kelas"})
 		return
 	}
+
+	helper.LogAudit(c, "EXPORT", "MASTER_KELAS", "ALL", fmt.Sprintf("Ekspor spreadsheet master kelas (%d kelas)", len(kelas)), "master_kelas.xlsx")
 
 	type KelasCount struct {
 		KelasID uint

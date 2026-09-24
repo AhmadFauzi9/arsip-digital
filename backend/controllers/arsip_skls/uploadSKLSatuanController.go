@@ -342,6 +342,7 @@ func UploadSKL(c *gin.Context) {
 
 	// Tambahkan pencatatan log SUKSES
 	helper.LogUploadFileSKL(batchID, fileHeader.Filename, "SUKSES", "SKL berhasil diupload dan disimpan", userID, startTotal)
+	helper.LogAudit(c, "CREATE", "SKL", fmt.Sprintf("%d", data.ID), fmt.Sprintf("Upload SKL satuan: %s (NISN: %s)", data.NamaSiswa, data.NISN), data.NamaSiswa)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "SKL berhasil diunggah",

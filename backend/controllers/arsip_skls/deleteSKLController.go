@@ -4,6 +4,7 @@ import (
 	"arsip-digital/backend/config"
 	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -24,6 +25,8 @@ func SoftDeleteSKL(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus SKL: " + err.Error()})
 		return
 	}
+
+	helper.LogAudit(c, "DELETE", "SKL", id, fmt.Sprintf("Soft delete SKL ID %s (%s)", id, skl.NamaSiswa), skl.NamaSiswa)
 
 	c.JSON(http.StatusOK, gin.H{"message": "SKL berhasil dipindahkan ke sampah"})
 }
@@ -73,6 +76,8 @@ func DeleteSKL(c *gin.Context) {
 		}
 	}
 
+	helper.LogAudit(c, "PERMANENT_DELETE", "SKL", id, fmt.Sprintf("Hapus permanen SKL ID %s (%s)", id, skl.NamaSiswa), skl.NamaSiswa)
+
 	c.JSON(http.StatusOK, gin.H{"message": "SKL berhasil dihapus permanen"})
 }
 
@@ -95,6 +100,8 @@ func RestoreSKL(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memulihkan data SKL"})
 		return
 	}
+
+	helper.LogAudit(c, "RESTORE", "SKL", id, fmt.Sprintf("Memulihkan SKL ID %s (%s)", id, skl.NamaSiswa), skl.NamaSiswa)
 
 	c.JSON(http.StatusOK, gin.H{"message": "SKL berhasil dipulihkan"})
 }

@@ -83,6 +83,8 @@ func SoftDeleteIjazah(c *gin.Context) {
 		return
 	}
 
+	helper.LogAudit(c, "DELETE", "IJAZAH", id, fmt.Sprintf("Soft delete Ijazah ID %s (%s)", id, ijazah.NamaSiswa), ijazah.NamaSiswa)
+
 	c.JSON(http.StatusOK, gin.H{"message": "Data berhasil dihapus (soft delete) dan file dipindah ke trash"})
 }
 

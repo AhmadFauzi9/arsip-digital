@@ -2,7 +2,9 @@ package controllers
 
 import (
 	"arsip-digital/backend/config"
+	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -117,6 +119,8 @@ func Register(c *gin.Context) {
 	// 5. Commit Transaksi
 	tx.Commit()
 
+	helper.LogAudit(c, "CREATE", "USER", fmt.Sprintf("%d", user.ID), fmt.Sprintf("Registrasi user baru: %s (%s)", user.Name, user.Role), user.Name)
+
 	c.JSON(http.StatusCreated, gin.H{
 		"message": "User berhasil didaftarkan!",
 		"user_id": user.ID,
@@ -171,6 +175,8 @@ func Login(c *gin.Context) {
 	// Tanamkan token dan role ke dalam Cookie HTTP-Only
 	c.SetCookie("token", tokenString, 3600*24, "/", "", false, true)
 	c.SetCookie("role", user.Role, 3600*24, "/", "", false, false)
+
+	helper.LogAudit(c, "LOGIN", "AUTH", fmt.Sprintf("%d", user.ID), fmt.Sprintf("User %s berhasil login (Role: %s)", user.Name, user.Role), user.Name)
 
 	c.JSON(http.StatusOK, gin.H{
 		"token": tokenString,

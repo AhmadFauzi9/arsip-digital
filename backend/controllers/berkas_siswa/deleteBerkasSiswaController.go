@@ -257,6 +257,8 @@ func SoftDeleteBerkasSiswa(c *gin.Context) {
 		return
 	}
 
+	helper.LogAudit(c, "DELETE", "BERKAS_SISWA", id, fmt.Sprintf("Soft delete berkas siswa ID %s (%s)", id, berkas.NamaSiswa), berkas.NamaSiswa)
+
 	c.JSON(http.StatusOK, gin.H{"message": "Data dipindahkan ke Trash."})
 }
 

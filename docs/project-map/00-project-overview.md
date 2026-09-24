@@ -45,6 +45,63 @@ Klasifikasi bukti yang digunakan di seluruh audit:
 | Berkas/storage | dependensi dan berkas helper | Dropbox SDK, Google API, dan helper IDCloudHost tersedia; provider aktif belum diverifikasi |
 | OCR | `backend/ocr_engine/` | Aplikasi Python OCR tersedia; pemanggilan aktif belum diverifikasi |
 
+## Arsitektur Fitur Terkini (Batch 11 - 15 Remediated)
+
+```mermaid
+flowchart LR
+    subgraph ClientLayer ["Frontend (Next.js 15)"]
+        UI["UI Pages (/dashboard, /home, /settings/*)"]
+        BFF["BFF API Routes (/api/*)"]
+        UI --> BFF
+    end
+
+    subgraph SecurityLayer ["Security & Rate Limit Middleware"]
+        RL["RateLimiter (Redis / In-Memory)\n5 Login/m, 60 Global API/m"]
+        AuthM["AuthMiddleware + RBAC"]
+        BFF --> RL --> AuthM
+    end
+
+    subgraph BackendLayer ["Backend Services (Go / Gin)"]
+        UploadCtrl["Upload Berkas Siswa / Ijazah / SKL"]
+        AutoSeed["Auto-Seed Master Kelas & Tahun"]
+        DashCtrl["Dashboard Stats Engine"]
+        AuditCtrl["Audit Logger Engine (Async)"]
+        
+        AuthM --> UploadCtrl
+        AuthM --> DashCtrl
+        UploadCtrl --> AutoSeed
+        UploadCtrl -.-> AuditCtrl
+    end
+
+    subgraph StorageLayer ["Data & Storage Layer"]
+        MySQL[("MySQL Database\n(master_kelas, master_tahun,\naudit_logs, berkas, ijazah, skl)")]
+        RedisStore[("Redis Cache / Limiter")]
+        CloudStore["Cloud Storage / Local FS"]
+        
+        AutoSeed --> MySQL
+        AuditCtrl --> MySQL
+        DashCtrl --> MySQL
+        RL --> RedisStore
+        UploadCtrl --> CloudStore
+    end
+```
+
+### 1. Upload & Auto-Seed Master Data (Batch 11 & 12)
+Alur unggahan berkas siswa secara otomatis mengekstrak informasi tingkat dan rombel kelas (misal: "7A") serta tahun ajaran. Jika data master belum ada di tabel `master_kelas` atau `master_tahun_ajarans`, sistem melakukan auto-seeding transaksional yang aman dan menautkan foreign key `kelas_id` secara otomatis.
+
+### 2. Manajemen Master Data & Excel Export (Batch 12 - 14)
+Halaman `/settings/master` menyediakan manajemen visual tabulasi untuk:
+- Status aktif tahun ajaran (eksklusif 1 tahun aktif).
+- Pemetaan wali kelas terhadap rombongan belajar.
+- Ekspor spreadsheet server-side format `.xlsx` menggunakan library `xuri/excelize/v2`.
+
+### 3. Dashboard Statistik & Visualisasi Real-Time (Batch 14)
+Endpoint terpusat `/api/dashboard/stats` mengagregasi volume berkas terunggah, tren mingguan, status kelengkapan KK/Ijazah berkas siswa, serta alert dini kelas tanpa wali kelas, yang divisualisasikan dengan Recharts.
+
+### 4. Proteksi Rate Limiting & Audit Trail (Batch 15 - SEC-RATE-01 & TD-AUDIT-01)
+- **Rate Limiting:** Mencegah brute-force pada `POST /api/login` (5 percobaan/menit) dan abuse pada seluruh endpoint API (60 req/menit) dengan fallback memori lokal jika Redis tidak aktif.
+- **Audit Logging:** Seluruh mutasi berkas (CREATE, UPDATE, DELETE, RESTORE, PERMANENT_DELETE), ekspor data, dan login terekam secara non-blocking ke tabel `audit_logs` dan dapat dipantau di `/settings/audit`.
+
 ## Pengecualian Eksplisit dari Pembacaan Luas
 
 Tidak ada artefak `node_modules`, `.next`, `vendor`, `dist`, `build`, cache, direktori temporer, atau artefak dependensi ter-generate yang dibaca secara luas. Berkas-berkas tersebut hanya akan diinspeksi jika bukti kode sumber secara spesifik memerlukannya.
@@ -57,3 +114,4 @@ Tidak ada artefak `node_modules`, `.next`, `vendor`, `dist`, `build`, cache, dir
 - `backend/routes/routes.go`
 - `backend/routes/authRoutes.go`
 - inventaris tingkat atas dari `rg --files`
+

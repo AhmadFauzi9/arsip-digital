@@ -133,6 +133,12 @@ Browser  ───(JSON/FormData + Cookie)───►  Next.js API Handler  ─
 | `/api/master/statistik` | `GET` | `/api/master/statistik` | `controllers.GetMasterStatistik` | **MATCH** | Agregasi total tahun, kelas, kelas tanpa wali, tahun aktif (Batch 12). |
 | `/api/settings/` | `GET, POST` | `/api/settings` | `controllers.GetSettings`, `controllers.UpdateSetting` | **MATCH** | Konfigurasi sistem dan penyimpanan. |
 
+### H. Modul Dashboard & Audit Log (Dashboard Stats & Audit Trail Module)
+| Rute API Next.js / Frontend | Method HTTP | Path Target Backend | Kontroler / Handler Gin | Status Kecocokan | Catatan |
+|---|---|---|---|---|---|
+| `/api/dashboard/stats` | `GET` | `/api/dashboard/stats` | `controllers.DashboardStats` | **MATCH** | Ringkasan statistik global, tren upload 7 hari, distribusi tingkat, alert wali kelas (Batch 14). |
+| `/api/audit/logs` | `GET` | `/api/audit/logs` | `controllers.ListAuditLogs` | **MATCH** | Riwayat mutasi data sensitif, ekspor excel, otentikasi login, paginated & filtered (Batch 15). |
+
 ---
 
 ## 3. Register Diskrepansi & Technical Debt (Ketidaksesuaian API)

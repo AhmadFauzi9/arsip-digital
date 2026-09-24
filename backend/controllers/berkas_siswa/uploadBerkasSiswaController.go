@@ -771,5 +771,7 @@ func UploadSatuanBerkasSiswa(c *gin.Context) {
 		config.RedisClient.HSet(ctx, "job:"+jobID, "status", "completed", "message", finalMsg, "data_id", fmt.Sprintf("%d", data.ID))
 	}()
 
+	helper.LogAudit(c, "CREATE", "BERKAS_SISWA", jobID, fmt.Sprintf("Upload berkas siswa satuan: %s (Kelas: %s)", input.NamaSiswa, input.Kelas), input.NamaSiswa)
+
 	c.JSON(http.StatusOK, gin.H{"message": "Upload sedang diproses.", "job_id": jobID})
 }
