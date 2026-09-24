@@ -16,3 +16,7 @@ type LogUploadFileIjazah struct {
 	StartTime  time.Time
 	UploadedBy uint
 }
+
+func (LogUploadFileIjazah) TableName() string {
+	return "log_gagal_upload_file_ijazahs"
+}

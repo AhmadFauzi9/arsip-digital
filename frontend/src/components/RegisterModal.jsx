@@ -5,21 +5,11 @@ import { api } from "@/utils/config";
 import Modal from "@/components/Modal";
 import "@/styles/components/modal-edit-berkas-siswa.css";
 
-// --- DATA DUMMY JABATAN (Nanti diganti fetch API dari tabel master_jabatans) ---
-// Pastikan ID ini sesuai dengan isi tabel master_jabatans di database Anda
-const AVAILABLE_POSITIONS = [
-  { id: 1, name: "Kepala Sekolah" },
-  { id: 2, name: "Waka Kurikulum" },
-  { id: 3, name: "Waka Kesiswaan" },
-  { id: 4, name: "Humas" },
-  { id: 5, name: "Koordinator Media" },
-  { id: 6, name: "Pembina Pramuka" },
-  { id: 7, name: "Guru Mapel" },
-];
-
 export default function RegisterModal({ isOpen, onClose, onSuccess }) {
   const [role, setRole] = useState("admin");
   const [loading, setLoading] = useState(false);
+  const [jabatanList, setJabatanList] = useState([]);
+  const [loadingJabatan, setLoadingJabatan] = useState(false);
 
   // State Form Lengkap
   const [formData, setFormData] = useState({
@@ -73,6 +63,36 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
       setFeedback({ isOpen: false, type: "info", title: "", message: "" });
     }
   }, [isOpen]);
+
+  // Fetch master jabatan dari API saat role guru aktif
+  useEffect(() => {
+    if (isOpen && role === "guru") {
+      setLoadingJabatan(true);
+      fetch(api("/master/jabatan"), {
+        headers: {
+          Accept: "application/json",
+          ...(typeof window !== "undefined" && localStorage.getItem("token")
+            ? { Authorization: `Bearer ${localStorage.getItem("token")}` }
+            : {}),
+        },
+      })
+        .then((res) => {
+          if (!res.ok) throw new Error("Gagal mengambil data jabatan");
+          return res.json();
+        })
+        .then((data) => {
+          const list = Array.isArray(data) ? data : data?.data || [];
+          setJabatanList(list);
+        })
+        .catch((err) => {
+          console.error("Gagal fetch master jabatan:", err);
+          setJabatanList([]);
+        })
+        .finally(() => {
+          setLoadingJabatan(false);
+        });
+    }
+  }, [isOpen, role]);
 
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -373,18 +393,32 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                       <small style={{ color: "#666" }}>
                         * Bisa pilih lebih dari satu
                       </small>
-                      {AVAILABLE_POSITIONS.map((pos) => (
-                        <label key={pos.id} className="checkbox-label">
-                          <input
-                            type="checkbox"
-                            checked={formData.jabatan_ids.includes(pos.id)}
-                            onChange={() => handleJabatanChange(pos.id)}
-                            disabled={loading}
-                            style={{ marginRight: "8px", width: "auto" }}
-                          />
-                          {pos.name}
-                        </label>
-                      ))}
+                      {loadingJabatan ? (
+                        <div style={{ padding: "8px 0", color: "#666", fontSize: "0.9rem" }}>
+                          Memuat daftar jabatan...
+                        </div>
+                      ) : jabatanList.length === 0 ? (
+                        <div style={{ padding: "8px 0", color: "#666", fontSize: "0.9rem" }}>
+                          Tidak ada data jabatan tersedia.
+                        </div>
+                      ) : (
+                        jabatanList.map((pos) => {
+                          const id = pos.id ?? pos.ID;
+                          const name = pos.nama_jabatan ?? pos.name;
+                          return (
+                            <label key={id} className="checkbox-label">
+                              <input
+                                type="checkbox"
+                                checked={formData.jabatan_ids.includes(id)}
+                                onChange={() => handleJabatanChange(id)}
+                                disabled={loading}
+                                style={{ marginRight: "8px", width: "auto" }}
+                              />
+                              {name}
+                            </label>
+                          );
+                        })
+                      )}
                     </div>
                   </>
                 )}

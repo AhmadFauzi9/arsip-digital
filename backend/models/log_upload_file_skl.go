@@ -16,3 +16,7 @@ type LogUploadFileSKL struct {
 	StartTime  time.Time
 	UploadedBy uint
 }
+
+func (LogUploadFileSKL) TableName() string {
+	return "log_gagal_upload_file_skls"
+}

@@ -213,13 +213,15 @@ export async function handleUpdateSingleIjazah(
 // === BULK DELETE ===
 export async function handleBulkDelete(items, onSuccess) {
   if (!items || !items.length) throw new Error("Tidak ada item dipilih");
+  const ids = items.map((i) => i.ID ?? i.id).filter(Boolean);
+  if (!ids.length) throw new Error("Tidak ada ID item yang valid");
 
-  for (const item of items) {
-    const id = item.ID ?? item.id;
-    if (!id) continue;
-    const url = api(`/ijazah/delete/${id}`);
-    await makeAuthenticatedRequest(url, { method: "DELETE" });
-  }
+  const url = api(`/ijazah/delete/batch`);
+  await makeAuthenticatedRequest(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
 
   if (onSuccess) onSuccess();
   return true;
@@ -282,7 +284,9 @@ export async function handleDownloadExcel(items) {
 
 // === RESTORE ===
 export async function handleRestore(item) {
-  await makeAuthenticatedRequest(`/api/ijazah/restore/${item.ID}`, {
+  const id = item?.ID ?? item?.id;
+  if (!id) throw new Error("ID item tidak valid");
+  await makeAuthenticatedRequest(api(`/ijazah/restore/${id}`), {
     method: "PUT",
   });
   return true;
@@ -290,7 +294,9 @@ export async function handleRestore(item) {
 
 // === PERMANENT DELETE ===
 export async function handlePermanentDelete(item) {
-  await makeAuthenticatedRequest(`/api/ijazah/delete/permanent/${item.ID}`, {
+  const id = item?.ID ?? item?.id;
+  if (!id) throw new Error("ID item tidak valid");
+  await makeAuthenticatedRequest(api(`/ijazah/delete/permanent/${id}`), {
     method: "DELETE",
   });
   return true;

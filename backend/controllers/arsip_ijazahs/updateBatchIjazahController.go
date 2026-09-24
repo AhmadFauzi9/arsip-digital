@@ -5,6 +5,7 @@ import (
 	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -112,7 +113,7 @@ func UpdateBatchIjazah(c *gin.Context) {
 
 		// Map Updates & Log
 		updates := make(map[string]any)
-		log := models.LogPerubahanIjazah{UpdatedBy: uint(userID)}
+		auditLog := models.LogPerubahanIjazah{UpdatedBy: uint(userID)}
 
 		// --- 1. Validasi Tanggal Lahir ---
 		var parsedTanggal time.Time
@@ -132,10 +133,10 @@ func UpdateBatchIjazah(c *gin.Context) {
 			parsedTanggal = existing.TanggalLahir
 		}
 
-		log.TanggalSebelum = existing.TanggalLahir
-		log.TanggalSesudah = parsedTanggal
+		auditLog.TanggalSebelum = existing.TanggalLahir
+		auditLog.TanggalSesudah = parsedTanggal
 		if !tanggalUpdated {
-			log.TanggalSesudah = existing.TanggalLahir
+			auditLog.TanggalSesudah = existing.TanggalLahir
 		}
 
 		// --- 2. Validasi Field String Metadata ---
@@ -144,27 +145,27 @@ func UpdateBatchIjazah(c *gin.Context) {
 
 		if newNisn != existing.NISN {
 			updates["nisn"] = newNisn
-			log.NISNSebelum, log.NISNSesudah = existing.NISN, newNisn
+			auditLog.NISNSebelum, auditLog.NISNSesudah = existing.NISN, newNisn
 		}
 		if upperNama != existing.NamaSiswa {
 			updates["nama_siswa"] = upperNama
-			log.NamaSebelum, log.NamaSesudah = existing.NamaSiswa, upperNama
+			auditLog.NamaSebelum, auditLog.NamaSesudah = existing.NamaSiswa, upperNama
 		}
 		if tempat != existing.TempatLahir {
 			updates["tempat_lahir"] = tempat
-			log.TempatSebelum, log.TempatSesudah = existing.TempatLahir, tempat
+			auditLog.TempatSebelum, auditLog.TempatSesudah = existing.TempatLahir, tempat
 		}
 		if upperKelas != existing.Kelas {
 			updates["kelas"] = upperKelas
-			log.KelasSebelum, log.KelasSesudah = existing.Kelas, upperKelas
+			auditLog.KelasSebelum, auditLog.KelasSesudah = existing.Kelas, upperKelas
 		}
 		if tahun != existing.TahunLulus {
 			updates["tahun_lulus"] = tahun
-			log.TahunSebelum, log.TahunSesudah = existing.TahunLulus, tahun
+			auditLog.TahunSebelum, auditLog.TahunSesudah = existing.TahunLulus, tahun
 		}
 		if keterangan != existing.Keterangan {
 			updates["keterangan"] = keterangan
-			log.KeteranganSebelum, log.KeteranganSesudah = existing.Keterangan, keterangan
+			auditLog.KeteranganSebelum, auditLog.KeteranganSesudah = existing.Keterangan, keterangan
 		}
 
 		// --- 3. Logika No Ijazah (Pointer) ---
@@ -187,13 +188,13 @@ func UpdateBatchIjazah(c *gin.Context) {
 
 		if isNoIjazahChanged {
 			updates["no_ijazah"] = noIjazahPtr
-			log.NoIjazahSebelum = getStringFromPtrBatch(existing.NoIjazah)
-			log.NoIjazahSesudah = getStringFromPtrBatch(noIjazahPtr)
+			auditLog.NoIjazahSebelum = getStringFromPtrBatch(existing.NoIjazah)
+			auditLog.NoIjazahSesudah = getStringFromPtrBatch(noIjazahPtr)
 		}
 
 		if noKeputusan != existing.NoKeputusan {
 			updates["no_keputusan"] = noKeputusan
-			log.NoKeputusanSebelum, log.NoKeputusanSesudah = existing.NoKeputusan, noKeputusan
+			auditLog.NoKeputusanSebelum, auditLog.NoKeputusanSesudah = existing.NoKeputusan, noKeputusan
 		}
 
 		// Set Storage Type (hanya jika ada file update, default ke existing)
@@ -296,7 +297,9 @@ func UpdateBatchIjazah(c *gin.Context) {
 		}
 
 		// 1. Simpan Log
-		_ = config.DB.Create(&log)
+		if err := config.DB.Create(&auditLog).Error; err != nil {
+			log.Printf("[AUDIT-LOG-FAIL] %v", err)
+		}
 
 		// 2. Simpan Perubahan ke DB
 		if err := config.DB.Model(&existing).Updates(updates).Error; err != nil {
