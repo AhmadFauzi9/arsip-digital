@@ -9,43 +9,25 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// GetAllMasterKelas mengembalikan semua data master kelas (dropdown list).
+// Diurutkan berdasarkan tahun DESC, nama_kelas ASC.
 func GetAllMasterKelas(c *gin.Context) {
 	var kelas []models.MasterKelas
 
-	if err := config.DB.Order("nama_kelas").Find(&kelas).Error; err != nil {
+	if err := config.DB.Preload("TahunAjaran").Preload("WaliKelas").Order("tahun_ajaran_id desc, nama_kelas asc").Find(&kelas).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data kelas"})
 		return
 	}
 	c.JSON(http.StatusOK, kelas)
 }
 
-func CreateMasterKelas(c *gin.Context) {
-	var input models.MasterKelas
-
-	if err := c.ShouldBindBodyWithJSON(&input); err != nil || input.NamaKelas == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Nama kelas harus diisi"})
-		return
-	}
-
-	if len(input.NamaKelas) > 50 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Panjang nama kelas maksimal 50 karakter"})
-		return
-	}
-
-	var existing models.MasterKelas
-	if err := config.DB.Where("LOWER(nama_kelas) = LOWER(?)", input.NamaKelas).First(&existing).Error; err == nil {
-		c.JSON(http.StatusConflict, gin.H{"error": "Nama kelas sudah digunakan"})
-		return
-	}
-
-	if err := config.DB.Create(&input).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menambahkan kelas"})
-		return
-	}
-	c.JSON(http.StatusCreated, input)
+// UpdateWaliKelasInput payload untuk mengubah wali kelas.
+type UpdateWaliKelasInput struct {
+	WaliKelasID *uint `json:"wali_kelas_id"`
 }
 
-func UpdateMasterKelas(c *gin.Context) {
+// UpdateWaliKelas hanya memperbarui penugasan wali kelas pada entitas kelas yang telah ada.
+func UpdateWaliKelas(c *gin.Context) {
 	id := c.Param("id")
 
 	var kelas models.MasterKelas
@@ -54,36 +36,21 @@ func UpdateMasterKelas(c *gin.Context) {
 		return
 	}
 
-	var input models.MasterKelas
-	if err := c.ShouldBindJSON(&input); err != nil || input.NamaKelas == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Nama kelas harus diisi"})
+	var input UpdateWaliKelasInput
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Payload tidak valid"})
 		return
 	}
 
-	if len(input.NamaKelas) > 50 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Panjang nama kelas maksimal 50 karakter"})
-		return
-	}
-
-	var existing models.MasterKelas
-	if err := config.DB.Where("LOWER(nama_kelas) = LOWER(?) AND id != ?", input.NamaKelas, input.Id).First(&existing).Error; err == nil {
-		c.JSON(http.StatusConflict, gin.H{"error": "Nama kelas sudah digunakan"})
-		return
-	}
-
-	kelas.NamaKelas = input.NamaKelas
+	kelas.WaliKelasID = input.WaliKelasID
 	if err := config.DB.Save(&kelas).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengubah nama kelas"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memperbarui wali kelas: " + err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, kelas)
-}
 
-func DeleteMasterKelas(c *gin.Context) {
-	id := c.Param("id")
-	if err := config.DB.Unscoped().Delete(&models.MasterKelas{}, id).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus kelas"})
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{"message": "Kelas berhasil dihapus"})
+	config.DB.Preload("TahunAjaran").Preload("WaliKelas").First(&kelas, id)
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Wali kelas berhasil diperbarui",
+		"data":    kelas,
+	})
 }

@@ -43,6 +43,15 @@ func AuthRoutes(r *gin.Engine) {
 			access.PUT("/users/:id/role", controllers.UpdateUserRole)
 			access.PUT("/users/:id/permissions", controllers.ReplaceUserPermissions)
 		}
+
+		// Master Data Dropdowns (Dapat diakses oleh semua pengguna terautentikasi: Guru, Admin, Superuser)
+		master := protected.Group("/master")
+		{
+			master.GET("/kelas", controllers.GetAllMasterKelas)
+			master.GET("/tahun", controllers.GetAllMasterTahun)
+			master.GET("/jabatan", controllers.GetAllMasterJabatan)
+			master.GET("/jabatan/list", controllers.GetAllMasterJabatan)
+		}
 	}
 
 	// ZONA GURU & STAFF
@@ -103,20 +112,9 @@ func AuthRoutes(r *gin.Engine) {
 			guru.PUT("/:id", controllers.UpdateGuru)
 		}
 
-		master := adminZone.Group("/master")
+		masterAdmin := adminZone.Group("/master")
 		{
-			master.GET("/kelas", controllers.GetAllMasterKelas)
-			master.POST("/kelas", controllers.CreateMasterKelas)
-			master.PUT("/kelas/:id", controllers.UpdateMasterKelas)
-			master.DELETE("/kelas/:id", controllers.DeleteMasterKelas)
-
-			master.GET("/tahun", controllers.GetAllMasterTahun)
-			master.POST("/tahun", controllers.CreateMasterTahun)
-			master.PUT("/tahun/:id", controllers.UpdateMasterTahun)
-			master.DELETE("/tahun/:id", controllers.DeleteMasterTahun)
-
-			master.GET("/jabatan", controllers.GetAllMasterJabatan)
-			master.GET("/jabatan/list", controllers.GetAllMasterJabatan)
+			masterAdmin.PUT("/kelas/:id/wali", controllers.UpdateWaliKelas) // hanya update wali kelas, tidak create/delete manual
 		}
 
 		berkasRestricted := adminZone.Group("/berkas_siswa")

@@ -112,6 +112,7 @@ func main() {
 		&models.LogUploadFileIjazah{},
 		&models.LogUploadBatchIjazah{},
 		&models.MasterKelas{},
+		&models.MasterTahunAjaran{},
 		&models.MasterTahun{},
 		&models.SKL{},
 		&models.Setting{},

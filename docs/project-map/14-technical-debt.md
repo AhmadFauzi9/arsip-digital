@@ -554,3 +554,29 @@ Bagian ini mendokumentasikan temuan rekayasa baru yang teridentifikasi selama ve
   - `DELETE /api/master/kelas/4` -> HTTP 200 OK.
   - Verification: row 444 still exists in `arsip_ijazahs`, `kelas_id` automatically transformed to `NULL`.
 
+---
+
+## 11. Architecture Note Batch 11 (Restore Master Kelas & Tahun Minimalis Auto-Seed — Opsi B)
+
+- **Tanggal Eksekusi:** 2026-09-24
+- **Latar Belakang & Persetujuan Owner:**
+  Project Owner menyetujui pemulihan (restore) Master Kelas dan Master Tahun Ajaran dengan pendekatan **Opsi B (Minimalis & Auto-Seed)**. Alih-alih membuat form CRUD manual yang membebani staf TU/admin, sistem secara otomatis mengekstrak dan mendaftarkan kelas dan tahun ajaran baru langsung dari data upload berkas siswa/ijazah/SKL.
+- **Implementasi Database & Migrasi:**
+  1. `master_tahun_ajarans`: Menyimpan `kode` tahun ajaran (unik, e.g. `'2024/2025'`) dan `is_active`.
+  2. `master_kelas`: Menyimpan `tingkat` (7, 8, 9), `nama_kelas` (e.g. `'7A'`), relasi `tahun_ajaran_id` (FK `master_tahun_ajarans(id)` ON DELETE SET NULL), dan `wali_kelas_id` (FK `gurus(id)` ON DELETE SET NULL).
+  3. Foreign Key Integrity: Semua relasi anak (`arsip_ijazahs`, `skls`, `berkas_siswas`) ke `master_kelas` tetap diproteksi dengan `ON DELETE SET NULL ON UPDATE CASCADE`.
+- **Auto-Seed Helper:**
+  - `backend/helper/ensureMaster.go`: Menyediakan `EnsureMasterTahun` dan `EnsureMasterKelas` yang mendeteksi pola kelas rombel, mengekstrak tingkat, dan mengaitkan tahun ajaran secara atomik.
+  - Terintegrasi di kontroler unggah: `uploadBerkasSiswaController.go` (Satuan & Batch), `uploadBatchIjazahController.go`, dan `uploadBatchSKLController.go`.
+- **Endpoint API Minimalis:**
+  - `GET /api/master/kelas` (Protected): Mengembalikan data kelas untuk dropdown dengan preload `TahunAjaran` dan `WaliKelas`.
+  - `GET /api/master/tahun` (Protected): Mengembalikan daftar tahun ajaran untuk dropdown.
+  - `PUT /api/master/kelas/:id/wali` (AdminZone): Menugaskan wali kelas terpilih (`wali_kelas_id`).
+- **Komponen Frontend:**
+  - `MasterKelasDropdown.jsx` & `MasterTahunDropdown.jsx`: Komponen berbasis datalist hibrida (memungkinkan seleksi cepat dari master data atau pengetikan langsung untuk entri baru).
+  - Form Berkas Siswa: Menggunakan dropdown master untuk Kelas & Tahun Ajaran.
+  - Data Guru (`/guru/data`): Kolom *Wali Kelas* interaktif dan tombol *Set Wali* dengan modal penugasan kelas yang memanggil `PUT /api/master/kelas/:id/wali`.
+- **Status Kebijakan File Retained:**
+  File intentional backup (`*copy*`, `backend/env_copy`, `frontend/env copy.local`, `api_backup_old`) tetap **DIPERTAHANKAN (RETAINED PER OWNER)**.
+
+

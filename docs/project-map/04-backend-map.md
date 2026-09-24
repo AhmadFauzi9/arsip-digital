@@ -64,4 +64,7 @@ SKL menggunakan pola serupa untuk penggabungan OCR/form, validasi NISN/tahun, pe
 - `backend/controllers/arsip_ijazahs/{uploadSatuanIjazahController.go,uploadBatchIjazahController.go,updateIjazahController.go,updateBatchIjazahController.go,deleteIjazahController.go,restoreIjazahController.go,downloadIjazahController.go,getListIjazahController.go}`
 - `backend/controllers/arsip_skls/{uploadSKLSatuanController.go,uploadBatchSKLController.go,updateSKLController.go,deleteSKLController.go}`
 - `backend/controllers/berkas_siswa/{uploadBerkasSiswaController.go,updateBerkasSiswaController.go,deleteBerkasSiswaController.go,restoreBerkasSiswaController.go}`
+- `backend/controllers/{masterKelasController.go,masterTahunController.go,masterJabatanController.go}`
+- `backend/helper/ensureMaster.go`
+- `backend/models/{master_kelas.go,masterTahunAjaran.go,master_jabatan.go}`
 - `backend/controllers/{statusBatchController.go,statusController.go}`

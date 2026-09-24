@@ -322,13 +322,20 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 				}
 			}
 
-			save = models.ArsipIjazah{
-				NamaSiswa:    helper.SanitizeUTF8(matchedSiswa.Nama),
-				NISN:         helper.SanitizeUTF8(matchedSiswa.NISN),
-				TempatLahir:  helper.CapitalizeWords(helper.SanitizeUTF8(tempatLahir)),
-				TanggalLahir: tanggalLahir,
-				Kelas:        strings.ToUpper(helper.SanitizeUTF8(matchedSiswa.Kelas)),
-				TahunLulus:   helper.SanitizeUTF8(finalTahunLulus),
+				matchedKelas := strings.ToUpper(helper.SanitizeUTF8(matchedSiswa.Kelas))
+				var kelasID *uint
+				if mk := helper.EnsureMasterKelas(matchedKelas, helper.SanitizeUTF8(finalTahunLulus)); mk != nil {
+					kelasID = &mk.ID
+				}
+
+				save = models.ArsipIjazah{
+					NamaSiswa:    helper.SanitizeUTF8(matchedSiswa.Nama),
+					NISN:         helper.SanitizeUTF8(matchedSiswa.NISN),
+					TempatLahir:  helper.CapitalizeWords(helper.SanitizeUTF8(tempatLahir)),
+					TanggalLahir: tanggalLahir,
+					Kelas:        matchedKelas,
+					KelasID:      kelasID,
+					TahunLulus:   helper.SanitizeUTF8(finalTahunLulus),
 				NamaFile:     namaFileBaru,
 				StorageType:  storageType,
 				Keterangan:   helper.SanitizeUTF8(helper.NormalizeKeterangan(matchedSiswa.Keterangan)),

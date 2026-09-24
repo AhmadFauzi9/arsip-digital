@@ -24,13 +24,13 @@
 | `Guru` | `gurus` | `gurus` | Cocok. |
 | `Siswa` | `siswas` | `siswas` | Cocok. |
 | `MasterJabatan` | `master_jabatans` | `master_jabatans` | Cocok. |
-| `MasterKelas` | `master_kelas` | `master_kelas` | Cocok. |
-| `MasterTahun` | `master_tahuns` | `master_tahuns` | Cocok. |
+| `MasterKelas` | `master_kelas` | `master_kelas` | **BATCH 11 RESTORED:** Memiliki `tingkat` (7,8,9), `nama_kelas`, `tahun_ajaran_id` (FK `master_tahun_ajarans`), `wali_kelas_id` (FK `gurus`). |
+| `MasterTahunAjaran` | `master_tahun_ajarans` | `master_tahun_ajarans` | **BATCH 11 RESTORED:** Tabel master tahun ajaran dengan `kode` unik (e.g. `'2024/2025'`) dan `is_active`. |
 | `WaliKelas` | `wali_kelas` | `wali_kelas` | Cocok nama tabel, pergeseran (drift) kolom besar (lihat bawah). |
 | `Setting` | `settings` | `settings` | Cocok. |
 | `LogPerubahanIjazah` | `log_perubahan_ijazahs` | `log_perubahan_ijazahs` | Cocok. |
-| `LogUploadFileIjazah` | `log_upload_file_ijazahs` | `log_gagal_upload_file_ijazahs` | **MISMATCH:** Model default GORM tidak cocok dengan nama tabel di dump. |
-| `LogUploadFileSKL` | `log_upload_file_skls` | `log_gagal_upload_file_skls` | **MISMATCH:** Model default GORM tidak cocok dengan nama tabel di dump. |
+| `LogUploadFileIjazah` | `log_upload_file_ijazahs` | `log_gagal_upload_file_ijazahs` | **REMEDIATED (TD-027):** Model menentukan TableName eksplisit. |
+| `LogUploadFileSKL` | `log_upload_file_skls` | `log_gagal_upload_file_skls` | **REMEDIATED (TD-027):** Model menentukan TableName eksplisit. |
 | `LogUploadBatchIjazah` | `log_upload_batch_ijazahs` | `log_upload_batch_ijazahs` | Cocok. |
 | `LogUploadBatchSKL` | `log_upload_batch_skls` | `log_upload_batch_skls` | Cocok. |
 
@@ -38,7 +38,9 @@
 
 - **User 1:1 Guru/Siswa:** Melalui `user_id` dengan `CASCADE` pada tingkat basis data (tag GORM & constraint SQL terkonfirmasi).
 - **Guru M:N MasterJabatan:** Melalui tabel pivot `guru_jabatans`. SQL dump mengonfirmasi keberadaan tabel ini dengan foreign key ke `gurus(id)` dan `master_jabatans(id)`.
-- **WaliKelas N:1 Guru:** Melalui `guru_id`. SQL dump memiliki `fk_gurus_wali_kelas` dengan `RESTRICT` saat penghapusan (delete).
+- **MasterKelas N:1 MasterTahunAjaran:** Melalui `tahun_ajaran_id` dengan `ON DELETE SET NULL ON UPDATE CASCADE` (`fk_master_kelas_tahun`).
+- **MasterKelas N:1 Guru (Wali Kelas):** Melalui `wali_kelas_id` dengan `ON DELETE SET NULL ON UPDATE CASCADE` (`fk_master_kelas_wali`).
+- **ArsipIjazah / SKL / BerkasSiswa N:1 MasterKelas:** Melalui `kelas_id` dengan `ON DELETE SET NULL ON UPDATE CASCADE` (`fk_ijazah_kelas`, `fk_skl_kelas`, `fk_berkas_kelas`).
 - **Log Audit:** Entitas log (perubahan/upload) menyimpan `updated_by` atau `uploaded_by` sebagai ID (uint), namun tidak ditemukan foreign key eksplisit ke tabel `users` di SQL dump (terkonfirmasi sebagai *loose relationship*).
 
 ## Pergeseran Skema Terkonfirmasi (Confirmed Schema Drift)

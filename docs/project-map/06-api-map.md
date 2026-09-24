@@ -117,13 +117,13 @@ Browser  ───(JSON/FormData + Cookie)───►  Next.js API Handler  ─
 | `/api/log_uploaded/log_batch_skls/delete/batch` | `POST` | `/api/log_uploaded/log_batch_skls/delete/batch` | `logs.BatchDeleteLogUploadedBatchSKL` | **MATCH** | Pembersihan massal log batch SKL. |
 
 ### G. Modul Data Master & Pengaturan (Master Data & Settings Module)
-| Rute API Next.js | Method HTTP | Path Target Backend | Kontroler / Handler Gin | Status Kecocokan | Catatan |
+| Rute API Next.js / Frontend | Method HTTP | Path Target Backend | Kontroler / Handler Gin | Status Kecocokan | Catatan |
 |---|---|---|---|---|---|
-| `/api/master/tahun` | `GET` | `/api/master/tahun` | `controllers.GetAllMasterTahun` | **MATCH** | Query daftar tahun master. |
-| `/api/master/tahun` | `POST` | *Handler Proksi Belum Ada* | `controllers.CreateMasterTahun` | **MISSING PROXY (API-011)** | Komponen memanggil POST; rute Next.js hanya mendefinisikan GET (405). |
-| `/api/master/tahun/[id]` | `PUT, DELETE` | *Direktori Rute Belum Ada* | `controllers.UpdateMasterTahun`, `controllers.DeleteMasterTahun` | **MISSING PROXY (API-011)** | Komponen memanggil PUT/DELETE; rute Next.js tidak ada (404). |
-| `/api/master/kelas` | `GET, POST, PUT, DELETE` | *Seluruh Direktori Belum Ada* | `controllers.GetAllMasterKelas`, `CreateMasterKelas`, `UpdateMasterKelas`, `DeleteMasterKelas` | **MISSING PROXY (API-011)** | `MasterKelas.jsx` memanggil rute ini; semuanya menghasilkan 404. |
-| `/api/settings/` | `GET, POST` | *Seluruh Direktori Belum Ada* | `controllers.GetSettings`, `controllers.UpdateSetting` | **MISSING PROXY (API-011)** | Halaman Settings dan `StorageSelector` memanggil rute ini; semuanya menghasilkan 404. |
+| `/api/master/tahun` | `GET` | `/api/master/tahun` | `controllers.GetAllMasterTahun` | **MATCH** | Query daftar tahun master untuk dropdown UI. |
+| `/api/master/kelas` | `GET` | `/api/master/kelas` | `controllers.GetAllMasterKelas` | **MATCH** | Query daftar master kelas (beserta tahun ajaran & wali kelas) untuk dropdown UI. |
+| `/api/master/kelas/:id/wali` | `PUT` | `/api/master/kelas/:id/wali` | `controllers.UpdateWaliKelas` | **MATCH** | Penugasan wali kelas untuk entitas kelas terpilih (`wali_kelas_id` FK ke `gurus.id`). |
+| `/api/master/jabatan` | `GET` | `/api/master/jabatan` | `controllers.GetAllMasterJabatan` | **MATCH** | Query daftar master jabatan. |
+| `/api/settings/` | `GET, POST` | `/api/settings` | `controllers.GetSettings`, `controllers.UpdateSetting` | **MATCH** | Konfigurasi sistem dan penyimpanan. |
 
 ---
 
@@ -139,6 +139,6 @@ Browser  ───(JSON/FormData + Cookie)───►  Next.js API Handler  ─
 | **API-006** | Medium | `berkas_siswa/delete/[id]/[type]` & `permanent-delete/[id]/[type]` | Dikomentari di `authRoutes.go` | Endpoint penghapusan berkas tunggal dikomentari di Go; tombol UI juga dikomentari. Proksi berstatus orphaned. |
 | **API-007** | Low | `/api/dashboard` | `GET /api/dashboard` | Proksi mengekspor POST/PUT/DELETE yang tidak didukung oleh backend. Hanya GET yang benar-benar digunakan. |
 | **API-010** | High | `ActionButtonsSKL.jsx` (konteks trash) | None | Komponen memanggil `/api/skl/restore/:id` dan `/api/skl/delete/permanent/:id`. Baik proksi Next.js maupun rute backend tidak ada untuk trash SKL. |
-| **API-011** | Critical | Mutasi Master Kelas, Master Tahun, Settings | Terdaftar penuh di backend | Rute proksi API BFF Next.js untuk `/api/settings`, `/api/master/kelas`, dan `POST/PUT/DELETE /api/master/tahun` tidak pernah diimplementasikan. Halaman pengaturan UI tidak dapat berfungsi. |
+| **API-011** | Critical | Master Kelas, Master Tahun | `GET /master/kelas`, `GET /master/tahun`, `PUT /master/kelas/:id/wali` | **REMEDIATED (Batch 11)**: Master Kelas & Tahun di-restore dengan pendekatan Minimalist Auto-Seed per kesepakatan Owner (Opsi B). Auto-seed otomatis dari upload dokumen siswa/ijazah/SKL via `EnsureMasterKelas` & `EnsureMasterTahun`. Dropdown UI aktif, penugasan wali kelas via modal Guru (`PUT /api/master/kelas/:id/wali`). Tanpa beban CRUD manual. |
 | **API-012** | Low | `/api/berkas_siswa/status/[id]` | None | Tidak terdaftar di backend; tidak dipanggil di frontend. Handler rute berstatus orphaned. |
 | **API-013** | High | `/backup_restore` (Tautan Sidebar) | `GET/POST /api/dashboard/backup/*` | Backend memiliki kontroler backup/restore, tetapi Next.js tidak memiliki proksi dan halaman frontend (404). |

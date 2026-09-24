@@ -356,6 +356,10 @@ func UploadBatchBerkasSiswa(c *gin.Context) {
 			UploadedBy:  userID.(uint),
 		}
 
+		if mk := helper.EnsureMasterKelas(kelas, tahun); mk != nil {
+			data.KelasID = &mk.ID
+		}
+
 		// Kapitalisasi Keterangan
 		data.Keterangan = helper.CapitalizeWords(data.Keterangan)
 
@@ -563,6 +567,9 @@ func UploadSatuanBerkasSiswa(c *gin.Context) {
 		data.NamaSiswa = helper.SanitizeUTF8(strings.ToUpper(input.NamaSiswa))
 		data.Kelas = helper.SanitizeUTF8(strings.ToUpper(input.Kelas))
 		data.TahunAjaran = helper.SanitizeUTF8(input.TahunAjaran)
+		if mk := helper.EnsureMasterKelas(data.Kelas, data.TahunAjaran); mk != nil {
+			data.KelasID = &mk.ID
+		}
 		data.StorageType = storageType
 		data.UploadedBy = uploader
 		if existing.DeletedAt.Valid {

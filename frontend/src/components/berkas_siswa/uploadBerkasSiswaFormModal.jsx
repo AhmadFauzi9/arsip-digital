@@ -7,6 +7,8 @@ import "@/styles/components/modal-edit-berkas-siswa.css";
 import "@/styles/components/modal-edit-ijazah.css";
 import Modal from "@/components/Modal";
 import TutorialModal from "@/components/TutorialModal";
+import MasterKelasDropdown from "@/components/MasterKelasDropdown";
+import MasterTahunDropdown from "@/components/MasterTahunDropdown";
 import { validateMetadata } from "@/utils/validation";
 import * as XLSX from "xlsx";
 
@@ -734,21 +736,17 @@ export function UploadBerkasSiswaForm({
                 >
                   <div style={{ flex: 1 }}>
                     <label>Kelas</label>
-                    <input
-                      type="text"
+                    <MasterKelasDropdown
                       value={form.kelas}
-                      onChange={(e) => handleChange("kelas", e.target.value)}
+                      onChange={(val) => handleChange("kelas", val)}
                       disabled={uploading}
                     />
                   </div>
                   <div style={{ flex: 1 }}>
                     <label>Tahun Ajaran</label>
-                    <input
-                      type="text"
+                    <MasterTahunDropdown
                       value={form.tahun_ajaran}
-                      onChange={(e) =>
-                        handleChange("tahun_ajaran", e.target.value)
-                      }
+                      onChange={(val) => handleChange("tahun_ajaran", val)}
                       disabled={uploading}
                     />
                   </div>

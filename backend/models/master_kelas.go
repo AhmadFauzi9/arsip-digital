@@ -1,11 +1,21 @@
 package models
 
-import "gorm.io/gorm"
+import "time"
 
 type MasterKelas struct {
-	gorm.Model
-	Id        uint   `json:"id" gorm:"primaryKey"`
-	NamaKelas string `json:"nama_kelas" gorm:"unique;not null;size:50"`
+	ID            uint               `gorm:"primaryKey" json:"id"`
+	Tingkat       int                `json:"tingkat"` // 7,8,9
+	NamaKelas     string             `gorm:"size:50;not null" json:"nama_kelas"`
+	TahunAjaranID *uint              `json:"tahun_ajaran_id"`
+	TahunAjaran   *MasterTahunAjaran `gorm:"foreignKey:TahunAjaranID" json:"tahun_ajaran,omitempty"`
+	WaliKelasID   *uint              `json:"wali_kelas_id"`
+	WaliKelas     *Guru              `gorm:"foreignKey:WaliKelasID" json:"wali_kelas,omitempty"`
+	CreatedAt     time.Time          `json:"created_at"`
+	UpdatedAt     time.Time          `json:"updated_at"`
+}
+
+func (MasterKelas) TableName() string {
+	return "master_kelas"
 }
 
 // Kelas is an alias to MasterKelas for backward compatibility and semantic clarity
