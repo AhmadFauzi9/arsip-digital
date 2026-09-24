@@ -1011,20 +1011,36 @@ export default function Sidebar() {
             >
               {/* Setting page hanya untuk admin/superuser atau permission settings/access */}
               {canOpenSettingsPage && (
-                <li>
-                  <Link
-                    href="/settings"
-                    className={isActive("/setting") ? "active" : ""}
-                    data-tooltip="Setting"
-                  >
-                    <Icon
-                      src="/icons/settings-white.svg"
-                      className="icon"
-                      aria-hidden="true"
-                    />
-                    <span className="description">Setting</span>
-                  </Link>
-                </li>
+                <>
+                  <li>
+                    <Link
+                      href="/settings"
+                      className={isActive("/settings") ? "active" : ""}
+                      data-tooltip="Setting"
+                    >
+                      <Icon
+                        src="/icons/settings-white.svg"
+                        className="icon"
+                        aria-hidden="true"
+                      />
+                      <span className="description">Setting</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/settings/master"
+                      className={isActive("/settings/master") ? "active" : ""}
+                      data-tooltip="Master Data"
+                    >
+                      <Icon
+                        src="/icons/settings-white.svg"
+                        className="icon"
+                        aria-hidden="true"
+                      />
+                      <span className="description">Master Data</span>
+                    </Link>
+                  </li>
+                </>
               )}
 
               {/* Register tampil jika admin/superuser ATAU punya permission user.create */}

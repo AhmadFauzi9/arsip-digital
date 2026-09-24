@@ -57,6 +57,10 @@ func SeedSuperuser() {
 }
 
 func main() {
+	if os.Getenv("GIN_MODE") != "debug" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
 	// Mode khusus: OAuth Dropbox untuk setup awal refresh token
 	if len(os.Args) > 1 && os.Args[1] == "dropbox-oauth" {
 		appKey := os.Getenv("DROPBOX_APP_KEY")

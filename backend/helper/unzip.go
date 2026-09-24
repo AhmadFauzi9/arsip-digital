@@ -2,9 +2,11 @@ package helper
 
 import (
 	"archive/zip"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // ExtractZip mengekstrak file ZIP ke folder tujuan
@@ -21,6 +23,12 @@ func ExtractZip(zipPath, dest string) error {
 		}
 
 		filePath := filepath.Join(dest, f.Name)
+		cleanDest := filepath.Clean(dest) + string(os.PathSeparator)
+		cleanFile := filepath.Clean(filePath)
+		if !strings.HasPrefix(cleanFile, cleanDest) {
+			return fmt.Errorf("illegal file path: %s", f.Name)
+		}
+
 		if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
 			return err
 		}

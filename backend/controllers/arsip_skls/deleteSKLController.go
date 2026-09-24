@@ -10,6 +10,37 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SoftDeleteSKL memindahkan 1 data SKL ke tong sampah (soft delete)
+func SoftDeleteSKL(c *gin.Context) {
+	id := c.Param("id")
+	var skl models.SKL
+
+	if err := config.DB.First(&skl, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "SKL tidak ditemukan"})
+		return
+	}
+
+	if err := config.DB.Delete(&skl).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus SKL: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "SKL berhasil dipindahkan ke sampah"})
+}
+
+// ListTrashSKL menampilkan daftar SKL yang berada di tempat sampah
+func ListTrashSKL(c *gin.Context) {
+	var trash []models.SKL
+	if err := config.DB.Unscoped().Where("deleted_at IS NOT NULL").Order("deleted_at desc").Find(&trash).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil daftar sampah SKL"})
+		return
+	}
+	c.JSON(http.StatusOK, trash)
+}
+
+// PermanentDeleteSKL menghapus data SKL permanen (alias untuk DeleteSKL)
+var PermanentDeleteSKL = DeleteSKL
+
 // DeleteSKL menghapus 1 data SKL + file permanen
 func DeleteSKL(c *gin.Context) {
 	id := c.Param("id")

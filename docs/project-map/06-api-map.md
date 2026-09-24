@@ -24,8 +24,8 @@ Browser  ───(JSON/FormData + Cookie)───►  Next.js API Handler  ─
 |---|---|---|---|---|---|
 | `/api/auth/login` | `POST` | `/api/login` | `controllers.Login` | **MATCH** | Menerbitkan cookie HTTP-only `token` saat login berhasil. |
 | `/api/auth/logout` | `POST` | `/api/logout` | `controllers.Logout` | **MATCH** | Menghapus cookie `token` dan memasukkan token ke blacklist jika Redis aktif. |
-| `/api/auth/register` | `POST` | `/api/register` | `controllers.Register` | **MISMATCH (API-001)** | Rute backend mendefinisikan `adminZone.Group("/api")` sehingga menghasilkan `/api/api/register`. |
-| `/api/register` | `POST` | `/api/register` | `controllers.Register` | **MISMATCH (API-001)** | Proksi duplikat untuk `/api/auth/register`; mengalami ketidaksesuaian path yang sama. |
+| `/api/auth/register` | `POST` | `/api/register` | `controllers.Register` | **MATCH (API-001)** | Diperbaiki Batch 12: Backend didaftarkan sebagai `r.POST("/api/register", ...)` tanpa nesting `/api/api`. |
+| `/api/register` | `POST` | `/api/register` | `controllers.Register` | **MATCH (API-001)** | Diperbaiki Batch 12: Proksi tunggal/ganda kini sinkron ke `POST /api/register`. |
 | `/api/session/ping` | `GET` | *None (Lokal)* | *Handler internal Next.js* | **LOCAL ONLY** | Memperbarui cookie `last_seen` untuk sesi aktif. |
 
 ### B. Dashboard
@@ -69,9 +69,11 @@ Browser  ───(JSON/FormData + Cookie)───►  Next.js API Handler  ─
 | `/api/skl/batch_status/[batch_id]` | `GET` | `/api/skl/batch_status/:batch_id` | `controllers.CheckBatchStatus` | **MATCH** | Dipantau secara berkala (polling) oleh `UploadContext`. |
 | `/api/skl/update/[id]` | `PUT` | `/api/skl/update/:id` | `arsip_skls.UpdateSKL` | **MATCH** | Pembaruan rekaman tunggal. |
 | `/api/skl/update_batch` | `PUT` | `/api/skl/update_batch` | `arsip_skls.UpdateBatchSKL` | **MATCH** | Pembaruan metadata secara massal. |
-| `/api/skl/delete/[id]` | `DELETE` | `/api/skl/delete/:id` | `arsip_skls.DeleteSKL` | **MATCH** | Hapus sementara (soft delete) SKL. |
+| `/api/skl/delete/[id]` | `DELETE` | `/api/skl/delete/:id` | `arsip_skls.SoftDeleteSKL` | **MATCH** | Hapus sementara (soft delete) SKL. |
 | `/api/skl/delete/batch` | `POST` | `/api/skl/delete/batch` | `arsip_skls.DeleteSKLBatch` | **MATCH** | Hapus batch SKL. |
-| `/api/skl/delete/permanent/[id]` | `DELETE` | `/api/skl/delete/permanent/:id` | *None* | **MISMATCH (API-005)** | Backend mendaftarkan `/api/skl/permanent/delete/:id`. Urutan segmen terbalik. |
+| `/api/skl/delete/permanent/[id]` | `DELETE` | `/api/skl/delete/permanent/:id` | `arsip_skls.PermanentDeleteSKL` | **MATCH (API-005)** | Diperbaiki Batch 12: Urutan path disamakan ke `/delete/permanent/:id`. |
+| `/api/skl/trash` | `GET` | `/api/skl/trash` | `arsip_skls.ListTrashSKL` | **MATCH (API-010)** | Diperbaiki Batch 12: Daftar SKL di tempat sampah aktif. |
+| `/api/skl/restore/[id]` | `PUT` | `/api/skl/restore/:id` | `arsip_skls.RestoreSKL` | **MATCH (API-010)** | Diperbaiki Batch 12: Pemulihan SKL dari trash aktif. |
 
 ### E. Modul Berkas Siswa & Arsip Berkas Siswa (Berkas Siswa & Arsip Berkas Siswa Module)
 | Rute API Next.js | Method HTTP | Path Target Backend | Kontroler / Handler Gin | Status Kecocokan | Catatan |
@@ -123,6 +125,9 @@ Browser  ───(JSON/FormData + Cookie)───►  Next.js API Handler  ─
 | `/api/master/kelas` | `GET` | `/api/master/kelas` | `controllers.GetAllMasterKelas` | **MATCH** | Query daftar master kelas (beserta tahun ajaran & wali kelas) untuk dropdown UI. |
 | `/api/master/kelas/:id/wali` | `PUT` | `/api/master/kelas/:id/wali` | `controllers.UpdateWaliKelas` | **MATCH** | Penugasan wali kelas untuk entitas kelas terpilih (`wali_kelas_id` FK ke `gurus.id`). |
 | `/api/master/jabatan` | `GET` | `/api/master/jabatan` | `controllers.GetAllMasterJabatan` | **MATCH** | Query daftar master jabatan. |
+| `/api/master/tahun/:id/active` | `PUT` | `/api/master/tahun/:id/active` | `controllers.SetActiveTahun` | **MATCH** | Mengaktifkan tahun ajaran aktif secara tunggal (Batch 12). |
+| `/api/master/tahun/:id` | `PUT` | `/api/master/tahun/:id` | `controllers.UpdateMasterTahun` | **MATCH** | Memperbarui kode tahun ajaran (Batch 12). |
+| `/api/master/statistik` | `GET` | `/api/master/statistik` | `controllers.GetMasterStatistik` | **MATCH** | Agregasi total tahun, kelas, kelas tanpa wali, tahun aktif (Batch 12). |
 | `/api/settings/` | `GET, POST` | `/api/settings` | `controllers.GetSettings`, `controllers.UpdateSetting` | **MATCH** | Konfigurasi sistem dan penyimpanan. |
 
 ---
@@ -131,14 +136,14 @@ Browser  ───(JSON/FormData + Cookie)───►  Next.js API Handler  ─
 
 | ID | Tingkat Keparahan (Severity) | Proksi BFF Next.js | Registrasi Backend Gin | Deskripsi & Dampak |
 |---|---:|---|---|---|
-| **API-001** | Critical | `/api/register` & `/api/auth/register` | `adminZone.Group("/api").POST("/register")` → `/api/api/register` | Penumpukan path (nesting) pada `authRoutes.go` menghasilkan rute ganda `/api/api/register`. Registrasi gagal kecuali diperbaiki di backend atau proksi. |
+| **API-001** | Critical | `/api/register` & `/api/auth/register` | `POST /api/register` | **FIXED (Batch 12)**: Rute registrasi didaftarkan langsung via `r.POST("/api/register", ...)` tanpa penumpukan nesting `/api`. Terverifikasi pada GIN-debug sebagai `POST /api/register`. |
 | **API-002** | Medium | `/api/ijazah/permanent-delete/[id]` | `/api/ijazah/delete/permanent/:id` | Target URL menggunakan garis bawah (`/permanent_delete/`). Duplikat yang tidak berbahaya karena `delete/permanent/[id]` adalah yang digunakan frontend. |
 | **API-003** | Medium | `/api/ijazah/delete-batch` | `/api/ijazah/delete/batch` | Target URL menggunakan tanda hubung (`delete-batch`). Tidak digunakan karena frontend melakukan loop request hapus individual. |
 | **API-004** | Low | `/api/ijazah/download/zip` & `/excel` | None | Proksi mati (dead proxies). Frontend menggunakan `/download/batch-zip` untuk ZIP dan SheetJS di sisi klien untuk Excel. |
-| **API-005** | High | `/api/skl/delete/permanent/[id]` | `DELETE /api/skl/permanent/delete/:id` | Segmen path terbalik: proksi memanggil `/delete/permanent/:id`, backend mengharapkan `/permanent/delete/:id` → 404. |
+| **API-005** | High | `/api/skl/delete/permanent/[id]` | `DELETE /api/skl/delete/permanent/:id` | **FIXED (Batch 12)**: Segmen path disamakan ke `DELETE /api/skl/delete/permanent/:id` (disertai alias backward-compat `permanent/delete`). Sinkron dengan proxy Next.js dan komponen frontend. |
 | **API-006** | Medium | `berkas_siswa/delete/[id]/[type]` & `permanent-delete/[id]/[type]` | Dikomentari di `authRoutes.go` | Endpoint penghapusan berkas tunggal dikomentari di Go; tombol UI juga dikomentari. Proksi berstatus orphaned. |
 | **API-007** | Low | `/api/dashboard` | `GET /api/dashboard` | Proksi mengekspor POST/PUT/DELETE yang tidak didukung oleh backend. Hanya GET yang benar-benar digunakan. |
-| **API-010** | High | `ActionButtonsSKL.jsx` (konteks trash) | None | Komponen memanggil `/api/skl/restore/:id` dan `/api/skl/delete/permanent/:id`. Baik proksi Next.js maupun rute backend tidak ada untuk trash SKL. |
-| **API-011** | Critical | Master Kelas, Master Tahun | `GET /master/kelas`, `GET /master/tahun`, `PUT /master/kelas/:id/wali` | **REMEDIATED (Batch 11)**: Master Kelas & Tahun di-restore dengan pendekatan Minimalist Auto-Seed per kesepakatan Owner (Opsi B). Auto-seed otomatis dari upload dokumen siswa/ijazah/SKL via `EnsureMasterKelas` & `EnsureMasterTahun`. Dropdown UI aktif, penugasan wali kelas via modal Guru (`PUT /api/master/kelas/:id/wali`). Tanpa beban CRUD manual. |
+| **API-010** | High | `ActionButtonsSKL.jsx` (konteks trash) | `/api/skl/trash`, `/api/skl/restore/:id` | **FIXED (Batch 12)**: Trash SKL aktif penuh di backend (`ListTrashSKL`, `RestoreSKL`, `SoftDeleteSKL`, `PermanentDeleteSKL`) dan proxy Next.js BFF terpasang di `/api/skl/trash`, `/api/skl/restore/[id]`, dan `/api/skl/delete/permanent/[id]`. |
+| **API-011** | Critical | Master Kelas, Master Tahun | `GET /master/kelas`, `GET /master/tahun`, `PUT /master/kelas/:id/wali` | **REMEDIATED (Batch 11 & 12)**: Master Kelas & Tahun di-restore dengan pendekatan Minimalist Auto-Seed (Opsi B). Halaman Pengaturan Master (`/settings/master`) dengan 3 tab (Tahun Ajaran, Kelas+Wali, Statistik) aktif penuh. |
 | **API-012** | Low | `/api/berkas_siswa/status/[id]` | None | Tidak terdaftar di backend; tidak dipanggil di frontend. Handler rute berstatus orphaned. |
 | **API-013** | High | `/backup_restore` (Tautan Sidebar) | `GET/POST /api/dashboard/backup/*` | Backend memiliki kontroler backup/restore, tetapi Next.js tidak memiliki proksi dan halaman frontend (404). |

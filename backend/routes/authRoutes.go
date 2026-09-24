@@ -21,6 +21,9 @@ func AuthRoutes(r *gin.Engine) {
 		api.POST("/logout", controllers.Logout)
 	}
 
+	// Register berbasis permission (API-001: r.POST /api/register langsung)
+	r.POST("/api/register", middleware.AuthMiddleware(), middleware.RequirePermissions("user.create"), controllers.Register)
+
 	// LOGIN WAJIB
 	protected := api.Group("/")
 	protected.Use(middleware.AuthMiddleware())
@@ -29,9 +32,6 @@ func AuthRoutes(r *gin.Engine) {
 		protected.GET("/session/ping", func(c *gin.Context) {
 			c.JSON(200, gin.H{"message": "Session aktif"})
 		})
-
-		// Register berbasis permission (default: admin/superuser saja)
-		protected.POST("/register", middleware.RequirePermissions("user.create"), controllers.Register)
 
 		// Add Access (RBAC halus)
 		access := protected.Group("/access")
@@ -44,11 +44,12 @@ func AuthRoutes(r *gin.Engine) {
 			access.PUT("/users/:id/permissions", controllers.ReplaceUserPermissions)
 		}
 
-		// Master Data Dropdowns (Dapat diakses oleh semua pengguna terautentikasi: Guru, Admin, Superuser)
+		// Master Data Dropdowns & Statistik (Dapat diakses oleh semua pengguna terautentikasi: Guru, Admin, Superuser)
 		master := protected.Group("/master")
 		{
 			master.GET("/kelas", controllers.GetAllMasterKelas)
 			master.GET("/tahun", controllers.GetAllMasterTahun)
+			master.GET("/statistik", controllers.GetMasterStatistik)
 			master.GET("/jabatan", controllers.GetAllMasterJabatan)
 			master.GET("/jabatan/list", controllers.GetAllMasterJabatan)
 		}
@@ -114,7 +115,9 @@ func AuthRoutes(r *gin.Engine) {
 
 		masterAdmin := adminZone.Group("/master")
 		{
-			masterAdmin.PUT("/kelas/:id/wali", controllers.UpdateWaliKelas) // hanya update wali kelas, tidak create/delete manual
+			masterAdmin.PUT("/kelas/:id/wali", controllers.UpdateWaliKelas) // update wali kelas
+			masterAdmin.PUT("/tahun/:id/active", controllers.SetActiveTahun) // set tahun aktif
+			masterAdmin.PUT("/tahun/:id", controllers.UpdateMasterTahun)     // edit kode tahun
 		}
 
 		berkasRestricted := adminZone.Group("/berkas_siswa")
@@ -141,10 +144,13 @@ func AuthRoutes(r *gin.Engine) {
 			skl.GET("/batch_status/:batch_id", controllers.CheckBatchStatus)
 			skl.PUT("/update/:id", arsip_skls.UpdateSKL)
 			skl.PUT("/update_batch", arsip_skls.UpdateBatchSKL)
+
+			// API-010 & API-005: Trash & Deletion SKL
+			skl.GET("/trash", arsip_skls.ListTrashSKL)
 			skl.PUT("/restore/:id", arsip_skls.RestoreSKL)
-			skl.DELETE("/delete/:id", arsip_skls.DeleteSKL)
-			skl.DELETE("/delete/permanent/:id", arsip_skls.DeleteSKL)
-			skl.DELETE("/permanent/delete/:id", arsip_skls.DeleteSKL)
+			skl.DELETE("/delete/:id", arsip_skls.SoftDeleteSKL)
+			skl.DELETE("/delete/permanent/:id", arsip_skls.PermanentDeleteSKL)
+			skl.DELETE("/permanent/delete/:id", arsip_skls.PermanentDeleteSKL) // alias
 			skl.POST("/delete/batch", arsip_skls.DeleteSKLBatch)
 		}
 
