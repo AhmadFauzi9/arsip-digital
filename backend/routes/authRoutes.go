@@ -32,7 +32,6 @@ func AuthRoutes(r *gin.Engine) {
 
 		// Register berbasis permission (default: admin/superuser saja)
 		protected.POST("/register", middleware.RequirePermissions("user.create"), controllers.Register)
-		protected.GET("/master/jabatan", controllers.GetAllMasterJabatan)
 
 		// Add Access (RBAC halus)
 		access := protected.Group("/access")
