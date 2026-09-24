@@ -21,8 +21,10 @@ type BerkasSiswa struct {
 	NISN string `gorm:"type:varchar(20);column:nisn;uniqueIndex:idx_berkas_nisn" json:"nisn"`
 
 	// Kelas/TahunAjaran sering difilter => aman dibuat VARCHAR juga
-	Kelas       string `gorm:"type:varchar(20);column:kelas;index" json:"kelas"`
-	TahunAjaran string `gorm:"type:varchar(50);column:tahun_ajaran;index" json:"tahun_ajaran"`
+	Kelas       string       `gorm:"type:varchar(20);column:kelas;index" json:"kelas"`
+	KelasID     *uint        `gorm:"column:kelas_id;index" json:"kelas_id"`
+	KelasRef    *MasterKelas `gorm:"foreignKey:KelasID;references:Id;constraint:OnUpdate:CASCADE,OnDelete:SET NULL;" json:"kelas_ref,omitempty"`
+	TahunAjaran string       `gorm:"type:varchar(50);column:tahun_ajaran;index" json:"tahun_ajaran"`
 	Keterangan  string `gorm:"type:varchar(255);column:keterangan" json:"keterangan"`
 
 	HasIjazahDepan         bool   `gorm:"column:has_ijazah_depan" json:"has_ijazah_depan"`

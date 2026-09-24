@@ -7,7 +7,7 @@ type User struct {
 	gorm.Model
 	Name     string `gorm:"type:varchar(100);uniqueIndex" json:"name"` // Username / NISN
 	Email    string `gorm:"type:varchar(100)" json:"email"`            // Email (Boleh kosong untuk siswa)
-	Role     string `gorm:"type:varchar(50)" json:"role"`              // superuser / admin / guru / siswa
+	Role     string `gorm:"type:ENUM('admin','guru','superuser','siswa');not null;default:guru" json:"role"` // superuser / admin / guru / siswa
 	Password string `json:"-"`
 
 	// Relasi (Opsional, untuk memudahkan query preload)

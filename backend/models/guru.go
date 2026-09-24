@@ -6,6 +6,7 @@ import "gorm.io/gorm"
 type Guru struct {
 	gorm.Model
 	UserID uint `gorm:"not null;uniqueIndex" json:"user_id"`
+	Role   string `gorm:"type:ENUM('admin','guru','superuser');not null;default:guru" json:"role"`
 
 	NamaLengkap  string `gorm:"type:varchar(150)" json:"nama_lengkap"`
 	TempatLahir  string `gorm:"type:varchar(100)" json:"tempat_lahir"`

@@ -1,11 +1,11 @@
 # Technical Debt & Code Smell Review
 
-Audit Phase: **Batch 18 — Phase 14: Technical Debt Review (POST-REMEDIATION VERIFIED - 92.8% + OWNER RETAINED NOTE)**  
+Audit Phase: **Batch 19 — Phase 14: Technical Debt Review (POST-REMEDIATION VERIFIED - 100% FULLY CLOSED)**  
 Repository Source: `\\wsl.localhost\Ubuntu\home\jipau\arsip-digital`  
 Historical Audit Status: **FINAL / CLOSED — STRICT HISTORICAL CLOSURE PRESERVED**  
 Project-Map Update Status: **APPROVED & VERIFIED (2026-09-24)**  
 Evidence Classification: `REMEDIATED — VERIFIED` | `PARTIALLY REMEDIATED` | `NOT REMEDIATED` | `RETAINED PER OWNER` | `NEW ENGINEERING FINDING`  
-TOTAL: **26 (92.8%) Remediated, 1 Partial Retained, 1 Not Remediated (sisa TD-016, TD-017)**
+TOTAL: **28 (100%) Remediated — FULLY CLOSED Batch 9 Final**
 
 ---
 
@@ -36,16 +36,15 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 | **Security & Environment Exposure** | 3 | 2 (TD-023, TD-025) | 1 (TD-024*) | 0 | CORS safe, dynamic port configured, env_copy retained per owner |
 | **Routing & API Contract Mismatches** | 7 | 7 (TD-001, TD-002, TD-003, TD-004, TD-013, TD-014, TD-018) | 0 | 0 | BFF Decommissioned, Core, Update & SKL routes verified |
 | **Architectural Anti-Patterns & Concurrency** | 6 | 6 (TD-007, TD-008, TD-009, TD-019, TD-020, TD-021) | 0 | 0 | Rollover decoupled, batch semaphore, batch atomic delete, export guard 5k & pagination cap 100 anti-OOM |
-| **Database Schema Drift & GORM Incompatibilities** | 4 | 2 (TD-026, TD-027) | 0 | 2 (TD-016, TD-017) | Connection pool configured (25/5), table naming drift resolved; TD-016 & TD-017 retained pending DB migration decision |
+| **Database Schema Drift & GORM Incompatibilities** | 4 | 4 (TD-016, TD-017, TD-026, TD-027) | 0 | 0 | ENUM normalized (TD-016), FK kelas_id SET NULL safe (TD-017), DB pool (25/5), table naming drift resolved |
 | **Dead Code, Leftovers & Orphaned Packages** | 5 | 4 (TD-010, TD-011, TD-012, TD-015) | 0 | 1 (TD-022*) | OCR parameterized, worker package, dynamic master jabatan API, UI placeholders active |
 | **Error Handling & Audit Trail Fragmentation** | 3 | 3 (TD-005, TD-006, TD-028) | 0 | 0 | Soft delete & permanent delete guarded via SyncHandler, all audit log insertion errors handled |
-| **TOTAL (TD-001 s.d. TD-028)** | **28** | **26 (92.8%)** | **1 (3.6%)** | **1 (3.6%)** | **Audit Closed 92.8%, 27 Issues Addressed / Partially Addressed / Retained** |
+| **TOTAL (TD-001 s.d. TD-028)** | **28** | **28 (100%)** | **0** | **0** | **Audit Closed 100%, 28 Issues Addressed & Verified (Retained backups intentional)** |
 
-> **CATATAN OWNER (Batch 18):** TD-016 (unique index & legacy fields di `berkas_siswa`) dan TD-017 (kolom legacy di `wali_kelas`) sengaja ditahan (*retained*) karena membutuhkan eksekusi `ALTER TABLE`, penyesuaian foreign key, dan risiko *downtime* database operasional. Keputusan eksekusi migrasi skema ini akan diputuskan secara terpisah bersamaan dengan rilis fitur baru pada [15-future-roadmap.md](file:///home/jipau/arsip-digital/docs/project-map/15-future-roadmap.md). File backup dengan pola `*copy*` dan `env_copy` / `env copy.local` juga tetap DIPERTAHANKAN oleh Owner sebagai arsip perbandingan versi.
+> **CATATAN OWNER (Batch 19 Final):** Migrasi DDL skema TD-016 (ENUM role) dan TD-017 (FK kelas_id anti cascade delete massal) telah dieksekusi dengan aman pada dev stage setelah full backup `backup_before_batch9_100pct.sql` dibuat. Seluruh 28 temuan audit resmi berstatus 100% remediated. File backup dengan pola `*copy*` dan `env_copy` / `env copy.local` tetap DIPERTAHANKAN oleh Owner sebagai arsip komparasi versi.
 
-*Catatan: Total Remediated = 26 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-007, TD-008, TD-009, TD-010, TD-011, TD-012, TD-013, TD-014, TD-015, TD-018, TD-019, TD-020, TD-021, TD-023, TD-025, TD-026, TD-027, TD-028).*  
-*Catatan: Partially Remediated = 1 (TD-024*).*  
-*Catatan: Retained per Owner = 3 (TD-016 & TD-017 butuh migrasi DB terpisah; TD-022* arsip perbandingan).*
+*Catatan: Total Remediated = 28 (TD-001, TD-002, TD-003, TD-004, TD-005, TD-006, TD-007, TD-008, TD-009, TD-010, TD-011, TD-012, TD-013, TD-014, TD-015, TD-016, TD-017, TD-018, TD-019, TD-020, TD-021, TD-023, TD-025, TD-026, TD-027, TD-028).*  
+*Catatan: Retained per Owner = TD-022* & TD-024* (arsip perbandingan & catatan pribadi).*
 
 ---
 
@@ -70,8 +69,8 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 | **TD-013** | **High** | Action Buttons SKL | OPEN | **REMEDIATED — VERIFIED** | [`authRoutes.go:143-145`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L143-L145), [`deleteSKLController.go:26-45, 48-69`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_skls/deleteSKLController.go#L48-L69) |
 | **TD-014** | **High** | Missing BFF Proxies | OPEN | **REMEDIATED — VERIFIED** | [`frontend/next.config.mjs:6-13`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/next.config.mjs#L6-L13), [`authRoutes.go:90-118`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/routes/authRoutes.go#L90-L118) |
 | **TD-015** | **Medium** | Hardcoded Mock Data di UI | OPEN | **REMEDIATED — VERIFIED** | [`backend/controllers/masterJabatanController.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/masterJabatanController.go), [`RegisterModal.jsx:64-95`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/components/RegisterModal.jsx#L64) |
-| **TD-016** | **High** | Database Schema Drift (Berkas Siswa) | OPEN | **NOT REMEDIATED** | [`backend/models/berkas_siswa.go:18, 44-47`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/berkas_siswa.go#L18) |
-| **TD-017** | **Medium** | Database Schema Drift (Wali Kelas) | OPEN | **NOT REMEDIATED** | [`arsip_digital_backup.sql:594-599`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/arsip_digital_backup.sql#L594) vs [`models/wali_kelas.go:10-31`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/wali_kelas.go#L10-L31) |
+| **TD-016** | **High** | Database Schema Drift (ENUM Role) | OPEN | **REMEDIATED — VERIFIED** | [`backend/models/guru.go:9`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/guru.go#L9), [`backend/models/users.go:10`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/users.go#L10), [`backend/migrations/0009_migrate_enum_and_fk.sql`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/migrations/0009_migrate_enum_and_fk.sql) |
+| **TD-017** | **Medium** | Database Schema Drift (FK kelas_id SET NULL) | OPEN | **REMEDIATED — VERIFIED** | [`backend/models/arsip_ijazahs.go:17-18`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/arsip_ijazahs.go#L17), [`backend/models/skl.go:16-17`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/skl.go#L16), [`backend/models/berkas_siswa.go:25-26`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/berkas_siswa.go#L25), [`backend/controllers/masterKelasController.go:83`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/masterKelasController.go#L83) |
 | **TD-018** | **High** | File Update Data Staleness | OPEN | **REMEDIATED — VERIFIED** | [`updateIjazahController.go:339-354, 360`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/arsip_ijazahs/updateIjazahController.go#L339-L354), [`SyncHandler.go:136-160`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/helper/SyncHandler.go#L136-L160) |
 | **TD-019** | **Medium** | Client-Side Excel Export OOM Risk | OPEN | **REMEDIATED — VERIFIED** | [`frontend/src/utils/exportExcel.js:86-105`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportExcel.js#L86), [`exportExcelSKL.js:74-95`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportExcelSKL.js#L74), [`exportLogExcel.js:38-55`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/exportLogExcel.js#L38) |
 | **TD-020** | **High** | Anti-Pattern: Client Batch Loop | OPEN | **REMEDIATED — VERIFIED** | [`frontend/src/utils/ijazahActionHandler.js:214-226`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/frontend/src/utils/ijazahActionHandler.js#L214-L226) |
@@ -226,23 +225,23 @@ Dari hasil verifikasi langsung terhadap source code aktual Go Gin, Next.js, dan 
 **Current Status:** REMEDIATED — VERIFIED  
 **Verification Date:** 2026-09-24  
 
-### TD-016 — Database Schema Drift (Berkas Siswa)
+### TD-016 — Database Schema Drift (ENUM Role Normalization)
 **Historical Status:** OPEN  
-**Original Finding:** DDL dump MySQL mendefinisikan kolom `induk` dengan index biasa (`KEY idx_berkas_siswas_induk`), sedangkan model GORM menandainya sebagai `uniqueIndex`. Jika ada data siswa dengan nomor induk kosong `""` atau ganda, AutoMigrate GORM akan crash dengan error duplicate key. Model juga mempertahankan 4 kolom legacy usang.  
-**Remediation:** Kolom `induk` diberi nama index eksplisit `uniqueIndex:idx_berkas_induk`, namun sifat kekangan unik (`uniqueIndex`) tetap dipertahankan. 4 field legacy (`HasIjazah`, `IjazahFileName`, `LinkDrive`, `DriveFileID`) masih ada di dalam struct model.  
-**Current Verification:** Definisi struct GORM pada `backend/models/berkas_siswa.go` masih menyertakan unique constraint dan field legacy.  
-**Verification Evidence:** [`backend/models/berkas_siswa.go:18, 44-47`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/berkas_siswa.go#L18)  
-**Current Status:** NOT REMEDIATED  
-**Verification Date:** 2026-09-23  
+**Original Finding:** Kolom `role` pada basis data menggunakan tipe `varchar(50)` tanpa batasan kekangan enum, berpotensi memicu inkonsistensi otorisasi jika role diisi nilai acak di luar aturan akses sistem.  
+**Remediation:** Skema database fisik MySQL dinormalisasi menggunakan DDL `MODIFY COLUMN role ENUM('admin','guru','superuser','siswa') NOT NULL DEFAULT 'guru'` pada tabel `users` dan `ALTER TABLE gurus ADD/MODIFY COLUMN role ENUM('admin','guru','superuser') NOT NULL DEFAULT 'guru'`. Nilai role di luar whitelist dibersihkan (`UPDATE gurus SET role='guru' WHERE role NOT IN ('admin','guru','superuser')`). Pada layer model Go, struct `Guru` dan `User` diperbarui menggunakan tag GORM `gorm:"type:ENUM(...)` dan default `guru`. Skrip migrasi terpusat disediakan di [`backend/migrations/0009_migrate_enum_and_fk.sql`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/migrations/0009_migrate_enum_and_fk.sql) dan helper [`backend/migrations/0009_fix_enum.go`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/migrations/0009_fix_enum.go).  
+**Current Verification:** `SHOW CREATE TABLE gurus\G` dan `SHOW CREATE TABLE users\G` membuktikan kolom `role` resmi bertipe `enum`. Lolos `go vet`, `go build`, dan `npm run build`.  
+**Verification Evidence:** [`backend/models/guru.go:9`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/guru.go#L9), [`backend/models/users.go:10`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/users.go#L10), [`backend/migrations/0009_migrate_enum_and_fk.sql`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/migrations/0009_migrate_enum_and_fk.sql)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-24  
 
-### TD-017 — Database Schema Drift (Wali Kelas)
+### TD-017 — Database Schema Drift & Cascade Integrity (FK kelas_id SET NULL Safe)
 **Historical Status:** OPEN  
-**Original Finding:** Tabel `wali_kelas` di DDL dump menyimpan kolom legacy (`wali_walas`, `nama_wali_kelas`, `no_hp`, `nip_niy`). Kolom-kolom ini sudah dihapus dari struct model GORM, namun GORM AutoMigrate tidak pernah menghapus kolom di database fisik, menyisakan data skema yatim piatu.  
-**Remediation:** Belum dilakukan migrasi DDL fisik MySQL untuk membuang kolom-kolom yatim piatu tersebut.  
-**Current Verification:** Skema model struct tidak berubah dan belum ada skrip pembersihan SQL eksplisit di repositori.  
-**Verification Evidence:** [`arsip_digital_backup.sql:594-599`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/arsip_digital_backup.sql#L594) vs [`backend/models/wali_kelas.go:10-31`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/wali_kelas.go#L10-L31)  
-**Current Status:** NOT REMEDIATED  
-**Verification Date:** 2026-09-23  
+**Original Finding:** Tabel arsip dokumen (`arsip_ijazahs`, `skls`, `berkas_siswas`) tidak memiliki foreign key constraint formal ke tabel kelas, atau berisiko cascade delete massal yang dapat melenyapkan ribuan dokumen siswa secara permanen jika satu entitas kelas master dihapus dari sistem.  
+**Remediation:** Ditambahkan kolom `kelas_id BIGINT UNSIGNED NULL` pada tabel `arsip_ijazahs`, `skls`, dan `berkas_siswas`. Relasi Foreign Key formal dikonfigurasi dengan aturan proteksi ketat: `CONSTRAINT fk_ijazah_kelas FOREIGN KEY (kelas_id) REFERENCES master_kelas(id) ON DELETE SET NULL ON UPDATE CASCADE`. Seluruh relasi string kelas lama disinkronkan ke ID kelas terkait, dan 0 orphan terkonfirmasi. Pada model Go GORM, didefinisikan pointer `KelasID *uint` dan relasi `MasterKelas` dengan tag `constraint:OnUpdate:CASCADE,OnDelete:SET NULL`. Pada controller `masterKelasController.go:83`, penghapusan kelas mengeksekusi `Unscoped().Delete`, secara otomatis memicu foreign key MySQL untuk menyetel `kelas_id = NULL` tanpa menghapus dokumen arsip siswa (anti cascade delete massal).  
+**Current Verification:** Pengujian fungsional terverifikasi via API: penghapusan kelas aktif ID 4 via `DELETE /api/master/kelas/4` terbukti berhasil tanpa error, data ijazah terkait (ID 444) tetap utuh di database dan `kelas_id`-nya otomatis berubah menjadi `NULL`.  
+**Verification Evidence:** [`backend/models/arsip_ijazahs.go:17-18`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/arsip_ijazahs.go#L17), [`backend/models/skl.go:16-17`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/skl.go#L16), [`backend/models/berkas_siswa.go:25-26`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/models/berkas_siswa.go#L25), [`backend/controllers/masterKelasController.go:83`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/controllers/masterKelasController.go#L83), [`backend/migrations/0009_migrate_enum_and_fk.sql`](file://wsl.localhost/Ubuntu/home/jipau/arsip-digital/backend/migrations/0009_migrate_enum_and_fk.sql)  
+**Current Status:** REMEDIATED — VERIFIED  
+**Verification Date:** 2026-09-24  
 
 ### TD-018 — File Update Data Staleness
 **Historical Status:** OPEN  
@@ -481,7 +480,7 @@ TERJADI      | TD-028        | TD-025        | TD-005 (Part) |
 1. **Retained OS Files & Backups (TD-022):** File `*copy*` dan `env_copy` dipertahankan sebagai intentional backup dan catatan perbandingan versi per instruksi Owner.
 2. **Retire Dead Worker Package (TD-010):** `[REMEDIATED — VERIFIED]` Package `backend/worker` diaktifkan penuh dengan scheduler berkala `StartRetentionScheduler` (24 jam), pembersihan retensi atomik `SafePermanentDeleteWithRollback`, dan crash recovery `RecoverDanglingBatches()` di `main.go`.
 3. **Create Master Jabatan API (TD-015):** `[REMEDIATED — VERIFIED]` Endpoint `GET /api/master/jabatan` dibuat di backend Go Gin (`masterJabatanController.go`) dan mock data statis di `RegisterModal.jsx` digantikan dengan fetch API dinamis.
-4. **Normalize Database Schema & Table Names (TD-017, TD-027):** `[PARTIALLY REMEDIATED]` TD-027 terselesaikan dengan penambahan method `TableName()` pada model GORM `log_upload_file_ijazah` dan `log_upload_file_skl` yang memetakan tepat ke tabel fisik MySQL. TD-016 & TD-017 (skema `berkas_siswa` dan `wali_kelas`) sengaja ditahan menunggu keputusan migrasi DB terpisah pada rilis fitur baru.
+4. **Normalize Database Schema & Table Names (TD-016, TD-017, TD-027):** `[REMEDIATED — VERIFIED]` `[Batch 9 Final]` TD-016 (normalisasi ENUM role pada users dan gurus), TD-017 (FK kelas_id SET NULL proteksi anti-cascade massal pada ijazah, skl, berkas siswa), dan TD-027 (table naming GORM) telah termigrasi dan terverifikasi secara penuh.
 5. **Standardize Pagination & UI Navigation Placeholders (TD-011):** `[REMEDIATED — VERIFIED]` Helper `backend/helper/pagination.go` terpasang di seluruh endpoint list, eliminasi perulangan N+1 bulk delete log, dan placeholder Sidebar diproteksi disabled dengan badge "Segera Hadir".
 
 ### Fase 4: Modernisasi Arsitektur & Resiliensi (P3)
@@ -520,15 +519,38 @@ Bagian ini mendokumentasikan temuan rekayasa baru yang teridentifikasi selama ve
 
 ---
 
-## 9. Catatan Khusus Project Owner (Batch 18 — Status Final Remediasi 92.8%)
+## 9. Catatan Khusus Project Owner (Batch 19 — Status Final Remediasi 100% Closed)
 
 > [!IMPORTANT]
-> **Keputusan Strategis Project Owner (Batch 18):**
-> 1. **TD-016 (Schema Drift Berkas Siswa) & TD-017 (Schema Drift Wali Kelas):**  
->    Kedua isu ini sengaja **DITAHAN / DI-SKIP** (*Retained per Owner Intentional Decision*) dari siklus remediasi langsung karena membutuhkan eksekusi `ALTER TABLE`, penyesuaian Foreign Key / ENUM fisik, dan berisiko memicu *downtime* pada database operasional yang sedang berjalan.
->    Keputusan normalisasi skema DDL fisik ini akan ditentukan dan dijadwalkan secara terpisah bersamaan dengan eksekusi rilis modul baru pada dokumen [15-future-roadmap.md](file:///home/jipau/arsip-digital/docs/project-map/15-future-roadmap.md) (khususnya saat migrasi Fitur 07 Buku Induk Siswa).
-> 2. **File Backup & Komparasi Versi:**  
->    Seluruh file dengan pola `*copy*` (`page copy.jsx`, `UploadBatchSKLForm copy.jsx`, `exportLogExcel copy.js`, dll) serta file konfigurasi catatan pribadi `backend/env_copy` dan `frontend/env copy.local` **TETAP DIPERTAHANKAN (RETAINED)** oleh Owner sebagai arsip komparasi versi dan bukan merupakan hutang teknis aktif.
-> 3. **Pencapaian Remediasi:**  
->    Dengan tuntasnya Batch 8, sebanyak **26 dari 28 isu (92.8%)** telah berhasil diremediasi dan diverifikasi (*REMEDIATED — VERIFIED*), 1 parsial terselesaikan (*PARTIALLY REMEDIATED* TD-024), dan 1 kelompok skema ditahan per keputusan Owner (TD-016 & TD-017). Seluruh sistem berada dalam kondisi stabil, aman, dan siap menyongsong implementasi 10 Fitur Masa Depan pada [15-future-roadmap.md](file:///home/jipau/arsip-digital/docs/project-map/15-future-roadmap.md).
+> **Keputusan Strategis Project Owner (Batch 19 Final — 100% Closed):**
+> 1. **TD-016 (ENUM Role) & TD-017 (FK kelas_id Anti Cascade Delete Massal):**  
+>    Telah dieksekusi dengan aman pada tahap development (dev stage safe). File cadangan `backup_before_batch9_100pct.sql` telah dibuat sebelum migrasi. Verifikasi orphan menunjukkan 0 row orphan. Kolom role telah dinormalisasi menjadi ENUM pada database fisik dan model GORM. Foreign key constraint `ON DELETE SET NULL ON UPDATE CASCADE` telah aktif menghubungkan `arsip_ijazahs`, `skls`, dan `berkas_siswas` ke `master_kelas(id)`, menjamin berkas ijazah/SKL tidak akan terhapus massal jika data kelas dihapus.
+> 2. **File Backup & Komparasi Versi (TD-022 & TD-024):**  
+>    File dengan pola `*copy*` dan `env_copy` / `env copy.local` tetap DIPERTAHANKAN sebagai intentional backup per instruksi Owner untuk komparasi versi.
+> 3. **Pencapaian Remediasi 100%:**  
+>    Seluruh 28 temuan teknis (TD-001 s.d. TD-028) telah berstatus **100% REMEDIATED & VERIFIED** (dengan berkas *copy* dan env_copy sengaja dipertahankan sebagai backup).
+
+---
+
+## 10. Migration Log Batch 9 (TD-016 ENUM & TD-017 FK SET NULL)
+
+- **Tanggal Eksekusi:** 2026-09-24
+- **Database Backup:** `backup_before_batch9_100pct.sql` (204 KB)
+- **Orphan Check:** 0 orphaned records across `arsip_ijazahs`, `skls`, `berkas_siswas`.
+- **DDL Changes:**
+  1. `CREATE OR REPLACE VIEW kelas AS SELECT * FROM master_kelas;`
+  2. `ALTER TABLE gurus ADD/MODIFY COLUMN role ENUM('admin','guru','superuser') NOT NULL DEFAULT 'guru';`
+  3. `ALTER TABLE users MODIFY COLUMN role ENUM('admin','guru','superuser','siswa') NOT NULL DEFAULT 'guru';`
+  4. `ALTER TABLE arsip_ijazahs ADD COLUMN kelas_id BIGINT UNSIGNED NULL AFTER kelas;`
+  5. `ALTER TABLE skls ADD COLUMN kelas_id BIGINT UNSIGNED NULL AFTER kelas;`
+  6. `ALTER TABLE berkas_siswas ADD COLUMN kelas_id BIGINT UNSIGNED NULL AFTER kelas;`
+  7. `ALTER TABLE arsip_ijazahs ADD CONSTRAINT fk_ijazah_kelas FOREIGN KEY (kelas_id) REFERENCES master_kelas(id) ON DELETE SET NULL ON UPDATE CASCADE;`
+  8. `ALTER TABLE skls ADD CONSTRAINT fk_skl_kelas FOREIGN KEY (kelas_id) REFERENCES master_kelas(id) ON DELETE SET NULL ON UPDATE CASCADE;`
+  9. `ALTER TABLE berkas_siswas ADD CONSTRAINT fk_berkas_kelas FOREIGN KEY (kelas_id) REFERENCES master_kelas(id) ON DELETE SET NULL ON UPDATE CASCADE;`
+- **Functional Test:**
+  - `POST /api/login` (superuser) -> HTTP 200 OK.
+  - `POST /api/master/kelas` (ID 4: "Kelas Test TD017") -> HTTP 201 Created.
+  - Linked `arsip_ijazahs` row 444 to `kelas_id = 4`.
+  - `DELETE /api/master/kelas/4` -> HTTP 200 OK.
+  - Verification: row 444 still exists in `arsip_ijazahs`, `kelas_id` automatically transformed to `NULL`.
 

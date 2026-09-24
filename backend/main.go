@@ -5,6 +5,7 @@ import (
 	"arsip-digital/backend/config"
 	"arsip-digital/backend/helper"
 	"arsip-digital/backend/middleware"
+	"arsip-digital/backend/migrations"
 	"arsip-digital/backend/models"
 	"arsip-digital/backend/routes"
 	"arsip-digital/backend/seed"
@@ -29,12 +30,12 @@ func SeedSuperuser() {
 	// Jika terjadi error (biasanya karena record tidak ditemukan), maka buat akun baru
 	if err != nil {
 		// Data Superuser Default
-		password := "jipau123" // Password default
+		password := "jipau" // Password default
 		hashedPassword, _ := bcrypt.GenerateFromPassword([]byte(password), 14)
 
 		superuser := models.User{
-			Name:     "superuser",
-			Email:    "superuser@admin.com",
+			Name:     "Jipau",
+			Email:    "ahmad.uzzi9@gmail.com",
 			Password: string(hashedPassword),
 			Role:     "superuser",
 		}
@@ -44,8 +45,8 @@ func SeedSuperuser() {
 		} else {
 			log.Println("==============================================")
 			log.Println("[INIT] AKUN SUPERUSER BERHASIL DIBUAT")
-			log.Println("[INIT] Username : superuser")
-			log.Println("[INIT] Email    : superuser@admin.com")
+			log.Println("[INIT] Username : Jipau")
+			log.Println("[INIT] Email    : ahmad.uzzi9@gmail.com")
 			log.Println("[INIT] Password : " + password)
 			log.Println("==============================================")
 		}
@@ -135,6 +136,7 @@ func main() {
 		log.Fatalf("Migrasi gagal: %v", err)
 	} else {
 		log.Println("Migrasi berhasil.")
+		_ = migrations.RunBatch9Migration(config.DB)
 	}
 
 	// 🔹 SEED SUPERUSER (Jalankan setelah migrasi)

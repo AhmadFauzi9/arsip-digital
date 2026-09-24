@@ -7,3 +7,6 @@ type MasterKelas struct {
 	Id        uint   `json:"id" gorm:"primaryKey"`
 	NamaKelas string `json:"nama_kelas" gorm:"unique;not null;size:50"`
 }
+
+// Kelas is an alias to MasterKelas for backward compatibility and semantic clarity
+type Kelas = MasterKelas

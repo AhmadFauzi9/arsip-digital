@@ -81,7 +81,7 @@ func UpdateMasterKelas(c *gin.Context) {
 
 func DeleteMasterKelas(c *gin.Context) {
 	id := c.Param("id")
-	if err := config.DB.Delete(&models.MasterKelas{}, id).Error; err != nil {
+	if err := config.DB.Unscoped().Delete(&models.MasterKelas{}, id).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus kelas"})
 		return
 	}
