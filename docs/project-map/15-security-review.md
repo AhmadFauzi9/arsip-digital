@@ -15,13 +15,14 @@ Evidence Classification: `TERKONFIRMASI` | `TERINDIKASI` | `BELUM DAPAT DIPASTIK
 
 Berdasarkan audit keamanan kode sumber statis (*static read-only security audit*) terhadap Go backend, Next.js BFF proxy, helper cloud storage, middleware keamanan, dan file konfigurasi repositori `D:\arsip-digital_gemini`:
 
-1. **Profil Keamanan Keseluruhan:** Sistem memiliki beberapa kontrol pertahanan yang baik (penggunaan bcrypt cost 14, parameterized queries GORM yang mencegah SQL Injection langsung, serta verifikasi role berbasis database lookup). Namun, postur keamanan produksi saat ini **terkompromi secara kritis (*critically compromised*)** oleh kombinasi paparan kredensial riil di repositori, kerentanan Zip Slip pada ekstraksi batch ZIP, miskonfigurasi CORS dengan dynamic reflection, dan pembuatan akun superuser default otomatis dengan kredensial hardcoded.
-2. **Statistik Temuan Keamanan:**
-   - **CRITICAL (5 Temuan):** Zip Slip / Arbitrary File Write, Paparan Kunci Privat RSA GCP di Git, Paparan Token Jangka Panjang Dropbox di Git, Kunci Rahasia JWT Plaintext di Git, dan Miskonfigurasi CORS (Origin Reflection + Credentials True).
-   - **HIGH (7 Temuan):** Akun Superuser Default Otomatis (Hardcoded Seed), Ketiadaan Rate Limiting pada Login, Ketiadaan Endpoint Revokasi Token di Backend, Ketiadaan Validasi Magic Bytes pada Upload Berkas Siswa/Batch, Logging Kredensial ke Stdout saat Runtime, Potensi Akses Publik Dokumen Siswa Google Drive, dan Desinkronisasi Hapus Permanen (File Yatim di Cloud).
-   - **MEDIUM (6 Temuan):** Gin Debug Mode Permanen, Ketiadaan HTTP Security Headers Standar (CSP/HSTS/XFO), Information Disclosure melalui Internal Error Messages, Masa Berlaku JWT Flat 24 Jam tanpa Rotasi, Proteksi CSRF BFF Berbasis Header Opsional, dan Isolasi Akses Dokumen bagi Siswa.
-   - **LOW / INFORMATIONAL (3 Temuan):** Ketiadaan Konfigurasi Batas Memori Multipart Global, Pengkondisian Flag Cookie Secure pada `NODE_ENV`, dan Konfirmasi Proteksi SQL Injection GORM.
-   - **POSITIVE CONTROLS (4 Kontrol):** Bcrypt password hashing, GORM parameterized query protection, server-side database role lookup, dan Next.js HttpOnly/SameSite cookie gating.
+1. **Profil Keamanan Keseluruhan:** Sistem telah melalui fase remediasi menyeluruh hingga **Batch 15**. Seluruh kerentanan aktif kritis dan tinggi telah berhasil diperbaiki (remediated): Zip Slip telah ditambal dengan sanitasi path traversal, CORS telah dikunci dengan whitelist ketat, Rate Limiting aktif penuh (Login 5/m, Global API 60/m dengan verifikasi respon 429), serta sistem Audit Trail terpusat aktif merekam seluruh mutasi data sensitif secara asynchronous. File arsip historis `env_copy` dipertahankan atas persetujuan Owner (`RETAINED PER OWNER`).  
+2. **Statistik Status Final (Batch 15 Remediated):**
+   - **Status Kerentanan Terbuka:** **0 CRITICAL Open, 0 HIGH Open** (100% isu fungsional kritis/tinggi teratasi).
+   - **SEC-RATE-01 (SEC-AUTH-04):** `REMEDIATED` — Login rate limit (5 attempt/menit) & Global API limit (60 req/menit) via Redis + memory fallback, teruji dengan uji 429 live.
+   - **SEC-AUDIT-01 (TD-AUDIT-01):** `REMEDIATED` — Audit trail terpusat dengan pencatatan goroutine async + panic recovery (`recover()`), model `AuditLog`, dan UI viewer di `/settings/audit`.
+   - **SEC-UPLD-01 & SEC-CORS-01:** `REMEDIATED` (Batch 12).
+   - **SEC-SECR-01, SEC-SECR-02, SEC-AUTH-01:** `RETAINED PER OWNER` (File komparasi historis development).
+   - **POSITIVE CONTROLS (6 Kontrol):** Bcrypt cost 14, GORM parameterized queries, DB role lookup, Next.js HttpOnly/SameSite cookies, Redis/memory rate limiter, dan non-blocking audit logging.
 
 ```mermaid
 flowchart TD

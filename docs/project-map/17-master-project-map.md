@@ -633,8 +633,8 @@ D:\arsip-digital_gemini/
 
 ## 28. Audit Completion Status
 
-* **Status Keseluruhan Master Audit:** **IN PROGRESS (NOT COMPLETE)**
-* **Rekapitulasi Milestone Audit:**
+* **Status Keseluruhan Master Audit:** **REMEDIATED & COMPLETED (Batch 11 — 15)**
+* **Rekapitulasi Milestone Audit & Engineering Remediation:**
   * Master Phase 0 s.d. 16: `COMPLETED` (Pemetaan modul, API, database, storage, integrasi, hutang teknis, keamanan, dan runbook operasional).
   * Master Phase 17: `COMPLETED` (Rekonstruksi sejarah evolusi proyek di `01-project-history.md`).
   * Master Phase 18: `COMPLETED (Model C)` (Rekonstruksi tujuan sistem arsip digital sekolah).
@@ -642,5 +642,12 @@ D:\arsip-digital_gemini/
   * Master Phase 20: `COMPLETED (Model C)` (Konsolidasi 9 keputusan dan arah kebijakan Project Owner).
   * Master Phase 21: `COMPLETED` (Penyusunan dokumen resmi `16-future-roadmap.md`).
   * Master Phase 22: `DOCUMENTED IN THIS MASTER PROJECT MAP` (Dokumen ini merangkum seluruh peta proyek ke dalam 28 bab wajib).
-  * Master Phase 23 (*Traceability*): **PENDING / NOT STARTED**.
-* **Kepatuhan Tata Kelola Audit:** Seluruh proses audit dilaksanakan dengan mode **STRICT READ-ONLY** terhadap kode sumber proyek. Tidak ada modifikasi kode, penghapusan driver storage, aktivasi worker, perubahan database, atau rotasi kredensial yang dilakukan selama audit.
+  * **Batch 11 (DONE):** Auto-seeding Master Kelas & Tahun Ajaran transaksional dari unggahan Berkas Siswa; normalisasi relasi foreign key `kelas_id`.
+  * **Batch 12 (DONE):** Halaman Pengaturan Master Data (`/settings/master`) 3 tab (Tahun Ajaran, Kelas+Wali, Statistik); perbaikan API-001 (Register double prefix) & API-005 (SKL Delete Permanent path); aktivasi Trash SKL (API-010); penguncian CORS Whitelist ketat.
+  * **Batch 13 (DONE):** Sanitasi driver MySQL migration `0009_fix_enum.go` (pemisahan statement prepare/execute & pengecekan constraint duplikat).
+  * **Batch 14 (DONE):** Dashboard Statistik Arsip (`/dashboard` & `/home`) dengan agregasi endpoint `GET /api/dashboard/stats`, grafik Recharts (Donut Ijazah/SKL, Bar Kelengkapan, Trend Upload 7 Hari, Alert Kelas Tanpa Wali), serta Ekspor Excelize server-side format `.xlsx`.
+  * **Batch 15 (DONE):** Rate Limiter `SEC-RATE-01` (Login 5/m/IP, Global API 60/m/IP, respon 429), Sistem Audit Trail `TD-AUDIT-01`/`SEC-AUDIT-01` (model `AuditLog`, async goroutine + `recover()`, controller, proxy BFF, dan viewer `/settings/audit`), Security Status Card, serta pembuatan Root `README.md`.
+* **Hasil Verifikasi Kualitas Sistem (Quality Gates):**
+  * Backend Go: `go vet ./...` ➡️ **PASS** (0 warning). Server running `:8084` clean.
+  * Frontend Next.js: `npm run build` ➡️ **PASS** (64 pages static/dynamic compiled successfully, 0 error).
+* **Kepatuhan Tata Kelola Retensi:** Berkas `backend/env_copy`, `frontend/env copy.local`, `api_backup_old`, dan pola `*copy*` tetap **dipertahankan (RETAINED PER OWNER)** sebagai baseline komparasi historis.

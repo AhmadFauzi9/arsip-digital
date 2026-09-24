@@ -187,5 +187,7 @@ func main() {
 		port = "8084"
 	}
 	log.Printf("Starting server on :%s", port)
-	r.Run(":" + port)
+	if err := r.Run(":" + port); err != nil {
+		log.Fatalf("Fatal: Gagal menjalankan server HTTP: %v", err)
+	}
 }

@@ -72,6 +72,12 @@ Go / Gin Backend (`:8084/api/**`)
 | `/berkas_siswa/trash_berkas_siswa` | `berkas_siswa/trash_berkas_siswa/page.jsx` | Tempat sampah untuk rekaman siswa yang dihapus sementara (soft-deleted) | `ToolbarTrashBerkasSiswaActions`, `ActionButtonsTrashBerkasSiswa` | `GET /api/berkas_siswa/trash`, `PUT /api/berkas_siswa/restore/:id`, `PUT /api/berkas_siswa/restore/batch`, `DELETE /api/berkas_siswa/permanent-delete/:id`, `DELETE /api/berkas_siswa/delete/permanent/batch` | **TERKONFIRMASI AKTIF** |
 | `/settings` | `settings/page.jsx` | Pengaturan sistem umum (Penyimpanan Cloud & Hak Akses RBAC) | `StorageSelector`, `AccessManager` | `GET /api/settings/`, `POST /api/settings/` | **TERKONFIRMASI AKTIF** |
 | `/settings/master` | `settings/master/page.jsx` | Pengaturan master data rombel (Tahun Ajaran, Kelas + Wali Kelas, Statistik Auto-Seed) | `MasterTahunTable`, `MasterKelasTable`, `WaliKelasSelector`, `Modal` | `GET /api/master/tahun`, `PUT /api/master/tahun/:id/active`, `PUT /api/master/tahun/:id`, `GET /api/master/kelas`, `PUT /api/master/kelas/:id/wali`, `GET /api/master/statistik`, `GET /api/guru/list` | **TERKONFIRMASI AKTIF (BATCH 12)** |
+| `/settings/audit` | `settings/audit/page.jsx` | Audit trail & log keamanan real-time (pencatatan mutasi sensitif & otentikasi) | `Breadcrumb`, `Icon`, table, filter modul/aksi, search input, pagination 10/20/50/100, live RateLimit indicator | `GET /api/audit/logs?module=&action=&search=&page=&limit=` | **TERKONFIRMASI AKTIF (BATCH 15)** |
+
+### Komponen Baru Dashboard & Keamanan (Batch 14 & 15)
+- **`components/dashboard/SecurityStatusCard.jsx`:** Menampilkan status aktif Rate Limiting (5 login/m, 60 global API/m), status Audit Trail, role pengguna, dan tautan langsung ke `/settings/audit`. Diintegrasikan pada `/dashboard` dan `/home`.
+- **`app/api/audit/logs/route.js`:** BFF proxy API Next.js dengan validasi `requireAuth()` dan pembatasan role ketat (`superuser`, `admin`) yang meneruskan permintaan ke `${BACKEND_API_BASE}/api/audit/logs`.
+- **`components/Sidebar.jsx`:** Menambahkan submenu `Audit Log` di dalam grup `Settings` yang mengarah ke `/settings/audit`.
 
 ---
 

@@ -48,41 +48,32 @@ Klasifikasi bukti yang digunakan di seluruh audit:
 ## Arsitektur Fitur Terkini (Batch 11 - 15 Remediated)
 
 ```mermaid
-flowchart LR
-    subgraph ClientLayer ["Frontend (Next.js 15)"]
-        UI["UI Pages (/dashboard, /home, /settings/*)"]
-        BFF["BFF API Routes (/api/*)"]
-        UI --> BFF
+flowchart TD
+    subgraph S1 ["1. Client Request & Proteksi Rate Limiting"]
+        Req["Pengguna / Admin Mengirim Request (Upload / Mutasi / Login)"]
+        RL{"RateLimiter Middleware\n(Redis / In-Memory)\n5 Login/m, 60 Global API/m"}
+        Req --> RL
+        RL -- Melebihi Batas --> E429["HTTP 429 Too Many Requests\n('Terlalu banyak permintaan...')"]
+        RL -- Lolos --> AuthChk{"AuthMiddleware\n& RBAC Role Verification"}
     end
 
-    subgraph SecurityLayer ["Security & Rate Limit Middleware"]
-        RL["RateLimiter (Redis / In-Memory)\n5 Login/m, 60 Global API/m"]
-        AuthM["AuthMiddleware + RBAC"]
-        BFF --> RL --> AuthM
+    subgraph S2 ["2. Unggahan & Auto-Seed Master Data"]
+        AuthChk -- Terverifikasi --> UpCtrl["Upload Controller\n(Berkas Siswa / Ijazah / SKL)"]
+        UpCtrl --> AutoSeed["Auto-Seed Master Data Engine\n(master_kelas & master_tahun_ajarans)"]
+        AutoSeed --> SaveDB[("MySQL Database Transaction\n(Simpan Dokumen & FK kelas_id)")]
     end
 
-    subgraph BackendLayer ["Backend Services (Go / Gin)"]
-        UploadCtrl["Upload Berkas Siswa / Ijazah / SKL"]
-        AutoSeed["Auto-Seed Master Kelas & Tahun"]
-        DashCtrl["Dashboard Stats Engine"]
-        AuditCtrl["Audit Logger Engine (Async)"]
-        
-        AuthM --> UploadCtrl
-        AuthM --> DashCtrl
-        UploadCtrl --> AutoSeed
-        UploadCtrl -.-> AuditCtrl
+    subgraph S3 ["3. Audit Trail Logging Asynchronous"]
+        SaveDB -. Goroutine Non-Blocking .-> AuditLog["LogAudit Helper (recover protected)\n(User, Action, Module, IP, Target, Detail)"]
+        AuditLog --> InsertAudit[("Tabel audit_logs")]
     end
 
-    subgraph StorageLayer ["Data & Storage Layer"]
-        MySQL[("MySQL Database\n(master_kelas, master_tahun,\naudit_logs, berkas, ijazah, skl)")]
-        RedisStore[("Redis Cache / Limiter")]
-        CloudStore["Cloud Storage / Local FS"]
-        
-        AutoSeed --> MySQL
-        AuditCtrl --> MySQL
-        DashCtrl --> MySQL
-        RL --> RedisStore
-        UploadCtrl --> CloudStore
+    subgraph S4 ["4. Agregasi Dashboard & Pemantauan Real-Time"]
+        DashReq["Akses Klien (/dashboard & /home)"]
+        DashReq --> DashStats["DashboardStats Controller Engine\n(Agregasi Siswa, Rombel, Trend 7 Hari)"]
+        SaveDB -. Data Baru .-> DashStats
+        DashStats --> DashUI["Visualisasi Interaktif (Recharts)\n& Security Status Card"]
+        InsertAudit -. Riwayat Mutasi .-> AuditUI["Viewer Log Audit (/settings/audit)"]
     end
 ```
 

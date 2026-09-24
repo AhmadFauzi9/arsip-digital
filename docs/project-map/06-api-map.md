@@ -120,24 +120,24 @@ Browser  ───(JSON/FormData + Cookie)───►  Next.js API Handler  ─
 | `/api/log_uploaded/log_batch_skls/delete/batch` | `POST` | `/api/log_uploaded/log_batch_skls/delete/batch` | `logs.BatchDeleteLogUploadedBatchSKL` | **MATCH** | Pembersihan massal log batch SKL. |
 
 ### G. Modul Data Master & Pengaturan (Master Data & Settings Module)
-| Rute API Next.js / Frontend | Method HTTP | Path Target Backend | Kontroler / Handler Gin | Status Kecocokan | Catatan |
-|---|---|---|---|---|---|
-| `/api/master/tahun` | `GET` | `/api/master/tahun` | `controllers.GetAllMasterTahun` | **MATCH** | Query daftar tahun master untuk dropdown UI. |
-| `/api/master/kelas` | `GET` | `/api/master/kelas` | `controllers.GetAllMasterKelas` | **MATCH** | Query daftar master kelas (beserta tahun ajaran & wali kelas) untuk dropdown UI. |
-| `/api/master/kelas/export/excel` | `GET` | `/api/master/kelas/export/excel` | `controllers.ExportMasterKelasExcel` | **MATCH** | Ekspor spreadsheet XLSX master kelas & wali (Batch 14). |
-| `/api/master/kelas/:id/wali` | `PUT` | `/api/master/kelas/:id/wali` | `controllers.UpdateWaliKelas` | **MATCH** | Penugasan wali kelas untuk entitas kelas terpilih (`wali_kelas_id` FK ke `gurus.id`). |
-| `/api/master/jabatan` | `GET` | `/api/master/jabatan` | `controllers.GetAllMasterJabatan` | **MATCH** | Query daftar master jabatan. |
-| `/api/master/tahun/:id/active` | `PUT` | `/api/master/tahun/:id/active` | `controllers.SetActiveTahun` | **MATCH** | Mengaktifkan tahun ajaran aktif secara tunggal (Batch 12). |
-| `/api/master/tahun/:id` | `PUT` | `/api/master/tahun/:id` | `controllers.UpdateMasterTahun` | **MATCH** | Memperbarui kode tahun ajaran (Batch 12). |
-| `/api/master/tahun/export/excel` | `GET` | `/api/master/tahun/export/excel` | `controllers.ExportMasterTahunExcel` | **MATCH** | Ekspor spreadsheet XLSX master tahun ajaran (Batch 14). |
-| `/api/master/statistik` | `GET` | `/api/master/statistik` | `controllers.GetMasterStatistik` | **MATCH** | Agregasi total tahun, kelas, kelas tanpa wali, tahun aktif (Batch 12). |
-| `/api/settings/` | `GET, POST` | `/api/settings` | `controllers.GetSettings`, `controllers.UpdateSetting` | **MATCH** | Konfigurasi sistem dan penyimpanan. |
+| Rute API Next.js / Frontend | Method HTTP | Path Target Backend | Kontroler / Handler Gin | Auth / Role | Status Kecocokan | Catatan & Purpose |
+|---|---|---|---|---|---|---|
+| `/api/master/tahun` | `GET` | `/api/master/tahun` | `controllers.GetAllMasterTahun` | `Semua Login` | **MATCH** | Query daftar tahun master untuk dropdown UI & kelola tahun. |
+| `/api/master/kelas` | `GET` | `/api/master/kelas` | `controllers.GetAllMasterKelas` | `Semua Login` | **MATCH** | Query daftar master kelas (beserta tahun ajaran & wali kelas) untuk dropdown UI. |
+| `/api/master/kelas/export/excel` | `GET` | `/api/master/kelas/export/excel` | `controllers.ExportMasterKelasExcel` | `Semua Login` | **MATCH** | Ekspor spreadsheet XLSX master rombel kelas & penugasan wali (Batch 14). |
+| `/api/master/kelas/:id/wali` | `PUT` | `/api/master/kelas/:id/wali` | `controllers.UpdateWaliKelas` | `superuser, admin` | **MATCH** | Penugasan wali kelas untuk entitas kelas terpilih (`wali_kelas_id` FK ke `gurus.id`). |
+| `/api/master/jabatan` | `GET` | `/api/master/jabatan` | `controllers.GetAllMasterJabatan` | `Semua Login` | **MATCH** | Query daftar master jabatan. |
+| `/api/master/tahun/:id/active` | `PUT` | `/api/master/tahun/:id/active` | `controllers.SetActiveTahun` | `superuser, admin` | **MATCH** | Mengaktifkan tahun ajaran aktif secara tunggal (Batch 12). |
+| `/api/master/tahun/:id` | `PUT` | `/api/master/tahun/:id` | `controllers.UpdateMasterTahun` | `superuser, admin` | **MATCH** | Memperbarui kode tahun ajaran (Batch 12). |
+| `/api/master/tahun/export/excel` | `GET` | `/api/master/tahun/export/excel` | `controllers.ExportMasterTahunExcel` | `Semua Login` | **MATCH** | Ekspor spreadsheet XLSX master tahun ajaran (Batch 14). |
+| `/api/master/statistik` | `GET` | `/api/master/statistik` | `controllers.GetMasterStatistik` | `Semua Login` | **MATCH** | Agregasi total tahun, kelas, kelas tanpa wali, tahun aktif (Batch 12). |
+| `/api/settings/` | `GET, POST` | `/api/settings` | `controllers.GetSettings`, `controllers.UpdateSetting` | `superuser, admin` | **MATCH** | Konfigurasi sistem dan penyimpanan. |
 
 ### H. Modul Dashboard & Audit Log (Dashboard Stats & Audit Trail Module)
-| Rute API Next.js / Frontend | Method HTTP | Path Target Backend | Kontroler / Handler Gin | Status Kecocokan | Catatan |
-|---|---|---|---|---|---|
-| `/api/dashboard/stats` | `GET` | `/api/dashboard/stats` | `controllers.DashboardStats` | **MATCH** | Ringkasan statistik global, tren upload 7 hari, distribusi tingkat, alert wali kelas (Batch 14). |
-| `/api/audit/logs` | `GET` | `/api/audit/logs` | `controllers.ListAuditLogs` | **MATCH** | Riwayat mutasi data sensitif, ekspor excel, otentikasi login, paginated & filtered (Batch 15). |
+| Rute API Next.js / Frontend | Method HTTP | Path Target Backend | Kontroler / Handler Gin | Auth / Role | Status Kecocokan | Catatan & Purpose |
+|---|---|---|---|---|---|---|
+| `/api/dashboard/stats` | `GET` | `/api/dashboard/stats` | `controllers.DashboardStats` | `Semua Login` | **MATCH** | Ringkasan statistik global, tren upload 7 hari, distribusi tingkat, alert wali kelas (Batch 14). |
+| `/api/audit/logs?module=&action=&search=&page=&limit=` | `GET` | `/api/audit/logs` | `controllers.ListAuditLogs` | `superuser, admin` | **MATCH** | Riwayat mutasi data sensitif, ekspor excel, otentikasi login, paginated & filtered (Batch 15). |
 
 ---
 
