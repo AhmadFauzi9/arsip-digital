@@ -13,8 +13,8 @@ type SKL struct {
 	TempatLahir  string
 	TanggalLahir time.Time `gorm:"type:date"`
 	Kelas        string       `gorm:"column:kelas" json:"kelas"`
-	KelasID      *uint        `gorm:"column:kelas_id;index" json:"kelas_id"`
-	KelasRef     *MasterKelas `gorm:"foreignKey:KelasID;references:Id;constraint:OnUpdate:CASCADE,OnDelete:SET NULL;" json:"kelas_ref,omitempty"`
+	KelasID      *uint        `gorm:"column:kelas_id" json:"kelas_id"`
+	KelasRef     *MasterKelas `gorm:"foreignKey:KelasID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:SET NULL;" json:"kelas_ref,omitempty"`
 	TahunLulus   string
 	Keterangan   string
 	NamaFile     string

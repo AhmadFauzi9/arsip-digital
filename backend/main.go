@@ -101,24 +101,24 @@ func main() {
 	fmt.Println("=== Package Python Terinstall ===")
 	fmt.Println(string(output))
 
-	// Migrasi model
+	// Migrasi model (Master didahulukan sebelum model anak yang memiliki foreign key)
 	allModels := []any{
-		&models.User{},
 		&models.Guru{},
+		&models.User{},
+		&models.MasterTahunAjaran{},
+		&models.MasterKelas{},
+		&models.ArsipIjazah{},
+		&models.SKL{},
+		&models.BerkasSiswa{},
 		&models.Siswa{},
 		&models.MasterJabatan{},
-		&models.ArsipIjazah{},
+		&models.MasterTahun{},
 		&models.LogPerubahanIjazah{},
 		&models.LogUploadFileIjazah{},
 		&models.LogUploadBatchIjazah{},
-		&models.MasterKelas{},
-		&models.MasterTahunAjaran{},
-		&models.MasterTahun{},
-		&models.SKL{},
-		&models.Setting{},
 		&models.LogUploadFileSKL{},
 		&models.LogUploadBatchSKL{},
-		&models.BerkasSiswa{},
+		&models.Setting{},
 		&models.WaliKelas{},
 		&models.BerkasSiswaArsip{},
 		&models.BerkasSiswaTrash{},

@@ -5,7 +5,7 @@ import "time"
 type MasterKelas struct {
 	ID            uint               `gorm:"primaryKey" json:"id"`
 	Tingkat       int                `json:"tingkat"` // 7,8,9
-	NamaKelas     string             `gorm:"size:50;not null" json:"nama_kelas"`
+	NamaKelas     string             `gorm:"size:10;not null" json:"nama_kelas"`
 	TahunAjaranID *uint              `json:"tahun_ajaran_id"`
 	TahunAjaran   *MasterTahunAjaran `gorm:"foreignKey:TahunAjaranID" json:"tahun_ajaran,omitempty"`
 	WaliKelasID   *uint              `json:"wali_kelas_id"`
