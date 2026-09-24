@@ -41,3 +41,6 @@ all_my_scripts.txtbackup_before_batch9_*.sql
 
 backup_before_batch9_100pct.sql
 frontend/src/all_my_scripts.txt
+backend/run.log
+*.log
+run.log
