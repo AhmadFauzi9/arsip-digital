@@ -113,7 +113,28 @@ func UpdateBatchIjazah(c *gin.Context) {
 
 		// Map Updates & Log
 		updates := make(map[string]any)
-		auditLog := models.LogPerubahanIjazah{UpdatedBy: uint(userID)}
+		auditLog := models.LogPerubahanIjazah{
+			Aksi:               "UPDATE",
+			UpdatedBy:          uint(userID),
+			NISNSebelum:        existing.NISN,
+			NISNSesudah:        existing.NISN,
+			NamaSebelum:        existing.NamaSiswa,
+			NamaSesudah:        existing.NamaSiswa,
+			TempatSebelum:      existing.TempatLahir,
+			TempatSesudah:      existing.TempatLahir,
+			TanggalSebelum:     existing.TanggalLahir,
+			TanggalSesudah:     existing.TanggalLahir,
+			KelasSebelum:       existing.Kelas,
+			KelasSesudah:       existing.Kelas,
+			TahunSebelum:       existing.TahunLulus,
+			TahunSesudah:       existing.TahunLulus,
+			KeteranganSebelum:  existing.Keterangan,
+			KeteranganSesudah:  existing.Keterangan,
+			NoIjazahSebelum:    getStringFromPtrBatch(existing.NoIjazah),
+			NoIjazahSesudah:    getStringFromPtrBatch(existing.NoIjazah),
+			NoKeputusanSebelum: existing.NoKeputusan,
+			NoKeputusanSesudah: existing.NoKeputusan,
+		}
 
 		// --- 1. Validasi Tanggal Lahir ---
 		var parsedTanggal time.Time

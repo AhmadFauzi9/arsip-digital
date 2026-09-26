@@ -383,6 +383,7 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 		}
 
 		helper.LogUploadFileIjazah(batchID, namaFileBaru, "SUKSES", "Berhasil diproses via Batch", userID, now)
+		helper.LogRiwayatUpload(save, userID)
 
 		sukses = append(sukses, namaFileBaru)
 		os.Remove(newPath)

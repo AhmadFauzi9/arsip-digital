@@ -348,6 +348,11 @@ func UploadSatuanIjazah(c *gin.Context) {
 	// Tambahkan pencatatan log SUKSES
 	helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "SUKSES", "Berhasil diupload dan disimpan", userID, startTotal)
 	helper.LogAudit(c, "CREATE", "IJAZAH", fmt.Sprintf("%d", data.ID), fmt.Sprintf("Upload Ijazah satuan: %s (NISN: %s)", data.NamaSiswa, data.NISN), data.NamaSiswa)
+	if uid, exists := c.Get("user_id"); exists {
+		helper.LogRiwayatUpload(data, helper.ToUint(uid))
+	} else {
+		helper.LogRiwayatUpload(data, userID)
+	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Berhasil mengunggah dan menyimpan ijazah",

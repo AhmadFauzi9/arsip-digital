@@ -195,7 +195,28 @@ func EditIjazahByAdmin(c *gin.Context) {
 
 	// 7. Persiapan Log & Updates Map
 	updates := make(map[string]any)
-	auditLog := models.LogPerubahanIjazah{UpdatedBy: adminID}
+	auditLog := models.LogPerubahanIjazah{
+		Aksi:               "UPDATE",
+		UpdatedBy:          adminID,
+		NISNSebelum:        existing.NISN,
+		NISNSesudah:        existing.NISN,
+		NamaSebelum:        existing.NamaSiswa,
+		NamaSesudah:        existing.NamaSiswa,
+		TempatSebelum:      existing.TempatLahir,
+		TempatSesudah:      existing.TempatLahir,
+		TanggalSebelum:     existing.TanggalLahir,
+		TanggalSesudah:     existing.TanggalLahir,
+		KelasSebelum:       existing.Kelas,
+		KelasSesudah:       existing.Kelas,
+		TahunSebelum:       existing.TahunLulus,
+		TahunSesudah:       existing.TahunLulus,
+		KeteranganSebelum:  existing.Keterangan,
+		KeteranganSesudah:  existing.Keterangan,
+		NoIjazahSebelum:    getStringFromPtrLocal(existing.NoIjazah),
+		NoIjazahSesudah:    getStringFromPtrLocal(existing.NoIjazah),
+		NoKeputusanSebelum: existing.NoKeputusan,
+		NoKeputusanSesudah: existing.NoKeputusan,
+	}
 
 	upperNama := strings.ToUpper(nama)
 	upperKelas := strings.ToUpper(kelas)

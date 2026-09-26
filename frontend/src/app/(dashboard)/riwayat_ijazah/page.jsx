@@ -20,6 +20,26 @@ import Icon from "@/components/ui/Icon";
 
 import "@/styles/arsip-ijazah.css";
 
+const formatDateTime = (dateStr) => {
+  if (!dateStr) return "-";
+  try {
+    const d = new Date(dateStr);
+    return (
+      d.toLocaleString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }) + " WIB"
+    );
+  } catch {
+    return dateStr;
+  }
+};
+
 // Helper safeGet (dipertahankan)
 function safeGet(item, ...keys) {
   for (const k of keys) {
@@ -500,7 +520,7 @@ export default function LogPerubahanIjazahPage() {
         "No Keputusan Sebelum": str(safeGet(item, "NoKeputusanSebelum")),
         "No Keputusan Sesudah": str(safeGet(item, "NoKeputusanSesudah")),
         "Diperbarui Oleh (ID)": str(safeGet(item, "UpdatedBy")),
-        "Waktu Perubahan": convertDateToDDMMYYYY(updatedAt, true), // true untuk menyertakan waktu
+        "Waktu Perubahan": formatDateTime(updatedAt || item.UpdatedAt || item.CreatedAt),
       };
     });
 
@@ -698,11 +718,8 @@ export default function LogPerubahanIjazahPage() {
             {safeGet(item, "UpdatedBy") === 1 ? "admin" : "-" || "-"}
           </td>
           {/* 20. TGL/WAKTU PERUBAHAN */}
-          <td style={{ textAlign: "center" }}>
-            {convertDateToDDMMYYYY(
-              safeGet(item, "UpdatedAt", "updated_at"),
-              true
-            )}
+          <td style={{ whiteSpace: "nowrap" }}>
+            {formatDateTime(item.UpdatedAt || item.CreatedAt)}
           </td>
           {/* 21. AKSI (Tombol Single Delete) */}
           <td className="btn-action">
@@ -810,7 +827,7 @@ export default function LogPerubahanIjazahPage() {
                     <th colSpan={2}>NOMOR IJAZAH</th>
                     <th colSpan={2}>NOMOR KEPUTUSAN</th>
                     <th rowSpan={2}>UPDATER</th>
-                    <th rowSpan={2}>TGL UPDATE</th>
+                    <th rowSpan={2}>Waktu Perubahan</th>
                     <th rowSpan={2}>AKSI</th>
                   </tr>
                   <tr>
