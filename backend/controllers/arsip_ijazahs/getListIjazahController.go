@@ -34,7 +34,7 @@ func GetListIjazah(c *gin.Context) {
 		}
 	}
 
-	if err := query.Scopes(helper.PaginateScope(page, limit)).Order("created_at desc").Find(&ijazahs).Error; err != nil {
+	if err := query.Preload("KelasRef").Scopes(helper.PaginateScope(page, limit)).Order("created_at desc").Find(&ijazahs).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data ijazah"})
 		return
 	}

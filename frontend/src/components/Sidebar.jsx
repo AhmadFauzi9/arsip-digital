@@ -1040,20 +1040,6 @@ export default function Sidebar() {
                       <span className="description">Master Data</span>
                     </Link>
                   </li>
-                  <li>
-                    <Link
-                      href="/settings/audit"
-                      className={isActive("/settings/audit") ? "active" : ""}
-                      data-tooltip="Audit Log"
-                    >
-                      <Icon
-                        src="/icons/double-document-white.svg"
-                        className="icon"
-                        aria-hidden="true"
-                      />
-                      <span className="description">Audit Log</span>
-                    </Link>
-                  </li>
                 </>
               )}
 

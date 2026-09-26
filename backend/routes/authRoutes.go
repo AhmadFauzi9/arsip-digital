@@ -124,11 +124,6 @@ func AuthRoutes(r *gin.Engine) {
 			masterAdmin.PUT("/tahun/:id", controllers.UpdateMasterTahun)     // edit kode tahun
 		}
 
-		audit := adminZone.Group("/audit")
-		{
-			audit.GET("/logs", controllers.ListAuditLogs)
-		}
-
 		berkasRestricted := adminZone.Group("/berkas_siswa")
 		{
 			berkasRestricted.GET("/trash", berkas_siswa.ListTrashBerkasSiswa)

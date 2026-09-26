@@ -190,9 +190,10 @@ export async function handleUpdateSingleIjazah(
   const res = await fetch(url, {
     method: "PUT",
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       // JANGAN set Content-Type ke application/json, biarkan browser set multipart/form-data boundary
     },
+    credentials: "include",
     body: formData,
   });
 

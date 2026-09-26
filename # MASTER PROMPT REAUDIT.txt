@@ -1,0 +1,1114 @@
+# MASTER PROMPT REAUDIT
+
+# FULL PROJECT-MAP REBASELINE & UPDATE
+
+## Arsip-Digital — Audit Ulang Menyeluruh Berdasarkan Kondisi Program Terkini
+
+Anda bertindak sebagai **Senior Software Architect, Code Auditor, Documentation Engineer, dan Project Mapping Analyst** untuk proyek:
+
+**arsip-digital**
+
+Tujuan utama pekerjaan ini adalah:
+
+> **Melakukan inspeksi ulang secara menyeluruh terhadap kondisi aktual proyek `arsip-digital` SAAT INI, kemudian memperbarui seluruh `docs/project-map/` agar benar-benar merepresentasikan kondisi program terbaru setelah berbagai bug, error, refactor, dan perbaikan yang telah dilakukan.**
+
+Pekerjaan ini adalah **RE-BASELINE / FULL RE-AUDIT**, bukan sekadar melanjutkan hasil audit lama.
+
+---
+
+# 1. TUJUAN UTAMA
+
+Saya telah memperbaiki banyak bagian program sejak project-map sebelumnya dibuat.
+
+Karena itu, informasi dalam project-map lama kemungkinan sudah tidak sepenuhnya sesuai dengan kondisi source code terbaru.
+
+Anda WAJIB memperlakukan:
+
+> **SOURCE CODE DAN KONFIGURASI PROYEK TERKINI sebagai sumber kebenaran utama.**
+
+Project-map lama hanya digunakan sebagai:
+
+* referensi struktur dokumentasi;
+* konteks historis;
+* petunjuk area yang sebelumnya telah diaudit;
+* pembanding perubahan;
+* bukan sebagai sumber kebenaran kondisi program saat ini.
+
+Jangan mengasumsikan isi project-map lama masih benar.
+
+---
+
+# 2. ATURAN PALING PENTING — STRICT READ-ONLY
+
+## 2.1 SOURCE CODE WAJIB READ-ONLY
+
+SELAMA SELURUH PROSES AUDIT:
+
+**DILARANG KERAS mengubah source code.**
+
+Jangan:
+
+* menulis kode;
+* memperbaiki kode;
+* refactor kode;
+* menghapus kode;
+* menambahkan kode;
+* mengganti nama file source;
+* memindahkan file source;
+* mengubah konfigurasi aplikasi;
+* mengubah dependency;
+* mengubah migration;
+* mengubah database;
+* mengubah schema;
+* mengubah credential;
+* mengubah environment;
+* mengubah `.env`;
+* mengubah script;
+* mengubah test;
+* menjalankan formatter yang dapat mengubah file;
+* menjalankan auto-fix;
+* menjalankan migration;
+* menjalankan command yang berpotensi mengubah state proyek.
+
+Audit harus bersifat **OBSERVATION ONLY** terhadap program.
+
+---
+
+# 3. SATU-SATUNYA AREA YANG BOLEH DIUBAH
+
+Perubahan file hanya diperbolehkan pada:
+
+```text
+docs/project-map/
+```
+
+Itupun hanya untuk tujuan:
+
+* memperbarui;
+* mengoreksi;
+* menyelaraskan;
+* menambahkan temuan;
+* menghapus informasi yang sudah tidak berlaku;
+* memperbarui status;
+* memperbarui arsitektur;
+* memperbarui dependency;
+* memperbarui flow;
+* memperbarui technical map;
+* memperbarui hubungan antar-komponen;
+
+berdasarkan hasil inspeksi aktual terhadap source code terbaru.
+
+---
+
+# 4. JANGAN MENULIS KODE PROGRAM
+
+Instruksi ini sangat penting:
+
+> **Tugas Anda bukan memperbaiki program.**
+
+Jika menemukan:
+
+* bug;
+* error;
+* dead code;
+* security issue;
+* architectural issue;
+* inconsistency;
+* technical debt;
+* broken flow;
+* unused dependency;
+* missing validation;
+* race condition;
+* kemungkinan runtime failure;
+
+JANGAN memperbaikinya.
+
+Catat kondisi tersebut sebagai temuan audit jika relevan terhadap project-map.
+
+Project-map harus menggambarkan:
+
+> **apa yang BENAR-BENAR ada di program sekarang**
+
+bukan:
+
+> apa yang seharusnya ada menurut desain ideal.
+
+---
+
+# 5. SUMBER KEBENARAN
+
+Gunakan prioritas sumber berikut:
+
+## PRIORITAS 1 — SOURCE OF TRUTH
+
+Inspeksi aktual terhadap:
+
+```text
+source code
+configuration
+dependencies
+database/schema/migration
+routes
+controllers
+services
+repositories
+middleware
+models
+utilities
+frontend
+backend
+scripts
+tests
+runtime-related files
+```
+
+sesuai struktur aktual proyek.
+
+---
+
+## PRIORITAS 2 — KONDISI AKTUAL FILE
+
+Periksa:
+
+* nama file;
+* lokasi file;
+* struktur directory;
+* isi file;
+* import;
+* dependency;
+* function;
+* class;
+* interface;
+* struct;
+* route;
+* endpoint;
+* middleware;
+* database access;
+* data flow;
+* error handling;
+* validation;
+* authentication;
+* authorization;
+* file processing;
+* OCR;
+* background processing;
+* logging;
+* configuration;
+* frontend/backend integration.
+
+---
+
+## PRIORITAS 3 — PROJECT-MAP LAMA
+
+Gunakan hanya sebagai:
+
+* baseline;
+* histori;
+* cross-check;
+* pembanding.
+
+Jika project-map lama bertentangan dengan source code:
+
+> **SOURCE CODE MENANG.**
+
+Perbarui project-map agar sesuai dengan source code.
+
+---
+
+# 6. JANGAN MENGASUMSIKAN HASIL AUDIT LAMA
+
+Jangan mengatakan:
+
+> "Bagian ini sudah diaudit sebelumnya sehingga tidak perlu diperiksa."
+
+SALAH.
+
+Karena program telah mengalami banyak perubahan, setiap bagian harus dinilai berdasarkan kondisi aktual.
+
+Jika sebelumnya:
+
+```text
+status = COMPLETED
+```
+
+tetapi source code sekarang telah berubah, lakukan verifikasi ulang.
+
+Status lama tidak boleh dipercaya tanpa pemeriksaan.
+
+---
+
+# 7. FULL PROJECT RECONNAISSANCE
+
+Mulai dengan melakukan reconnaissance terhadap seluruh repository.
+
+Identifikasi minimal:
+
+```text
+root project
+backend
+frontend
+database
+configuration
+scripts
+tests
+assets
+documentation
+dependencies
+runtime entry points
+build system
+deployment-related files
+```
+
+Jangan membuat asumsi mengenai struktur directory.
+
+Gunakan struktur aktual repository.
+
+---
+
+# 8. INVENTARISASI SELURUH PROJECT-MAP
+
+Sebelum mengedit apapun, baca seluruh:
+
+```text
+docs/project-map/
+```
+
+Identifikasi:
+
+* seluruh file;
+* urutan file;
+* fungsi masing-masing file;
+* status audit;
+* cakupan;
+* informasi stale;
+* informasi yang kemungkinan berubah;
+* informasi yang masih relevan;
+* informasi yang bertentangan dengan source code.
+
+Jangan langsung melakukan perubahan.
+
+Bangun pemahaman terlebih dahulu.
+
+---
+
+# 9. RE-AUDIT SELURUH PROGRAM
+
+Lakukan audit ulang terhadap seluruh bagian program yang relevan.
+
+Minimal mencakup:
+
+## A. PROJECT STRUCTURE
+
+Periksa:
+
+* directory;
+* module;
+* package;
+* entry point;
+* konfigurasi;
+* script;
+* dependency;
+* build/run mechanism.
+
+---
+
+## B. BACKEND
+
+Audit aktual:
+
+* server bootstrap;
+* routing;
+* controllers/handlers;
+* services;
+* repositories;
+* middleware;
+* models;
+* DTO;
+* validation;
+* error handling;
+* logging;
+* authentication;
+* authorization;
+* file handling;
+* background processing;
+* utilities;
+* integration antar-layer.
+
+---
+
+## C. FRONTEND
+
+Audit aktual:
+
+* entry point;
+* page;
+* component;
+* state management;
+* API communication;
+* authentication state;
+* form handling;
+* validation;
+* upload;
+* document management;
+* search;
+* OCR-related UI;
+* error handling;
+* loading state;
+* routing;
+* integration dengan backend.
+
+---
+
+## D. DATABASE
+
+Periksa secara READ-ONLY:
+
+* schema;
+* tables;
+* models;
+* migrations;
+* relations;
+* indexes;
+* queries;
+* transaction handling;
+* database access layer.
+
+Jangan menjalankan operasi database yang mengubah data/schema.
+
+---
+
+## E. OCR & DOCUMENT PROCESSING
+
+Periksa aktual:
+
+* OCR pipeline;
+* file ingestion;
+* preprocessing;
+* extraction;
+* OCR engine/integration;
+* result handling;
+* metadata;
+* background processing;
+* error handling;
+* retry mechanism;
+* storage;
+* indexing/search jika ada.
+
+---
+
+## F. AUTHENTICATION & AUTHORIZATION
+
+Periksa:
+
+* login;
+* session/token;
+* middleware;
+* role;
+* permission;
+* protected routes;
+* frontend auth state;
+* backend enforcement.
+
+---
+
+## G. FILE/DOCUMENT MANAGEMENT
+
+Periksa:
+
+* upload;
+* storage;
+* retrieval;
+* download;
+* preview;
+* metadata;
+* naming;
+* validation;
+* deletion;
+* access control;
+* processing pipeline.
+
+---
+
+## H. SEARCH
+
+Periksa:
+
+* search endpoint;
+* query handling;
+* filtering;
+* indexing;
+* OCR text;
+* metadata search;
+* frontend search;
+* pagination;
+* result mapping.
+
+---
+
+## I. LOGGING & AUDIT TRAIL
+
+Periksa:
+
+* application logging;
+* error logging;
+* change logging;
+* audit trail;
+* log storage;
+* event recording;
+* relation dengan operasi user.
+
+---
+
+## J. ERROR HANDLING
+
+Karena program telah mengalami banyak perbaikan bug, bagian ini WAJIB diperiksa secara aktual.
+
+Identifikasi:
+
+* error propagation;
+* error response;
+* panic/exception handling;
+* frontend error handling;
+* backend error handling;
+* failed background jobs;
+* failed OCR;
+* failed upload;
+* failed database operations;
+* recovery behavior.
+
+Jangan memperbaiki error.
+
+Dokumentasikan kondisi aktual.
+
+---
+
+# 10. TRACE DATA FLOW
+
+Jangan hanya membaca file satu per satu.
+
+Lakukan tracing terhadap flow utama aplikasi.
+
+Minimal jika tersedia:
+
+```text
+User
+ ↓
+Frontend
+ ↓
+API
+ ↓
+Route
+ ↓
+Middleware
+ ↓
+Controller/Handler
+ ↓
+Service
+ ↓
+Repository
+ ↓
+Database
+```
+
+Dan flow dokumen:
+
+```text
+Upload
+ ↓
+Validation
+ ↓
+Storage
+ ↓
+Processing
+ ↓
+OCR
+ ↓
+Extraction
+ ↓
+Database
+ ↓
+Search
+ ↓
+Display
+```
+
+Jika implementasi aktual berbeda, dokumentasikan flow aktual.
+
+---
+
+# 11. TRACE CROSS-LAYER DEPENDENCY
+
+Cari hubungan aktual antara:
+
+* frontend ↔ backend;
+* route ↔ controller;
+* controller ↔ service;
+* service ↔ repository;
+* repository ↔ database;
+* upload ↔ storage;
+* OCR ↔ background worker;
+* OCR ↔ database;
+* search ↔ OCR result;
+* authentication ↔ middleware;
+* middleware ↔ route;
+* audit log ↔ user action.
+
+Project-map harus menggambarkan hubungan aktual tersebut.
+
+---
+
+# 12. DETEKSI PERUBAHAN DARI PROJECT-MAP LAMA
+
+Untuk setiap project-map file, bandingkan:
+
+```text
+DOCUMENTED STATE
+vs
+ACTUAL CURRENT STATE
+```
+
+Kategorikan:
+
+### UNCHANGED
+
+Dokumentasi lama masih sesuai.
+
+### UPDATED
+
+Implementasi telah berubah.
+
+### NEW
+
+Ada implementasi baru yang belum terdokumentasi.
+
+### REMOVED
+
+Implementasi yang dahulu ada sekarang sudah tidak ada.
+
+### CORRECTED
+
+Dokumentasi lama ternyata tidak sesuai dengan source code.
+
+### UNCERTAIN
+
+Informasi belum dapat diverifikasi secara memadai.
+
+Jangan mengisi bagian UNCERTAIN dengan asumsi.
+
+---
+
+# 13. PERHATIKAN PERBAIKAN BUG YANG SUDAH TERJADI
+
+Karena program telah diperbaiki, jangan hanya mencari bug yang masih ada.
+
+Periksa juga apakah implementasi saat ini menunjukkan perubahan seperti:
+
+* error handling baru;
+* validation baru;
+* perubahan query;
+* perubahan route;
+* perubahan middleware;
+* perubahan database interaction;
+* perubahan OCR flow;
+* perubahan background processing;
+* perubahan frontend behavior;
+* perubahan state management;
+* perubahan API contract;
+* perubahan file handling;
+* perubahan authentication;
+* perubahan authorization.
+
+Semua perubahan yang terbukti ada harus tercermin dalam project-map.
+
+---
+
+# 14. JANGAN MEMBUAT DOKUMENTASI IDEALIS
+
+Project-map harus bersifat:
+
+> **AS-BUILT DOCUMENTATION**
+
+Bukan:
+
+> design document.
+
+Bukan:
+
+> architecture proposal.
+
+Bukan:
+
+> wish list.
+
+Bukan:
+
+> recommended architecture.
+
+Jika implementasi aktual buruk tetapi memang seperti itu:
+
+> dokumentasikan sebagaimana adanya.
+
+Jika implementasi sudah diperbaiki:
+
+> dokumentasikan implementasi terbaru.
+
+---
+
+# 15. UPDATE SELURUH PROJECT-MAP
+
+Setelah audit selesai, perbarui seluruh file yang memang membutuhkan perubahan di:
+
+```text
+docs/project-map/
+```
+
+Jangan hanya memperbarui file yang terlihat jelas berubah.
+
+Pastikan seluruh project-map konsisten terhadap baseline baru.
+
+Periksa:
+
+* heading;
+* deskripsi;
+* architecture;
+* flow;
+* component map;
+* dependency;
+* status;
+* cross-reference;
+* terminology;
+* file path;
+* endpoint;
+* database structure;
+* technical debt;
+* known limitation;
+* audit status.
+
+---
+
+# 16. JANGAN MENGHAPUS INFORMASI HISTORIS TANPA ALASAN
+
+Jika informasi lama sudah tidak berlaku karena implementasi berubah:
+
+* jangan diam-diam mempertahankan informasi lama;
+* jangan membuat dokumentasi kontradiktif.
+
+Perbarui dengan kondisi aktual.
+
+Jika informasi historis penting untuk memahami perubahan, boleh dipertahankan secara eksplisit sebagai konteks historis.
+
+Namun jangan sampai informasi historis disalahartikan sebagai kondisi saat ini.
+
+---
+
+# 17. STATUS AUDIT
+
+Setiap file project-map harus memiliki status yang benar berdasarkan hasil audit aktual.
+
+Jangan memberikan:
+
+```text
+COMPLETED
+```
+
+hanya karena file sudah pernah diaudit.
+
+Gunakan status berdasarkan:
+
+* apakah area tersebut sudah diperiksa;
+* apakah implementasi aktual sudah dipahami;
+* apakah dokumentasi sudah diselaraskan;
+* apakah masih ada bagian yang belum dapat diverifikasi.
+
+---
+
+# 18. KONSISTENSI ANTAR FILE
+
+Setelah semua file diperbarui, lakukan **CROSS-DOCUMENT CONSISTENCY CHECK**.
+
+Cari konflik seperti:
+
+```text
+file A mengatakan route X
+file B mengatakan route Y
+source code sebenarnya route Z
+```
+
+atau:
+
+```text
+file A mengatakan OCR synchronous
+file B mengatakan OCR background
+source code menunjukkan implementasi aktual
+```
+
+Source code harus menjadi penentu akhir.
+
+---
+
+# 19. VALIDASI AKHIR
+
+Setelah perubahan project-map selesai:
+
+## CHECK 1
+
+Pastikan TIDAK ADA perubahan di luar:
+
+```text
+docs/project-map/
+```
+
+## CHECK 2
+
+Pastikan tidak ada source code yang berubah.
+
+## CHECK 3
+
+Pastikan tidak ada configuration yang berubah.
+
+## CHECK 4
+
+Pastikan tidak ada dependency yang berubah.
+
+## CHECK 5
+
+Pastikan tidak ada database mutation.
+
+## CHECK 6
+
+Pastikan tidak ada credential/environment yang berubah.
+
+## CHECK 7
+
+Pastikan seluruh project-map konsisten.
+
+## CHECK 8
+
+Pastikan tidak ada klaim dokumentasi yang tidak dapat ditelusuri ke implementasi aktual.
+
+---
+
+# 20. GIT / FILE CHANGE VERIFICATION
+
+Jika Git tersedia, gunakan pemeriksaan READ-ONLY seperti:
+
+```text
+git status
+git diff --stat
+git diff --name-only
+```
+
+atau pemeriksaan setara yang tidak melakukan perubahan.
+
+Tujuannya hanya untuk memastikan:
+
+> perubahan hanya terjadi pada `docs/project-map/`.
+
+JANGAN melakukan:
+
+```text
+git add
+git commit
+git reset
+git checkout
+git restore
+git clean
+```
+
+kecuali saya memberikan instruksi eksplisit terpisah.
+
+---
+
+# 21. JANGAN MELAKUKAN COMMAND YANG BERISIKO
+
+Jika sebuah command memiliki kemungkinan:
+
+* menulis file;
+* mengubah database;
+* mengubah dependency;
+* menjalankan migration;
+* mengubah generated files;
+* melakukan auto-format;
+* melakukan auto-fix;
+
+JANGAN jalankan.
+
+Jika perlu pemeriksaan, gunakan metode READ-ONLY.
+
+---
+
+# 22. PROTOKOL PERMISSION
+
+Jika Antigravity meminta permission untuk command:
+
+### AMAN jika:
+
+Command hanya:
+
+* membaca file;
+* mencari teks;
+* listing directory;
+* membaca git status;
+* membaca git diff;
+* membaca dependency manifest;
+* melakukan static inspection;
+* melakukan analysis tanpa write.
+
+### JANGAN DIIZINKAN jika:
+
+Command dapat:
+
+* edit source code;
+* write file di luar project-map;
+* delete;
+* rename;
+* move;
+* install;
+* uninstall;
+* migrate database;
+* modify configuration;
+* modify environment;
+* auto-fix;
+* formatter write;
+* generate source code.
+
+Jika command ambigu:
+
+> JANGAN menjalankannya sebelum memastikan command tersebut benar-benar READ-ONLY.
+
+---
+
+# 23. JIKA MENEMUKAN BUG BARU
+
+Jangan memperbaikinya.
+
+Catat secara faktual:
+
+```text
+Location:
+File:
+Function:
+Observed behavior:
+Evidence:
+Impact:
+```
+
+Jika relevan, masukkan sebagai technical finding dalam project-map.
+
+Namun jangan mengubah source code.
+
+---
+
+# 24. JIKA PROJECT-MAP LAMA SALAH
+
+Perbaiki dokumentasinya.
+
+Jangan mempertahankan informasi yang terbukti salah hanya karena sebelumnya telah dinyatakan COMPLETED.
+
+Gunakan:
+
+> CURRENT SOURCE CODE > OLD PROJECT-MAP
+
+---
+
+# 25. JIKA INFORMASI TIDAK DAPAT DIVERIFIKASI
+
+Jangan menebak.
+
+Gunakan status:
+
+```text
+UNVERIFIED
+```
+
+atau istilah yang konsisten dengan sistem dokumentasi project-map.
+
+Jelaskan apa yang belum dapat diverifikasi dan mengapa.
+
+---
+
+# 26. HASIL AKHIR YANG WAJIB
+
+Setelah seluruh proses selesai, berikan laporan:
+
+## A. REBASELINE SUMMARY
+
+Berisi:
+
+* kondisi project sebelum audit;
+* kondisi project setelah perubahan;
+* cakupan audit;
+* jumlah file project-map yang diperiksa;
+* jumlah file project-map yang diperbarui;
+* jumlah file yang tidak membutuhkan perubahan.
+
+---
+
+## B. CURRENT ARCHITECTURE SUMMARY
+
+Gambarkan arsitektur aktual proyek saat ini berdasarkan source code.
+
+---
+
+## C. MAJOR CHANGES DETECTED
+
+Daftar perubahan implementasi yang ditemukan sejak project-map lama.
+
+---
+
+## D. DOCUMENTATION CHANGES
+
+Daftar file:
+
+```text
+UPDATED
+UNCHANGED
+NEW INFORMATION
+CORRECTED
+```
+
+---
+
+## E. CURRENT KNOWN ISSUES
+
+Jika selama audit ditemukan issue yang masih ada, dokumentasikan secara faktual.
+
+Jangan memperbaikinya.
+
+---
+
+## F. UNVERIFIED AREAS
+
+Daftar area yang tidak dapat diverifikasi sepenuhnya.
+
+---
+
+## G. SAFETY VERIFICATION
+
+Pastikan secara eksplisit:
+
+```text
+Source code modified: NO
+Configuration modified: NO
+Dependencies modified: NO
+Database modified: NO
+Credentials modified: NO
+Files outside docs/project-map modified: NO
+Project-map modified: YES, only where required
+```
+
+Jika salah satu ternyata berbeda:
+
+> LAPORKAN KONDISI SEBENARNYA. JANGAN MENYEMBUNYIKANNYA.
+
+---
+
+# 27. FINAL CLOSURE CONDITION
+
+Jangan menyatakan pekerjaan:
+
+```text
+COMPLETED
+```
+
+sampai:
+
+1. seluruh project telah direconnaissance;
+2. seluruh area penting telah diaudit ulang;
+3. project-map lama telah dibandingkan dengan kondisi aktual;
+4. seluruh perubahan dokumentasi telah diterapkan;
+5. cross-document consistency telah diperiksa;
+6. source code tetap tidak berubah;
+7. tidak ada perubahan di luar `docs/project-map/`;
+8. semua status audit mencerminkan kondisi aktual;
+9. tidak ada asumsi yang disamarkan sebagai fakta.
+
+---
+
+# 28. MODE KERJA
+
+Gunakan urutan berikut:
+
+```text
+PHASE 0
+Repository Reconnaissance
+        ↓
+PHASE 1
+Inventory Project-Map
+        ↓
+PHASE 2
+Full Source-Code Re-Audit
+        ↓
+PHASE 3
+Architecture & Data-Flow Reconstruction
+        ↓
+PHASE 4
+Compare Old Project-Map vs Current Reality
+        ↓
+PHASE 5
+Update Project-Map
+        ↓
+PHASE 6
+Cross-Document Consistency Verification
+        ↓
+PHASE 7
+Read-Only Safety Verification
+        ↓
+PHASE 8
+Final Rebaseline Report
+```
+
+JANGAN melewati phase secara diam-diam.
+
+---
+
+# 29. CHECKPOINT RULE
+
+Sebelum mulai mengubah file apa pun di:
+
+```text
+docs/project-map/
+```
+
+terlebih dahulu pastikan:
+
+* audit source code telah dilakukan;
+* perubahan aktual telah diidentifikasi;
+* file target project-map telah ditentukan;
+* perubahan dokumentasi dapat ditelusuri ke hasil inspeksi.
+
+Jangan mengedit project-map hanya berdasarkan asumsi.
+
+---
+
+# 30. ATURAN TERAKHIR
+
+Ingat tujuan pekerjaan ini:
+
+> **Bukan memperbaiki program.**
+>
+> **Bukan membuat program lebih baik.**
+>
+> **Bukan melakukan refactor.**
+>
+> **Bukan menulis kode.**
+>
+> **Bukan membuat arsitektur ideal.**
+>
+> **Melainkan membuat project-map kembali menjadi representasi yang akurat terhadap kondisi aktual proyek `arsip-digital` setelah seluruh perbaikan terbaru yang telah saya lakukan.**
+
+Gunakan source code aktual sebagai sumber kebenaran.
+
+Project-map lama hanya sebagai baseline.
+
+Jangan berasumsi.
+
+Jangan mengarang.
+
+Jangan memperbaiki source code.
+
+Jangan mengubah file di luar `docs/project-map/`.
+
+Dan jangan menyatakan selesai sebelum seluruh kondisi tersebut diverifikasi.
+
+**MULAI DENGAN PHASE 0 — REPOSITORY RECONNAISSANCE.**

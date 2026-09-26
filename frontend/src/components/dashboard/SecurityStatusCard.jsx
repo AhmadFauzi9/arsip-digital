@@ -2,8 +2,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import Icon from "@/components/ui/Icon";
 
 export default function SecurityStatusCard({ user = null }) {
   return (
@@ -47,29 +45,10 @@ export default function SecurityStatusCard({ user = null }) {
               Integritas & Keamanan Sistem
             </h3>
             <p style={{ margin: "2px 0 0 0", fontSize: 12, color: "#64748b" }}>
-              Proteksi proteksi rate-limiting & logging audit aktif otomatis
+              Proteksi rate-limiting & otentikasi sesi aktif otomatis
             </p>
           </div>
         </div>
-
-        <Link
-          href="/settings/audit"
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            color: "#0d6efd",
-            textDecoration: "none",
-            background: "#eff6ff",
-            padding: "6px 12px",
-            borderRadius: 6,
-            border: "1px solid #bfdbfe",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-          }}
-        >
-          Lihat Log Audit &rarr;
-        </Link>
       </div>
 
       <div
@@ -111,38 +90,7 @@ export default function SecurityStatusCard({ user = null }) {
           </div>
         </div>
 
-        {/* Item 2: Audit Trail */}
-        <div
-          style={{
-            background: "#f8fafc",
-            borderRadius: 8,
-            padding: "12px 14px",
-            border: "1px solid #f1f5f9",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "#475569" }}>
-              Audit Trail (TD-AUDIT-01)
-            </span>
-            <span
-              style={{
-                fontSize: 10,
-                fontWeight: 700,
-                color: "#16a34a",
-                background: "#dcfce7",
-                padding: "2px 6px",
-                borderRadius: 4,
-              }}
-            >
-              TERHUBUNG
-            </span>
-          </div>
-          <div style={{ fontSize: 11, color: "#64748b", lineHeight: 1.4 }}>
-            Merekam aksi upload, edit, hapus, ekspor Excel, dan otentikasi login
-          </div>
-        </div>
-
-        {/* Item 3: Session Info */}
+        {/* Item 2: Session Info */}
         <div
           style={{
             background: "#f8fafc",

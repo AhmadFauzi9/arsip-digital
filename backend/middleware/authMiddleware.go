@@ -26,6 +26,11 @@ func AuthMiddleware() gin.HandlerFunc {
 		// 1. Coba ambil token dari Header
 		authHeader := c.GetHeader("Authorization")
 
+		// Bersihkan header sampah jika client mengirimkan literal "null" atau "undefined"
+		if authHeader == "Bearer null" || authHeader == "Bearer undefined" || authHeader == "Bearer " {
+			authHeader = ""
+		}
+
 		// 2. Jika Header kosong, coba ambil dari Cookie (Penting untuk Next.js)
 		if authHeader == "" {
 			if cookieToken, err := c.Cookie("token"); err == nil && cookieToken != "" {

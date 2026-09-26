@@ -197,7 +197,7 @@ export default function ListSKLPage() {
           <td className="keterangan">{item.NamaSiswa}</td>
           <td>{item.NISN}</td>
           <td style={{ whiteSpace: "nowrap", textAlign: "center" }}>
-            {item.Kelas}
+            {item.Kelas || item.kelas || "-"}
           </td>
           <td style={{ whiteSpace: "nowrap" }}>{ttl}</td>
           <td style={{ whiteSpace: "nowrap" }}>{item.TahunLulus}</td>

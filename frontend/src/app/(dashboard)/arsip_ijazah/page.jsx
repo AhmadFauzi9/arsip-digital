@@ -228,7 +228,7 @@ export default function ArsipIjazahPage() {
           <td className="nomor">{displayIndex}</td>
           <td className="keterangan">{item.NamaSiswa}</td>
           <td className="nisn">{item.NISN}</td>
-          <td className="kelas">{item.Kelas}</td>
+          <td className="kelas">{item.Kelas || item.kelas || "-"}</td>
           <td className="ttl">{ttl}</td>
           <td className="tahun-lulus">{item.TahunLulus}</td>
           <td className="no-ijazah">{item.NoIjazah}</td>

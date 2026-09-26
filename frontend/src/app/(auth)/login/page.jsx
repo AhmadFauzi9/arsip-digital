@@ -48,6 +48,9 @@ export default function LoginPage() {
       console.log("Login berhasil:", result.message);
 
       if (typeof window !== "undefined" && result.user) {
+        if (result.token) {
+          localStorage.setItem("token", result.token);
+        }
         // Simpan role agar halaman lain bisa membacanya tanpa request ke server
         localStorage.setItem("role", result.user.role);
 

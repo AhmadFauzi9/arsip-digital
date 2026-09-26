@@ -85,9 +85,10 @@ export async function handleUpdateSingleSKL(
   const res = await fetch(url, {
     method: "PUT",
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       // Jangan set Content-Type manual untuk FormData
     },
+    credentials: "include",
     body: formData,
   });
 

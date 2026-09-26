@@ -302,13 +302,21 @@ func UploadSatuanIjazah(c *gin.Context) {
 	}
 
 	// 9. Simpan Database
+	cleanKelas := helper.SanitizeUTF8(strings.ToUpper(finalKelas))
+	cleanTahunLulus := helper.SanitizeUTF8(finalTahunLulus)
+	var kelasID *uint
+	if mk := helper.EnsureMasterKelas(cleanKelas, cleanTahunLulus); mk != nil {
+		kelasID = &mk.ID
+	}
+
 	data := models.ArsipIjazah{
 		NamaSiswa:    helper.SanitizeUTF8(strings.ToUpper(finalNama)),
 		NISN:         helper.SanitizeUTF8(finalNISN),
 		TempatLahir:  helper.SanitizeUTF8(helper.CapitalizeWords(finalTempatLahir)),
 		TanggalLahir: finalTanggalLahir,
-		Kelas:        helper.SanitizeUTF8(strings.ToUpper(finalKelas)),
-		TahunLulus:   helper.SanitizeUTF8(finalTahunLulus),
+		Kelas:        cleanKelas,
+		KelasID:      kelasID,
+		TahunLulus:   cleanTahunLulus,
 		NoIjazah:     finalNoIjazah, // Pointer (*string)
 		NoKeputusan:  noKeputusan,
 		Keterangan:   helper.SanitizeUTF8(helper.CapitalizeWords(keteranganForm)),

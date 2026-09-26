@@ -81,7 +81,7 @@ export default function EditModal({
             tanggal_dd: dd,
             tanggal_mm: mm,
             tanggal_yyyy: yyyy,
-            Kelas: it.Kelas || "",
+            Kelas: it.Kelas || it.kelas || "",
             tahun_awal,
             tahun_akhir,
             NoIjazah: it.NoIjazah || "",

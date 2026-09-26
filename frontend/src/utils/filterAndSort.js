@@ -135,8 +135,9 @@ export function applyFiltersAndSort(data = []) {
   // Sort
   if (sortConfig.key) {
     result.sort((a, b) => {
-      const aVal = a[sortConfig.key] || "";
-      const bVal = b[sortConfig.key] || "";
+      const key = sortConfig.key;
+      const aVal = a[key] ?? (key === "Kelas" ? a.kelas : "") ?? "";
+      const bVal = b[key] ?? (key === "Kelas" ? b.kelas : "") ?? "";
       if (aVal < bVal) return sortConfig.direction === "asc" ? -1 : 1;
       if (aVal > bVal) return sortConfig.direction === "asc" ? 1 : -1;
       return 0;

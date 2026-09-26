@@ -221,6 +221,14 @@ func EditIjazahByAdmin(c *gin.Context) {
 	if upperKelas != existing.Kelas {
 		updates["kelas"] = upperKelas
 		auditLog.KelasSebelum, auditLog.KelasSesudah = existing.Kelas, upperKelas
+
+		targetTahun := tahun
+		if targetTahun == "" {
+			targetTahun = existing.TahunLulus
+		}
+		if mk := helper.EnsureMasterKelas(upperKelas, targetTahun); mk != nil {
+			updates["kelas_id"] = &mk.ID
+		}
 	}
 	if tahun != existing.TahunLulus {
 		updates["tahun_lulus"] = tahun
