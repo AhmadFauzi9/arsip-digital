@@ -1,0 +1,174 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.sidebar ul, .sidebar li, .sidebar ol { list-style: none !important; list-style-type: none !important; }
+.sidebar li::marker, .sidebar li::before, .sidebar li::after { content: none !important; display: none !important; }
+.sidebar .submenu::before, .sidebar .submenu::after { content: none !important; display: none !important; }
+.sidebar * { list-style: none; }
+
+.sidebar.collapsed .group\/sub:hover .submenu {
+  max-height: 600px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  display: block !important;
+  visibility: visible !important;
+  overflow: visible !important;
+}
+
+:root {
+  --sidebar-bg: #23225a;
+  --card-glass: rgba(255, 255, 255, 0.65);
+  --border-glass: rgba(255, 255, 255, 0.4);
+}
+
+.glass-card {
+  @apply bg-white/60 backdrop-blur-xl border border-white/40 shadow-[0_8px_32px_rgba(31,38,135,0.1)] rounded-2xl;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-card:hover {
+  @apply shadow-[0_12px_40px_rgba(31,38,135,0.15)] border-white/60;
+}
+
+.sidebar-glass {
+  @apply bg-[#22205e]/90 backdrop-blur-2xl border-r border-white/10;
+}
+
+#sidebar.sidebar-glass {
+  background: rgba(34, 32, 94, 0.94) !important;
+  backdrop-filter: blur(28px) !important;
+  -webkit-backdrop-filter: blur(28px) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+#sidebar .list-item a.active {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  color: #ffffff !important;
+}
+
+#sidebar .list-item a:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.gradient-mesh {
+  background-color: #f3f4f6;
+  background-image:
+    radial-gradient(at 20% 30%, #a78bfa 0%, transparent 50%),
+    radial-gradient(at 80% 20%, #93c5fd 0%, transparent 50%),
+    radial-gradient(at 50% 80%, #c4b5fd 0%, #e0e7ff 100%);
+  background-attachment: fixed;
+  background-size: cover;
+}
+
+.grad-peach {
+  background: linear-gradient(135deg, rgba(255, 237, 213, 0.75) 0%, rgba(254, 215, 170, 0.45) 100%);
+  border: 1px solid rgba(254, 215, 170, 0.6);
+  box-shadow: 0 8px 32px rgba(249, 115, 22, 0.08);
+}
+
+.grad-blue {
+  background: linear-gradient(135deg, rgba(219, 234, 254, 0.75) 0%, rgba(191, 219, 254, 0.45) 100%);
+  border: 1px solid rgba(191, 219, 254, 0.6);
+  box-shadow: 0 8px 32px rgba(59, 130, 246, 0.08);
+}
+
+.grad-lavender {
+  background: linear-gradient(135deg, rgba(237, 233, 254, 0.75) 0%, rgba(221, 214, 254, 0.45) 100%);
+  border: 1px solid rgba(221, 214, 254, 0.6);
+  box-shadow: 0 8px 32px rgba(139, 92, 246, 0.08);
+}
+
+.grad-pink {
+  background: linear-gradient(135deg, rgba(252, 231, 243, 0.75) 0%, rgba(244, 114, 182, 0.3) 100%);
+  border: 1px solid rgba(244, 114, 182, 0.5);
+  box-shadow: 0 8px 32px rgba(236, 72, 153, 0.08);
+}
+
+/* Gradient Cards (Berkas Siswa & Widgets) */
+.grad-emerald {
+  background: linear-gradient(135deg, #059669 0%, #0f766e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 12px 32px rgba(5, 150, 105, 0.25);
+}
+
+.grad-blue-card {
+  background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 12px 32px rgba(59, 130, 246, 0.25);
+}
+
+.grad-purple {
+  background: linear-gradient(135deg, #a855f7 0%, #c026d3 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 12px 32px rgba(168, 85, 247, 0.25);
+}
+
+.grad-slate {
+  background: linear-gradient(135deg, #334155 0%, #0f172a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
+}
+
+/* Submenu Dark Flyout for Collapsed Sidebar (Portal Target) */
+.submenu-flyout-dark {
+  background: linear-gradient(180deg, #1e2e4f 0%, #162032 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  border-radius: 14px;
+  padding: 8px;
+}
+
+.submenu-flyout-dark::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 20px;
+  width: 12px;
+  height: 12px;
+  background: #1e2e4f;
+  transform: rotate(45deg);
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+#sidebar {
+  transition: all 0.35s cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+#sidebar.collapsed {
+  overflow-x: visible !important;
+}
+
+/* Tooltip serasi Dark Theme (Screenshot 1 Fix) */
+.sidebar-tooltip {
+  background: #1e2e4f;
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  z-index: 9998;
+}
+
+.global-tooltip {
+  display: none !important;
+}
+
+/* Login mesh dark background (Screenshot 7) */
+.login-mesh {
+  background-color: #0a1931;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(30, 58, 138, 0.45) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(13, 148, 136, 0.3) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(67, 56, 202, 0.35) 0px, transparent 50%),
+    radial-gradient(at 0% 100%, rgba(15, 23, 42, 0.6) 0px, transparent 50%);
+  background-attachment: fixed;
+}
+
+

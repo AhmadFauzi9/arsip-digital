@@ -189,61 +189,46 @@ export default function MasterSettingsPage() {
   };
 
   return (
-    <div className="container" style={{ paddingBottom: 32 }}>
+    <div className="container" style={{ paddingBottom: 40 }}>
       {/* HEADER */}
-      <div className="card-header">
-        <Icon
-          src="/icons/settings-white.svg"
-          className="icon-title"
-          alt="Master Settings"
-        />
-        <div className="title">
-          <h1>Pengaturan Master Data</h1>
-          <Breadcrumb />
+      <div className="glass-card bg-white/80 backdrop-blur-xl rounded-2xl p-4 flex justify-between items-center shadow-sm border border-white/50 mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
+            <Icon
+              src="/icons/settings-white.svg"
+              className="w-5 h-5 text-white"
+              alt="Master Settings"
+            />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-slate-800">Pengaturan Master Data</h1>
+            <Breadcrumb />
+          </div>
         </div>
       </div>
 
       {/* MAIN CARD */}
-      <div className="card" style={{ padding: 20 }}>
+      <div className="glass-card p-6 rounded-2xl border border-white/40">
         {/* TABS HEADER */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            borderBottom: "2px solid #e9ecef",
-            marginBottom: 20,
-            flexWrap: "wrap",
-            gap: 12,
-          }}
-        >
-          <div style={{ display: "flex", gap: 8 }}>
+        <div className="flex items-center justify-between flex-wrap gap-4 pb-4 mb-6 border-b border-slate-200/60">
+          <div className="flex items-center gap-1.5 bg-slate-100/80 backdrop-blur-md p-1.5 rounded-full border border-slate-200/60 shadow-inner">
             <button
               type="button"
               onClick={() => setActiveTab("tahun")}
-              style={{
-                padding: "10px 16px",
-                border: "none",
-                background: "none",
-                fontSize: 14,
-                fontWeight: activeTab === "tahun" ? 700 : 500,
-                color: activeTab === "tahun" ? "#0d6efd" : "#6c757d",
-                borderBottom:
-                  activeTab === "tahun" ? "3px solid #0d6efd" : "3px solid transparent",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
+              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === "tahun"
+                  ? "bg-white text-[#23225a] shadow-md font-bold"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
+              }`}
             >
-              📅 Tahun Ajaran
+              <span>📅</span>
+              <span>Tahun Ajaran</span>
               <span
-                style={{
-                  background: activeTab === "tahun" ? "#e7f1ff" : "#f1f3f5",
-                  padding: "1px 6px",
-                  borderRadius: 10,
-                  fontSize: 11,
-                }}
+                className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                  activeTab === "tahun"
+                    ? "bg-indigo-50 text-indigo-600"
+                    : "bg-slate-200 text-slate-600"
+                }`}
               >
                 {tahunList.length}
               </span>
@@ -252,29 +237,20 @@ export default function MasterSettingsPage() {
             <button
               type="button"
               onClick={() => setActiveTab("kelas")}
-              style={{
-                padding: "10px 16px",
-                border: "none",
-                background: "none",
-                fontSize: 14,
-                fontWeight: activeTab === "kelas" ? 700 : 500,
-                color: activeTab === "kelas" ? "#0d6efd" : "#6c757d",
-                borderBottom:
-                  activeTab === "kelas" ? "3px solid #0d6efd" : "3px solid transparent",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
+              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === "kelas"
+                  ? "bg-white text-[#23225a] shadow-md font-bold"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
+              }`}
             >
-              🏫 Kelas & Wali Kelas
+              <span>🏫</span>
+              <span>Kelas & Wali Kelas</span>
               <span
-                style={{
-                  background: activeTab === "kelas" ? "#e7f1ff" : "#f1f3f5",
-                  padding: "1px 6px",
-                  borderRadius: 10,
-                  fontSize: 11,
-                }}
+                className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                  activeTab === "kelas"
+                    ? "bg-indigo-50 text-indigo-600"
+                    : "bg-slate-200 text-slate-600"
+                }`}
               >
                 {kelasList.length}
               </span>
@@ -283,70 +259,50 @@ export default function MasterSettingsPage() {
             <button
               type="button"
               onClick={() => setActiveTab("statistik")}
-              style={{
-                padding: "10px 16px",
-                border: "none",
-                background: "none",
-                fontSize: 14,
-                fontWeight: activeTab === "statistik" ? 700 : 500,
-                color: activeTab === "statistik" ? "#0d6efd" : "#6c757d",
-                borderBottom:
-                  activeTab === "statistik" ? "3px solid #0d6efd" : "3px solid transparent",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
+              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === "statistik"
+                  ? "bg-white text-[#23225a] shadow-md font-bold"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
+              }`}
             >
-              📊 Statistik & Dashboard
+              <span>📊</span>
+              <span>Statistik & Dashboard</span>
             </button>
           </div>
 
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div className="flex gap-2 items-center flex-wrap">
             {activeTab === "tahun" && (
               <button
                 type="button"
-                className="btn btn-outline-success"
+                className="btn btn-outline-success rounded-full px-4 py-1.5 text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm hover:scale-105 transition-all"
                 onClick={() => handleExportExcel("tahun")}
                 disabled={exporting || loading}
-                style={{
-                  padding: "6px 14px",
-                  fontSize: 13,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
               >
-                📥 {exporting ? "Mengunduh..." : "Export Excel Tahun"}
+                <span>📥</span>
+                <span>{exporting ? "Mengunduh..." : "Export Excel Tahun"}</span>
               </button>
             )}
 
             {activeTab === "kelas" && (
               <button
                 type="button"
-                className="btn btn-outline-success"
+                className="btn btn-outline-success rounded-full px-4 py-1.5 text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm hover:scale-105 transition-all"
                 onClick={() => handleExportExcel("kelas")}
                 disabled={exporting || loading}
-                style={{
-                  padding: "6px 14px",
-                  fontSize: 13,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
               >
-                📥 {exporting ? "Mengunduh..." : "Export Excel Kelas"}
+                <span>📥</span>
+                <span>{exporting ? "Mengunduh..." : "Export Excel Kelas"}</span>
               </button>
             )}
 
             <button
               type="button"
-              className="btn btn-outline-primary"
+              className="btn btn-outline-primary rounded-full px-4 py-1.5 text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm hover:scale-105 transition-all"
               onClick={refreshAll}
               disabled={loading}
-              style={{ padding: "6px 14px", fontSize: 13 }}
             >
-              {loading ? "Memuat..." : "↻ Refresh Data"}
+              <span>↻</span>
+              <span>{loading ? "Memuat..." : "Refresh Data"}</span>
             </button>
           </div>
         </div>
@@ -381,21 +337,8 @@ export default function MasterSettingsPage() {
         {/* TAB 3: STATISTIK AUTO-SEED & DASHBOARD STATS */}
         {activeTab === "statistik" && (
           <div>
-            <div
-              style={{
-                background: "#f0fdf4",
-                border: "1px solid #bbf7d0",
-                borderRadius: 8,
-                padding: "14px 18px",
-                marginBottom: 20,
-                fontSize: 14,
-                color: "#166534",
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-              }}
-            >
-              <span style={{ fontSize: 22 }}>🤖</span>
+            <div className="glass-card bg-emerald-50/70 border-emerald-200/60 rounded-2xl p-4 mb-6 text-emerald-900 flex items-center gap-3 text-sm">
+              <span className="text-2xl">🤖</span>
               <div>
                 <b>Arsitektur Auto-Seed:</b> Master Kelas dan Tahun Ajaran secara otomatis
                 terbentuk dan terdaftar di database saat berkas dokumen siswa (Ijazah / KK / SKL) diunggah.
@@ -404,100 +347,58 @@ export default function MasterSettingsPage() {
             </div>
 
             {/* METRICS MASTER ROMBEL */}
-            <h4 style={{ fontSize: 14, fontWeight: 700, color: "#475569", marginBottom: 12 }}>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-4">
               METRIK MASTER DATA ROMBEL
             </h4>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: 16,
-                marginBottom: 24,
-              }}
-            >
-              <div
-                style={{
-                  background: "#fff",
-                  border: "1px solid #e9ecef",
-                  borderRadius: 8,
-                  padding: 20,
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
-                }}
-              >
-                <div style={{ fontSize: 13, color: "#6c757d", fontWeight: 600 }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
+                <div className="text-xs font-bold text-slate-500 uppercase">
                   TOTAL TAHUN AJARAN
                 </div>
-                <div style={{ fontSize: 32, fontWeight: 700, color: "#0d6efd", marginTop: 8 }}>
+                <div className="text-3xl font-extrabold text-blue-600 mt-2">
                   {statistik.total_tahun}
                 </div>
-                <div style={{ fontSize: 12, color: "#adb5bd", marginTop: 4 }}>
+                <div className="text-xs text-slate-400 mt-1">
                   Tercatat di sistem
                 </div>
               </div>
 
-              <div
-                style={{
-                  background: "#fff",
-                  border: "1px solid #e9ecef",
-                  borderRadius: 8,
-                  padding: 20,
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
-                }}
-              >
-                <div style={{ fontSize: 13, color: "#6c757d", fontWeight: 600 }}>
+              <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
+                <div className="text-xs font-bold text-slate-500 uppercase">
                   TAHUN AJARAN AKTIF
                 </div>
-                <div style={{ fontSize: 28, fontWeight: 700, color: "#198754", marginTop: 8 }}>
+                <div className="text-3xl font-extrabold text-emerald-600 mt-2">
                   {statistik.active_tahun}
                 </div>
-                <div style={{ fontSize: 12, color: "#adb5bd", marginTop: 4 }}>
+                <div className="text-xs text-slate-400 mt-1">
                   Status berjalan saat ini
                 </div>
               </div>
 
-              <div
-                style={{
-                  background: "#fff",
-                  border: "1px solid #e9ecef",
-                  borderRadius: 8,
-                  padding: 20,
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
-                }}
-              >
-                <div style={{ fontSize: 13, color: "#6c757d", fontWeight: 600 }}>
+              <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
+                <div className="text-xs font-bold text-slate-500 uppercase">
                   TOTAL KELAS ROMBEL
                 </div>
-                <div style={{ fontSize: 32, fontWeight: 700, color: "#212529", marginTop: 8 }}>
+                <div className="text-3xl font-extrabold text-slate-800 mt-2">
                   {statistik.total_kelas}
                 </div>
-                <div style={{ fontSize: 12, color: "#adb5bd", marginTop: 4 }}>
+                <div className="text-xs text-slate-400 mt-1">
                   Tingkat 7, 8, dan 9
                 </div>
               </div>
 
-              <div
-                style={{
-                  background: "#fff",
-                  border: "1px solid #e9ecef",
-                  borderRadius: 8,
-                  padding: 20,
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
-                }}
-              >
-                <div style={{ fontSize: 13, color: "#6c757d", fontWeight: 600 }}>
+              <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
+                <div className="text-xs font-bold text-slate-500 uppercase">
                   KELAS TANPA WALI
                 </div>
                 <div
-                  style={{
-                    fontSize: 32,
-                    fontWeight: 700,
-                    color: statistik.kelas_tanpa_wali > 0 ? "#dc3545" : "#198754",
-                    marginTop: 8,
-                  }}
+                  className={`text-3xl font-extrabold mt-2 ${
+                    statistik.kelas_tanpa_wali > 0 ? "text-rose-600" : "text-emerald-600"
+                  }`}
                 >
                   {statistik.kelas_tanpa_wali}
                 </div>
-                <div style={{ fontSize: 12, color: "#adb5bd", marginTop: 4 }}>
+                <div className="text-xs text-slate-400 mt-1">
                   {statistik.kelas_tanpa_wali > 0
                     ? "Perlu penugasan wali kelas"
                     : "Semua kelas memiliki wali"}
@@ -508,68 +409,34 @@ export default function MasterSettingsPage() {
             {/* METRICS DARI DASHBOARD STATS */}
             {dashboardStats && (
               <>
-                <h4 style={{ fontSize: 14, fontWeight: 700, color: "#475569", marginBottom: 12 }}>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-4">
                   RINGKASAN ARSIP & KESISWAAN GLOBAL (DARI DASHBOARD)
                 </h4>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                    gap: 16,
-                  }}
-                >
-                  <div
-                    style={{
-                      background: "#fff",
-                      border: "1px solid #e9ecef",
-                      borderRadius: 8,
-                      padding: 16,
-                    }}
-                  >
-                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>TOTAL SISWA TERDAFTAR</div>
-                    <div style={{ fontSize: 24, fontWeight: 800, color: "#0d6efd", marginTop: 4 }}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
+                    <div className="text-xs font-bold text-slate-500 uppercase">TOTAL SISWA TERDAFTAR</div>
+                    <div className="text-2xl font-extrabold text-blue-600 mt-2">
                       {dashboardStats.total_siswa}
                     </div>
                   </div>
 
-                  <div
-                    style={{
-                      background: "#fff",
-                      border: "1px solid #e9ecef",
-                      borderRadius: 8,
-                      padding: 16,
-                    }}
-                  >
-                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>TOTAL GURU & STAF</div>
-                    <div style={{ fontSize: 24, fontWeight: 800, color: "#6f42c1", marginTop: 4 }}>
+                  <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
+                    <div className="text-xs font-bold text-slate-500 uppercase">TOTAL GURU & STAF</div>
+                    <div className="text-2xl font-extrabold text-purple-600 mt-2">
                       {dashboardStats.total_guru}
                     </div>
                   </div>
 
-                  <div
-                    style={{
-                      background: "#fff",
-                      border: "1px solid #e9ecef",
-                      borderRadius: 8,
-                      padding: 16,
-                    }}
-                  >
-                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>ARSIP IJAZAH (UPLOAD)</div>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: "#198754", marginTop: 4 }}>
+                  <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
+                    <div className="text-xs font-bold text-slate-500 uppercase">ARSIP IJAZAH (UPLOAD)</div>
+                    <div className="text-xl font-extrabold text-emerald-600 mt-2">
                       {dashboardStats.arsip_ijazah?.sudah_upload} / {dashboardStats.arsip_ijazah?.total}
                     </div>
                   </div>
 
-                  <div
-                    style={{
-                      background: "#fff",
-                      border: "1px solid #e9ecef",
-                      borderRadius: 8,
-                      padding: 16,
-                    }}
-                  >
-                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>BERKAS SISWA (LENGKAP)</div>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: "#0d6efd", marginTop: 4 }}>
+                  <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
+                    <div className="text-xs font-bold text-slate-500 uppercase">BERKAS SISWA (LENGKAP)</div>
+                    <div className="text-xl font-extrabold text-blue-600 mt-2">
                       {dashboardStats.berkas_siswa?.lengkap} / {dashboardStats.berkas_siswa?.total}
                     </div>
                   </div>

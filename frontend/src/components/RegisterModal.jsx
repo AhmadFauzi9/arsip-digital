@@ -1,11 +1,17 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { api } from "@/utils/config";
 import Modal from "@/components/Modal";
 import "@/styles/components/modal-edit-berkas-siswa.css";
 
 export default function RegisterModal({ isOpen, onClose, onSuccess }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const [role, setRole] = useState("admin");
   const [loading, setLoading] = useState(false);
   const [jabatanList, setJabatanList] = useState([]);
@@ -214,48 +220,57 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
+  return createPortal(
     <>
-      <div className="modal-overlay">
-        <div className="custom-modal-content">
-          <div className="modal-header">
-            <h2>Tambah Akun</h2>
-            <button onClick={onClose} className="modal-close-btn">
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+        {/* Backdrop */}
+        <div
+          className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
+          onClick={onClose}
+        />
+
+        {/* Dialog Content */}
+        <div className="relative glass-card bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl max-w-lg w-full p-0 overflow-hidden border border-white/50 animate-in zoom-in-95 duration-200 z-10 max-h-[90vh] flex flex-col">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-[#23225a] to-indigo-600 p-5 text-white flex items-center justify-between">
+            <h2 className="text-lg font-bold text-white tracking-wide">Tambah Akun</h2>
+            <button
+              onClick={onClose}
+              className="text-white/80 hover:text-white text-2xl leading-none cursor-pointer"
+            >
               &times;
             </button>
           </div>
 
-          <div className="modal-body">
-            <div className="modal-body-inner">
-              <form className="edit-form" onSubmit={handleSubmit}>
-                {/* PILIHAN ROLE */}
-                <label>Pilih Role</label>
-                <div className="custom-select-wrapper">
-                  <select
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                    disabled={loading}
-                    style={{
-                      width: "100%",
-                      padding: "8px",
-                      borderRadius: "5px",
-                      border: "1px solid #ccc",
-                      fontSize: "1rem",
-                      backgroundColor: "#fff",
-                    }}
-                  >
-                    <option value="admin">Admin</option>
-                    <option value="guru">Guru</option>
-                    <option value="siswa">Siswa</option>
-                  </select>
-                </div>
+          {/* Body */}
+          <div className="p-6 space-y-4 bg-white/90 backdrop-blur overflow-y-auto flex-1">
+            <form id="registerForm" onSubmit={handleSubmit} className="space-y-4">
+              {/* PILIHAN ROLE */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Pilih Role
+                </label>
+                <select
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  disabled={loading}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                >
+                  <option value="admin">Admin</option>
+                  <option value="guru">Guru</option>
+                  <option value="siswa">Siswa</option>
+                </select>
+              </div>
 
-                {/* ================= FORM ADMIN ================= */}
-                {role === "admin" && (
-                  <>
-                    <label>Username</label>
+              {/* ================= FORM ADMIN ================= */}
+              {role === "admin" && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                      Username
+                    </label>
                     <input
                       type="text"
                       placeholder="Admin"
@@ -263,9 +278,14 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                       onChange={(e) => handleChange("username", e.target.value)}
                       required
                       disabled={loading}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
                     />
+                  </div>
 
-                    <label>Email</label>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                      Email
+                    </label>
                     <input
                       type="email"
                       placeholder="admin@example.com"
@@ -273,45 +293,53 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                       onChange={(e) => handleChange("email", e.target.value)}
                       required
                       disabled={loading}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
                     />
-                  </>
-                )}
+                  </div>
+                </>
+              )}
 
-                {/* ================= FORM GURU ================= */}
-                {role === "guru" && (
-                  <>
-                    <div
-                      className="form-row"
-                      style={{ display: "flex", gap: "10px" }}
-                    >
-                      <div style={{ flex: 1 }}>
-                        <label>Username</label>
-                        <input
-                          placeholder="jipau"
-                          type="text"
-                          value={formData.username}
-                          onChange={(e) =>
-                            handleChange("username", e.target.value)
-                          }
-                          required
-                          disabled={loading}
-                        />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <label>NIP / NIY</label>
-                        <input
-                          type="text"
-                          placeholder="51005980040021"
-                          value={formData.nip_niy}
-                          onChange={(e) =>
-                            handleChange("nip_niy", e.target.value)
-                          }
-                          disabled={loading}
-                        />
-                      </div>
+              {/* ================= FORM GURU ================= */}
+              {role === "guru" && (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Username
+                      </label>
+                      <input
+                        placeholder="jipau"
+                        type="text"
+                        value={formData.username}
+                        onChange={(e) =>
+                          handleChange("username", e.target.value)
+                        }
+                        required
+                        disabled={loading}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                      />
                     </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                        NIP / NIY
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="51005980040021"
+                        value={formData.nip_niy}
+                        onChange={(e) =>
+                          handleChange("nip_niy", e.target.value)
+                        }
+                        disabled={loading}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                      />
+                    </div>
+                  </div>
 
-                    <label>Nama Lengkap + Gelar</label>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                      Nama Lengkap + Gelar
+                    </label>
                     <input
                       type="text"
                       placeholder="Ahmad Fauzi, S.Pd"
@@ -321,84 +349,93 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                       }
                       required
                       disabled={loading}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
                     />
+                  </div>
 
-                    <div
-                      className="form-row"
-                      style={{ display: "flex", gap: "10px" }}
-                    >
-                      <div style={{ flex: 1 }}>
-                        <label>Tempat Lahir</label>
-                        <input
-                          placeholder="Banyuwangi"
-                          type="text"
-                          value={formData.tempat_lahir}
-                          onChange={(e) =>
-                            handleChange("tempat_lahir", e.target.value)
-                          }
-                          required
-                          disabled={loading}
-                        />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <label>Tgl Lahir</label>
-                        <input
-                          style={{ flex: 1 }}
-                          type="date"
-                          value={formData.tanggal_lahir}
-                          onChange={(e) =>
-                            handleChange("tanggal_lahir", e.target.value)
-                          }
-                          required
-                          disabled={loading}
-                        />
-                      </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Tempat Lahir
+                      </label>
+                      <input
+                        placeholder="Banyuwangi"
+                        type="text"
+                        value={formData.tempat_lahir}
+                        onChange={(e) =>
+                          handleChange("tempat_lahir", e.target.value)
+                        }
+                        required
+                        disabled={loading}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                      />
                     </div>
-
-                    <div
-                      className="form-row"
-                      style={{ display: "flex", gap: "10px" }}
-                    >
-                      <div style={{ flex: 1 }}>
-                        <label>Nomor Hp</label>
-                        <input
-                          type="text"
-                          placeholder="085 xxx xxx xxx"
-                          value={formData.no_hp}
-                          onChange={(e) =>
-                            handleChange("no_hp", e.target.value)
-                          }
-                          disabled={loading}
-                        />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <label>Jenis Kelamin</label>
-                        <select
-                          style={{ height: "35px" }}
-                          value={formData.jenis_kelamin}
-                          onChange={(e) =>
-                            handleChange("jenis_kelamin", e.target.value)
-                          }
-                          disabled={loading}
-                        >
-                          <option value="L">Laki-laki</option>
-                          <option value="P">Perempuan</option>
-                        </select>
-                      </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Tgl Lahir
+                      </label>
+                      <input
+                        type="date"
+                        value={formData.tanggal_lahir}
+                        onChange={(e) =>
+                          handleChange("tanggal_lahir", e.target.value)
+                        }
+                        required
+                        disabled={loading}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                      />
                     </div>
+                  </div>
 
-                    {/* MULTI SELECT JABATAN */}
-                    <label>Jabatan / Tugas Tambahan</label>
-                    <div className="radio-group">
-                      <small style={{ color: "#666" }}>
-                        * Bisa pilih lebih dari satu
-                      </small>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Nomor Hp
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="085 xxx xxx xxx"
+                        value={formData.no_hp}
+                        onChange={(e) =>
+                          handleChange("no_hp", e.target.value)
+                        }
+                        disabled={loading}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Jenis Kelamin
+                      </label>
+                      <select
+                        value={formData.jenis_kelamin}
+                        onChange={(e) =>
+                          handleChange("jenis_kelamin", e.target.value)
+                        }
+                        disabled={loading}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                      >
+                        <option value="L">Laki-laki</option>
+                        <option value="P">Perempuan</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* MULTI SELECT JABATAN */}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Jabatan / Tugas Tambahan{" "}
+                      <span className="text-slate-400 font-normal">
+                        (*Bisa pilih lebih dari satu)
+                      </span>
+                    </label>
+                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5 max-h-36 overflow-y-auto">
                       {loadingJabatan ? (
-                        <div style={{ padding: "8px 0", color: "#666", fontSize: "0.9rem" }}>
+                        <div className="text-xs text-slate-500">
                           Memuat daftar jabatan...
                         </div>
                       ) : jabatanList.length === 0 ? (
-                        <div style={{ padding: "8px 0", color: "#666", fontSize: "0.9rem" }}>
+                        <div className="text-xs text-slate-500">
                           Tidak ada data jabatan tersedia.
                         </div>
                       ) : (
@@ -406,63 +443,73 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                           const id = pos.id ?? pos.ID;
                           const name = pos.nama_jabatan ?? pos.name;
                           return (
-                            <label key={id} className="checkbox-label">
+                            <label
+                              key={id}
+                              className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer hover:text-indigo-600"
+                            >
                               <input
                                 type="checkbox"
                                 checked={formData.jabatan_ids.includes(id)}
                                 onChange={() => handleJabatanChange(id)}
                                 disabled={loading}
-                                style={{ marginRight: "8px", width: "auto" }}
+                                className="rounded text-violet-600 focus:ring-violet-400"
                               />
-                              {name}
+                              <span>{name}</span>
                             </label>
                           );
                         })
                       )}
                     </div>
-                  </>
-                )}
+                  </div>
+                </>
+              )}
 
-                {/* ================= FORM SISWA ================= */}
-                {role === "siswa" && (
-                  <>
-                    <div
-                      className="form-row"
-                      style={{ display: "flex", gap: "10px" }}
-                    >
-                      <div style={{ flex: 1 }}>
-                        <label>No. Induk</label>
-                        <input
-                          type="text"
-                          placeholder="Nomor Induk"
-                          value={formData.induk}
-                          onChange={(e) =>
-                            handleChange("induk", e.target.value)
-                          }
-                          required
-                          disabled={loading}
-                        />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <label>NISN (Untuk Login)</label>
-                        <input
-                          type="text"
-                          placeholder="Nomor NISN"
-                          value={formData.nisn}
-                          onChange={(e) =>
-                            handleChange(
-                              "nisn",
-                              e.target.value.replace(/\D/g, "")
-                            )
-                          }
-                          maxLength={10}
-                          required
-                          disabled={loading}
-                        />
-                      </div>
+              {/* ================= FORM SISWA ================= */}
+              {role === "siswa" && (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                        No. Induk
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Nomor Induk"
+                        value={formData.induk}
+                        onChange={(e) =>
+                          handleChange("induk", e.target.value)
+                        }
+                        required
+                        disabled={loading}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                      />
                     </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                        NISN (Untuk Login)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Nomor NISN"
+                        value={formData.nisn}
+                        onChange={(e) =>
+                          handleChange(
+                            "nisn",
+                            e.target.value.replace(/\D/g, "")
+                          )
+                        }
+                        maxLength={10}
+                        required
+                        disabled={loading}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                      />
+                    </div>
+                  </div>
 
-                    <label>Nama Lengkap (Sesuai Ijazah)</label>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                      Nama Lengkap (Sesuai Ijazah)
+                    </label>
                     <input
                       type="text"
                       placeholder="Nama Lengkap Siswa"
@@ -472,100 +519,113 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
                       }
                       required
                       disabled={loading}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
                     />
+                  </div>
 
-                    <div
-                      className="form-row"
-                      style={{ display: "flex", gap: "10px" }}
-                    >
-                      <div style={{ flex: 2 }}>
-                        <label>Tempat Lahir</label>
-                        <input
-                          type="text"
-                          value={formData.tempat_lahir}
-                          onChange={(e) =>
-                            handleChange("tempat_lahir", e.target.value)
-                          }
-                          required
-                          disabled={loading}
-                        />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <label>Tgl Lahir</label>
-                        <input
-                          type="date"
-                          value={formData.tanggal_lahir}
-                          onChange={(e) =>
-                            handleChange("tanggal_lahir", e.target.value)
-                          }
-                          required
-                          disabled={loading}
-                        />
-                      </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Tempat Lahir
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Banyuwangi"
+                        value={formData.tempat_lahir}
+                        onChange={(e) =>
+                          handleChange("tempat_lahir", e.target.value)
+                        }
+                        required
+                        disabled={loading}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                      />
                     </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Tgl Lahir
+                      </label>
+                      <input
+                        type="date"
+                        value={formData.tanggal_lahir}
+                        onChange={(e) =>
+                          handleChange("tanggal_lahir", e.target.value)
+                        }
+                        required
+                        disabled={loading}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                      />
+                    </div>
+                  </div>
 
-                    <label>Jenis Kelamin</label>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                      Jenis Kelamin
+                    </label>
                     <select
-                      style={{
-                        height: "40px",
-                        width: "100%",
-                        padding: "0 10px",
-                        borderRadius: "5px",
-                        border: "1px solid #ccc",
-                      }}
                       value={formData.jenis_kelamin}
                       onChange={(e) =>
                         handleChange("jenis_kelamin", e.target.value)
                       }
                       disabled={loading}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
                     >
                       <option value="L">Laki-laki</option>
                       <option value="P">Perempuan</option>
                     </select>
-                  </>
-                )}
+                  </div>
+                </>
+              )}
 
-                {/* ================= PASSWORD ================= */}
-                <div
-                  className="form-row"
-                  style={{ display: "flex", gap: "10px" }}
-                >
-                  <div style={{ flex: 1 }}>
-                    <label>Password</label>
-                    <input
-                      type="password"
-                      placeholder="Min 6 karakter"
-                      value={formData.password}
-                      onChange={(e) => handleChange("password", e.target.value)}
-                      required
-                      disabled={loading}
-                    />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <label>Ulangi Password</label>
-                    <input
-                      type="password"
-                      placeholder="Konfirmasi"
-                      value={formData.confirmPassword}
-                      onChange={(e) =>
-                        handleChange("confirmPassword", e.target.value)
-                      }
-                      required
-                      disabled={loading}
-                    />
-                  </div>
+              {/* ================= PASSWORD ================= */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="Min 6 karakter"
+                    value={formData.password}
+                    onChange={(e) => handleChange("password", e.target.value)}
+                    required
+                    disabled={loading}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                  />
                 </div>
-              </form>
-            </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Ulangi Password
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="Konfirmasi"
+                    value={formData.confirmPassword}
+                    onChange={(e) =>
+                      handleChange("confirmPassword", e.target.value)
+                    }
+                    required
+                    disabled={loading}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all"
+                  />
+                </div>
+              </div>
+            </form>
           </div>
 
-          <div className="modal-footer">
-            <button className="btn-cancel" onClick={onClose} disabled={loading}>
+          {/* Footer */}
+          <div className="bg-slate-50 p-4 flex justify-end gap-2 border-t border-slate-200">
+            <button
+              type="button"
+              className="bg-white border border-slate-300 rounded-full px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
+              onClick={onClose}
+              disabled={loading}
+            >
               Batal
             </button>
             <button
-              className="btn-save"
-              onClick={handleSubmit}
+              type="submit"
+              form="registerForm"
+              className="bg-[#23225a] text-white rounded-full px-6 py-2 text-sm font-bold hover:bg-black transition-all cursor-pointer shadow-md disabled:opacity-50"
               disabled={loading}
             >
               {loading ? "Menyimpan..." : "Daftar"}
@@ -581,6 +641,7 @@ export default function RegisterModal({ isOpen, onClose, onSuccess }) {
         message={feedback.message}
         onClose={closeFeedback}
       />
-    </>
+    </>,
+    document.body
   );
 }

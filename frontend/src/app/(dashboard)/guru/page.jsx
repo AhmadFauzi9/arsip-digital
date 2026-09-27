@@ -33,44 +33,54 @@ const GURU_ITEMS = [
 
 export default function GuruIndexPage() {
   return (
-    <div className="container">
-      <div className="card-header">
-        <Icon src="/icons/teacher.svg" alt="Icon" className="icon-title" />
-        <div className="title">
-          <h1>Guru</h1>
-          <Breadcrumb />
+    <div className="w-full space-y-6">
+      {/* HEADER */}
+      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-6 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 mb-2 flex justify-between items-center">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
+            <Icon src="/icons/teacher.svg" alt="Icon" className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-slate-800">Manajemen Guru</h1>
+            <Breadcrumb />
+          </div>
         </div>
       </div>
 
-      {/* Reuse styling grid kartu dari berkas_siswa */}
-      <div className="arsip-berkas-siswa-container">
-        {GURU_ITEMS.map((item) => (
-          <div key={item.slug} className="card arsip-berkas-siswa">
-            <Link href={item.href}>
-              <div
-                className={`card-arsip-berkas-siswa ${item.cardClass || ""}`}
-              >
-                <div className="card-title">
-                  <Icon src={item.icon} className="icon-card" alt="Icon" />
-                </div>
-
-                <div className="tahun">
-                  <span>Menu</span>
-                  {item.label}
-                </div>
-
-                <div className="decoration">
-                  <span className="right-arrow">➜</span>
-                  <img
-                    src="/illustrations/realistic-books-illustration.png"
-                    alt=""
-                  />
+      {/* GRID CARDS (Finelic Glass Style) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-7">
+        {GURU_ITEMS.map((k) => (
+          <Link
+            key={k.slug}
+            href={k.href}
+            className={`glass-card ${k.slug === 'data' ? 'grad-emerald' : k.slug === 'wali-kelas' ? 'grad-blue-card' : 'grad-purple'} text-white rounded-2xl p-6 min-h-[170px] relative overflow-hidden hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 block group`}
+          >
+            <div className="absolute -right-6 -bottom-6 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+            <div className="absolute right-4 top-4 opacity-20 pointer-events-none group-hover:scale-110 group-hover:opacity-30 transition-all duration-300">
+              <Icon src={k.icon} className="w-20 h-20 text-white" alt="" />
+            </div>
+            <div className="relative z-10 flex flex-col justify-between h-full space-y-8">
+              <div>
+                <span className="text-xs font-bold tracking-[0.2em] uppercase opacity-80 block mb-1">
+                  MENU
+                </span>
+                <h2 className="text-3xl font-black text-white tracking-tight">
+                  {k.label}
+                </h2>
+              </div>
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-xs font-semibold text-white/80">
+                  Buka Kelola Data
+                </span>
+                <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white text-sm group-hover:translate-x-1 group-hover:bg-white/30 transition-all shadow-sm">
+                  ➜
                 </div>
               </div>
-            </Link>
-          </div>
+            </div>
+          </Link>
         ))}
       </div>
     </div>
   );
 }
+

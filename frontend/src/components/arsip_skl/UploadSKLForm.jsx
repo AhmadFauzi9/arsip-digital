@@ -161,142 +161,193 @@ export default function UploadSKLForm() {
   };
 
   return (
-    <div className="container-upload">
-      <div className="card-header">
-        <Icon
-          src="/icons/upload-cloud.svg"
-          alt="Upload Icon"
-          className="icon-title"
-        />
-        <div className="title">
-          <h1>Upload Single SKL</h1>
+    <div className="glass-card rounded-2xl p-6 md:p-7 bg-white/80 backdrop-blur-xl border border-white/50 shadow-sm">
+      <div className="flex items-center gap-3 pb-4 border-b border-slate-200/80 mb-5">
+        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center text-white shadow-sm">
+          <Icon
+            src="/icons/upload-cloud.svg"
+            alt="Upload Icon"
+            className="w-5 h-5 text-white"
+          />
+        </div>
+        <div>
+          <h2 className="text-base font-bold text-slate-800">
+            Upload Single SKL
+          </h2>
+          <p className="text-xs text-slate-500">
+            Unggah dokumen SKL perorangan siswa
+          </p>
         </div>
       </div>
-      <div className="card">
-        <div className="form-section">
-          <form
-            id="uploadSKLForm"
-            className="upload-form"
-            onSubmit={handleSubmit}
-          >
-            <input
-              type="text"
-              name="nama_siswa"
-              placeholder="Nama Siswa"
-              value={form.nama_siswa}
-              onChange={handleChange}
-            />
+
+      <form
+        id="uploadSKLForm"
+        className="space-y-4"
+        onSubmit={handleSubmit}
+      >
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">
+            Nama Siswa
+          </label>
+          <input
+            type="text"
+            name="nama_siswa"
+            placeholder="Nama Lengkap Siswa"
+            value={form.nama_siswa}
+            onChange={handleChange}
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none transition-all"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              NISN (10 digit)
+            </label>
             <input
               type="text"
               name="nisn"
               placeholder="NISN (10 digit)"
               value={form.nisn}
               onChange={handleChange}
+              maxLength={10}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none transition-all"
             />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              Tempat Lahir
+            </label>
             <input
               type="text"
               name="tempat_lahir"
-              placeholder="Tempat Lahir"
+              placeholder="Kota / Kabupaten"
               value={form.tempat_lahir}
               onChange={handleChange}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none transition-all"
             />
+          </div>
+        </div>
 
-            <label className="label-section">Tanggal Lahir:</label>
-            <div className="input-row">
-              <input
-                type="number"
-                name="tanggal_dd"
-                placeholder="DD"
-                min="1"
-                max="31"
-                onChange={handleChange}
-                value={form.tanggal_dd}
-              />
-              <span className="separator">/</span>
-              <input
-                type="number"
-                name="tanggal_mm"
-                placeholder="MM"
-                min="1"
-                max="12"
-                onChange={handleChange}
-                value={form.tanggal_mm}
-              />
-              <span className="separator">/</span>
-              <input
-                type="number"
-                name="tanggal_yyyy"
-                placeholder="YYYY"
-                min="1900"
-                max="2100"
-                onChange={handleChange}
-                value={form.tanggal_yyyy}
-              />
-            </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">
+            Tanggal Lahir:
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              name="tanggal_dd"
+              placeholder="DD"
+              min="1"
+              max="31"
+              onChange={handleChange}
+              value={form.tanggal_dd}
+              className="w-full px-3 py-2 text-center rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none transition-all"
+            />
+            <span className="text-slate-400 font-bold">/</span>
+            <input
+              type="number"
+              name="tanggal_mm"
+              placeholder="MM"
+              min="1"
+              max="12"
+              onChange={handleChange}
+              value={form.tanggal_mm}
+              className="w-full px-3 py-2 text-center rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none transition-all"
+            />
+            <span className="text-slate-400 font-bold">/</span>
+            <input
+              type="number"
+              name="tanggal_yyyy"
+              placeholder="YYYY"
+              min="1900"
+              max="2100"
+              onChange={handleChange}
+              value={form.tanggal_yyyy}
+              className="w-full px-3 py-2 text-center rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none transition-all"
+            />
+          </div>
+        </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              Kelas
+            </label>
             <input
               type="text"
               name="kelas"
-              placeholder="Kelas"
+              placeholder="Kelas (contoh: 9A)"
               value={form.kelas}
               onChange={handleChange}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none transition-all"
             />
+          </div>
 
-            <label
-              style={{
-                alignSelf: "center",
-                marginTop: "10px",
-                fontSize: "12px",
-                color: "#555",
-              }}
-            >
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
               Tahun Lulus:
             </label>
-            <div style={{ display: "flex", gap: 6 }}>
+            <div className="flex items-center gap-2">
               <input
                 type="text"
                 name="tahun_awal"
                 placeholder="2024"
                 onChange={handleChange}
                 value={form.tahun_awal}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none transition-all"
               />
-              <span style={{ alignContent: "center", fontWeight: "bold" }}>
-                -
-              </span>
+              <span className="text-slate-400 font-bold">-</span>
               <input
                 type="text"
                 name="tahun_akhir"
                 placeholder="2025"
                 onChange={handleChange}
                 value={form.tahun_akhir}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none transition-all"
               />
             </div>
+          </div>
+        </div>
 
-            <textarea
-              className="textarea-resize"
-              name="keterangan"
-              placeholder="Keterangan (Opsional)"
-              value={form.keterangan}
-              onChange={handleChange}
-            />
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">
+            Keterangan (Opsional)
+          </label>
+          <textarea
+            name="keterangan"
+            placeholder="Catatan tambahan dokumen SKL..."
+            value={form.keterangan}
+            onChange={handleChange}
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 outline-none transition-all resize-y min-h-[75px]"
+          />
+        </div>
 
-            <label className="label-file">
-              File SKL (PDF - Maks {MAX_FILE_SIZE_MB}MB)
-            </label>
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">
+            File SKL (PDF - Maks {MAX_FILE_SIZE_MB}MB)
+          </label>
+          <div className="border-dashed border-2 border-slate-300 rounded-xl p-3 bg-slate-50 hover:bg-white transition-colors">
             <input
               type="file"
               name="file"
               accept="application/pdf"
               onChange={handleFileChange}
               ref={fileInputRef}
+              className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
             />
-
-            <button type="submit" className="btn btn-primary">
-              Upload
-            </button>
-          </form>
+          </div>
         </div>
-      </div>
+
+        <button
+          type="submit"
+          className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-full px-6 py-2.5 font-bold shadow-[0_8px_20px_rgba(79,70,229,0.3)] hover:shadow-[0_12px_28px_rgba(79,70,229,0.4)] hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2"
+        >
+          <span>Unggah Dokumen SKL</span>
+          <span>➜</span>
+        </button>
+      </form>
+
       <Modal
         isOpen={modal.isOpen}
         type={modal.type}

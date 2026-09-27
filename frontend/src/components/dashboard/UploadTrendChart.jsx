@@ -13,6 +13,31 @@ import {
   Legend,
 } from "recharts";
 
+const GlassTooltip = ({ active, payload, label }) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-white/85 backdrop-blur-xl rounded-xl shadow-xl border border-white/60 px-4 py-2.5 text-xs font-sans">
+        <p className="font-bold text-slate-800 mb-1.5 pb-1 border-b border-slate-100">
+          Tanggal: {label}
+        </p>
+        <div className="space-y-1">
+          {payload.map((entry, index) => (
+            <div key={`item-${index}`} className="flex items-center gap-2">
+              <span
+                className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                style={{ backgroundColor: entry.stroke || entry.color }}
+              />
+              <span className="text-slate-600 font-medium">{entry.name}:</span>
+              <span className="font-bold text-slate-800 ml-auto">{entry.value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
+
 export default function UploadTrendChart({ trend = [], loading = false }) {
   const formattedData = (trend || []).map((item) => {
     // Format tanggal "YYYY-MM-DD" menjadi "DD/MM"
@@ -25,53 +50,14 @@ export default function UploadTrendChart({ trend = [], loading = false }) {
   });
 
   return (
-    <div
-      style={{
-        background: "#ffffff",
-        borderRadius: 12,
-        padding: 20,
-        boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
-        border: "1px solid #e9ecef",
-        marginBottom: 24,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
-        <div>
-          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#1e293b" }}>
-            📈 Tren Aktivitas Unggah (7 Hari Terakhir)
-          </h3>
-          <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "#64748b" }}>
-            Volume berkas ijazah, SKL, dan dokumen siswa yang diunggah ke sistem
-          </p>
-        </div>
-        <span
-          style={{
-            fontSize: 12,
-            background: "#eff6ff",
-            color: "#1d4ed8",
-            fontWeight: 600,
-            padding: "4px 10px",
-            borderRadius: 6,
-          }}
-        >
-          Aktivitas Mingguan
-        </span>
-      </div>
-
-      <div style={{ height: 260, width: "100%" }}>
+    <div className="w-full">
+      <div className="h-[280px] w-full">
         {loading ? (
-          <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", color: "#94a3b8" }}>
+          <div className="flex h-full items-center justify-center text-slate-400 font-medium text-sm">
             Memuat grafik tren...
           </div>
         ) : formattedData.length === 0 ? (
-          <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", color: "#94a3b8" }}>
+          <div className="flex h-full items-center justify-center text-slate-400 font-medium text-sm">
             Belum ada aktivitas unggah 7 hari terakhir
           </div>
         ) : (
@@ -79,37 +65,44 @@ export default function UploadTrendChart({ trend = [], loading = false }) {
             <AreaChart data={formattedData} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorIjazah" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#0d6efd" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#0d6efd" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.45} />
+                  <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.0} />
                 </linearGradient>
                 <linearGradient id="colorSKL" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#6f42c1" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#6f42c1" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.45} />
+                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.0} />
                 </linearGradient>
                 <linearGradient id="colorBerkas" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#198754" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#198754" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#fb923c" stopOpacity={0.45} />
+                  <stop offset="95%" stopColor="#fb923c" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="displayDate" stroke="#94a3b8" fontSize={12} tickLine={false} />
-              <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "#ffffff",
-                  borderRadius: 8,
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                  border: "1px solid #e2e8f0",
-                  fontSize: 12,
-                }}
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" opacity={0.6} />
+              <XAxis
+                dataKey="displayDate"
+                stroke="#94a3b8"
+                tick={{ fill: "#64748b", fontSize: 11, fontFamily: "var(--font-rubik), Rubik, sans-serif" }}
+                tickLine={false}
               />
-              <Legend verticalAlign="top" height={36} iconType="circle" />
+              <YAxis
+                stroke="#94a3b8"
+                tick={{ fill: "#64748b", fontSize: 11, fontFamily: "var(--font-rubik), Rubik, sans-serif" }}
+                tickLine={false}
+                allowDecimals={false}
+              />
+              <Tooltip content={<GlassTooltip />} />
+              <Legend
+                verticalAlign="top"
+                height={36}
+                iconType="circle"
+                formatter={(value) => <span className="text-xs font-semibold text-slate-700">{value}</span>}
+              />
               <Area
                 type="monotone"
                 dataKey="ijazah"
                 name="Ijazah"
-                stroke="#0d6efd"
-                strokeWidth={2}
+                stroke="#8b5cf6"
+                strokeWidth={2.5}
                 fillOpacity={1}
                 fill="url(#colorIjazah)"
               />
@@ -117,8 +110,8 @@ export default function UploadTrendChart({ trend = [], loading = false }) {
                 type="monotone"
                 dataKey="skl"
                 name="SKL"
-                stroke="#6f42c1"
-                strokeWidth={2}
+                stroke="#3b82f6"
+                strokeWidth={2.5}
                 fillOpacity={1}
                 fill="url(#colorSKL)"
               />
@@ -126,8 +119,8 @@ export default function UploadTrendChart({ trend = [], loading = false }) {
                 type="monotone"
                 dataKey="berkas"
                 name="Berkas Siswa"
-                stroke="#198754"
-                strokeWidth={2}
+                stroke="#fb923c"
+                strokeWidth={2.5}
                 fillOpacity={1}
                 fill="url(#colorBerkas)"
               />

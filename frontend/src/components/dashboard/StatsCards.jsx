@@ -9,109 +9,88 @@ export default function StatsCards({ stats = {}, loading = false }) {
       title: "TOTAL SISWA",
       value: stats?.total_siswa ?? 0,
       subtext: "Terdaftar dalam berkas siswa",
-      color: "#0d6efd",
-      bg: "#e7f1ff",
+      gradClass: "grad-peach",
+      textColor: "text-amber-950",
+      valueColor: "text-amber-900",
+      blobColor: "bg-amber-300/40",
       icon: "🎓",
     },
     {
       title: "TOTAL GURU",
       value: stats?.total_guru ?? 0,
       subtext: "Tenaga pendidik & staf",
-      color: "#6f42c1",
-      bg: "#f3e8ff",
+      gradClass: "grad-blue",
+      textColor: "text-blue-950",
+      valueColor: "text-blue-900",
+      blobColor: "bg-blue-300/40",
       icon: "👨‍🏫",
     },
     {
       title: "TOTAL KELAS",
       value: stats?.total_kelas ?? 0,
       subtext: "Rombongan belajar aktif",
-      color: "#0dcaf0",
-      bg: "#e0f7fa",
+      gradClass: "grad-lavender",
+      textColor: "text-purple-950",
+      valueColor: "text-purple-900",
+      blobColor: "bg-purple-300/40",
       icon: "🏫",
     },
     {
-      title: "TAHUN AJARAN AKTIF",
+      title: "TAHUN AJARAN",
       value: stats?.tahun_ajaran_aktif || "-",
       subtext: `Total ${stats?.total_tahun_ajaran ?? 0} tahun tercatat`,
-      color: "#198754",
-      bg: "#d1e7dd",
+      gradClass: "grad-pink",
+      textColor: "text-pink-950",
+      valueColor: "text-pink-900",
+      blobColor: "bg-pink-300/40",
       icon: "📅",
     },
   ];
 
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-        gap: 16,
-        marginBottom: 24,
-      }}
-    >
+    <>
       {cards.map((c, idx) => (
         <div
           key={idx}
-          style={{
-            background: "#ffffff",
-            borderRadius: 12,
-            padding: "20px 22px",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
-            border: "1px solid #e9ecef",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            transition: "transform 0.15s ease, box-shadow 0.15s ease",
-          }}
+          className={`glass-card ${c.gradClass} rounded-2xl p-6 min-h-[140px] flex flex-col justify-between relative overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(0,0,0,0.08)] group cursor-default`}
         >
-          <div>
-            <div
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                color: "#6c757d",
-                letterSpacing: 0.5,
-                textTransform: "uppercase",
-              }}
+          {/* Subtle Decorative Background Blob */}
+          <div
+            className={`absolute -right-6 -bottom-6 w-28 h-28 rounded-full ${c.blobColor} blur-2xl pointer-events-none group-hover:scale-125 transition-transform duration-500`}
+            aria-hidden="true"
+          />
+
+          {/* Floating Circle Icon Top Right */}
+          <div className="w-10 h-10 rounded-full bg-white/70 backdrop-blur-md border border-white/50 shadow-sm absolute top-4 right-4 flex items-center justify-center text-lg z-10">
+            {c.icon}
+          </div>
+
+          {/* Card Top: Title */}
+          <div className="pr-12">
+            <span
+              className={`text-xs font-bold tracking-[0.12em] uppercase opacity-70 block ${c.textColor}`}
             >
               {c.title}
-            </div>
+            </span>
+          </div>
+
+          {/* Card Bottom: Value & Subtext */}
+          <div className="mt-3 relative z-10">
             <div
-              style={{
-                fontSize: 28,
-                fontWeight: 800,
-                color: c.color,
-                marginTop: 6,
-                lineHeight: 1.1,
-              }}
+              className={`font-extrabold text-3xl leading-none tracking-tight font-sans ${c.valueColor}`}
             >
-              {loading ? "..." : c.value}
+              {loading ? (
+                <span className="inline-block animate-pulse">...</span>
+              ) : (
+                c.value
+              )}
             </div>
-            <div
-              style={{
-                fontSize: 12,
-                color: "#94a3b8",
-                marginTop: 6,
-              }}
-            >
+            <div className={`text-xs mt-2 opacity-60 font-medium ${c.textColor}`}>
               {c.subtext}
             </div>
           </div>
-          <div
-            style={{
-              width: 52,
-              height: 52,
-              borderRadius: "50%",
-              background: c.bg,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 26,
-            }}
-          >
-            {c.icon}
-          </div>
         </div>
       ))}
-    </div>
+    </>
   );
 }

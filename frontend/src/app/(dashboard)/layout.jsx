@@ -1,11 +1,10 @@
 // src/app/(dashboard)/layout.jsx
 
-import Sidebar from "@/components/Sidebar";
-import SessionHeartbeat from "@/components/SessionHeartbeat";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { UploadProvider } from "@/context/UploadContext";
 import { UserProvider } from "@/context/UserContext";
 import { cookies } from "next/headers";
+import DashboardLayoutClient from "@/components/DashboardLayoutClient";
 
 import "@/styles/layout/wrapper.css";
 
@@ -18,11 +17,7 @@ export default async function DashboardLayout({ children }) {
     <UserProvider>
       <SidebarProvider initialCollapsed={initialCollapsed}>
         <UploadProvider>
-          <div className="wrapper">
-            <SessionHeartbeat />
-            <Sidebar />
-            <main className="content">{children}</main>
-          </div>
+          <DashboardLayoutClient>{children}</DashboardLayoutClient>
         </UploadProvider>
       </SidebarProvider>
     </UserProvider>

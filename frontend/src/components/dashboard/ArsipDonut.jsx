@@ -16,10 +16,23 @@ import {
 } from "recharts";
 
 const COLORS = {
-  sudah: "#198754",
-  belum: "#dc3545",
-  lengkap: "#0d6efd",
-  kurang: "#ffc107",
+  sudah: "#8b5cf6",
+  belum: "#f472b6",
+  lengkap: "#3b82f6",
+  kurang: "#fb923c",
+};
+
+const GlassTooltip = ({ active, payload }) => {
+  if (active && payload && payload.length) {
+    const item = payload[0];
+    return (
+      <div className="bg-white/85 backdrop-blur-xl rounded-xl shadow-xl border border-white/60 px-3.5 py-2 text-xs font-sans">
+        <p className="font-semibold text-slate-800">{item.name || item.dataKey}</p>
+        <p className="text-slate-600 font-bold mt-0.5">{item.value} Dokumen</p>
+      </div>
+    );
+  }
+  return null;
 };
 
 export default function ArsipDonut({ stats = {}, loading = false }) {
@@ -42,178 +55,133 @@ export default function ArsipDonut({ stats = {}, loading = false }) {
   ];
 
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-        gap: 16,
-        marginBottom: 24,
-      }}
-    >
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       {/* CARD 1: DONUT IJAZAH & SKL */}
-      <div
-        style={{
-          background: "#ffffff",
-          borderRadius: 12,
-          padding: 20,
-          boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
-          border: "1px solid #e9ecef",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#1e293b" }}>
+      <div className="bg-white/50 backdrop-blur-md rounded-2xl p-5 border border-white/60 shadow-sm flex flex-col justify-between">
+        <div className="flex justify-between items-center mb-3">
+          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wide">
             Status Arsip Digital (Ijazah & SKL)
           </h3>
-          <span style={{ fontSize: 11, background: "#f1f5f9", padding: "3px 8px", borderRadius: 6, color: "#64748b" }}>
+          <span className="text-[11px] font-semibold bg-white/70 px-2.5 py-1 rounded-full text-slate-600 border border-white/60">
             File Terarsip
           </span>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-around", alignItems: "center", minHeight: 220 }}>
+        <div className="flex flex-wrap justify-around items-center min-h-[220px]">
           {/* Ijazah Donut */}
-          <div style={{ textAlign: "center", width: 140 }}>
-            <div style={{ height: 140, position: "relative" }}>
+          <div className="text-center w-36">
+            <div className="h-36 relative">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={ijazahData}
-                    innerRadius={42}
-                    outerRadius={62}
-                    paddingAngle={3}
+                    innerRadius={44}
+                    outerRadius={64}
+                    paddingAngle={4}
                     dataKey="value"
                   >
                     <Cell fill={COLORS.sudah} />
                     <Cell fill={COLORS.belum} />
                   </Pie>
-                  <Tooltip />
+                  <Tooltip content={<GlassTooltip />} />
                 </PieChart>
               </ResponsiveContainer>
-              <div
-                style={{
-                  position: "absolute",
-                  top: "50%",
-                  left: "50%",
-                  transform: "translate(-50%, -50%)",
-                  fontSize: 14,
-                  fontWeight: 700,
-                  color: "#334155",
-                }}
-              >
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-sm font-extrabold text-slate-800">
                 {stats?.arsip_ijazah?.total ?? 0}
               </div>
             </div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", marginTop: 4 }}>
+            <div className="text-sm font-bold text-slate-800 mt-1">
               Ijazah
             </div>
-            <div style={{ fontSize: 11, color: "#64748b" }}>
+            <div className="text-xs text-slate-500">
               {stats?.arsip_ijazah?.sudah_upload ?? 0} dari {stats?.arsip_ijazah?.total ?? 0} file
             </div>
           </div>
 
           {/* SKL Donut */}
-          <div style={{ textAlign: "center", width: 140 }}>
-            <div style={{ height: 140, position: "relative" }}>
+          <div className="text-center w-36">
+            <div className="h-36 relative">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={sklData}
-                    innerRadius={42}
-                    outerRadius={62}
-                    paddingAngle={3}
+                    innerRadius={44}
+                    outerRadius={64}
+                    paddingAngle={4}
                     dataKey="value"
                   >
                     <Cell fill={COLORS.sudah} />
                     <Cell fill={COLORS.belum} />
                   </Pie>
-                  <Tooltip />
+                  <Tooltip content={<GlassTooltip />} />
                 </PieChart>
               </ResponsiveContainer>
-              <div
-                style={{
-                  position: "absolute",
-                  top: "50%",
-                  left: "50%",
-                  transform: "translate(-50%, -50%)",
-                  fontSize: 14,
-                  fontWeight: 700,
-                  color: "#334155",
-                }}
-              >
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-sm font-extrabold text-slate-800">
                 {stats?.arsip_skl?.total ?? 0}
               </div>
             </div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", marginTop: 4 }}>
+            <div className="text-sm font-bold text-slate-800 mt-1">
               SKL
             </div>
-            <div style={{ fontSize: 11, color: "#64748b" }}>
+            <div className="text-xs text-slate-500">
               {stats?.arsip_skl?.sudah_upload ?? 0} dari {stats?.arsip_skl?.total ?? 0} file
             </div>
           </div>
         </div>
 
         {/* Legend */}
-        <div style={{ display: "flex", justifyContent: "center", gap: 16, marginTop: 12, fontSize: 12 }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ width: 10, height: 10, borderRadius: "50%", background: COLORS.sudah }} />
+        <div className="flex justify-center gap-6 mt-3 text-xs text-slate-600 font-medium">
+          <span className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full" style={{ background: COLORS.sudah }} />
             Sudah Terupload
           </span>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ width: 10, height: 10, borderRadius: "50%", background: COLORS.belum }} />
+          <span className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full" style={{ background: COLORS.belum }} />
             Belum Terupload
           </span>
         </div>
       </div>
 
       {/* CARD 2: BAR CHART KELENGKAPAN BERKAS SISWA */}
-      <div
-        style={{
-          background: "#ffffff",
-          borderRadius: 12,
-          padding: 20,
-          boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
-          border: "1px solid #e9ecef",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#1e293b" }}>
+      <div className="bg-white/50 backdrop-blur-md rounded-2xl p-5 border border-white/60 shadow-sm flex flex-col justify-between">
+        <div className="flex justify-between items-center mb-3">
+          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wide">
             Kelengkapan Dokumen Berkas Siswa
           </h3>
-          <span style={{ fontSize: 11, background: "#f1f5f9", padding: "3px 8px", borderRadius: 6, color: "#64748b" }}>
+          <span className="text-[11px] font-semibold bg-white/70 px-2.5 py-1 rounded-full text-slate-600 border border-white/60">
             Total {stats?.berkas_siswa?.total ?? 0} Siswa
           </span>
         </div>
 
-        <div style={{ height: 210 }}>
+        <div className="h-[210px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={berkasData} layout="vertical" margin={{ top: 20, right: 30, left: 10, bottom: 5 }}>
-              <XAxis type="number" />
+              <XAxis
+                type="number"
+                tick={{ fill: "#64748b", fontSize: 11, fontFamily: "var(--font-rubik), Rubik, sans-serif" }}
+                stroke="#cbd5e1"
+              />
               <YAxis type="category" dataKey="kategori" hide />
-              <Tooltip />
-              <Legend verticalAlign="top" height={36} />
-              <Bar dataKey="Lengkap" fill={COLORS.lengkap} radius={[0, 4, 4, 0]} />
-              <Bar dataKey="Kurang" fill={COLORS.kurang} radius={[0, 4, 4, 0]} />
+              <Tooltip content={<GlassTooltip />} />
+              <Legend
+                verticalAlign="top"
+                height={36}
+                formatter={(value) => <span className="text-xs font-semibold text-slate-700">{value}</span>}
+              />
+              <Bar dataKey="Lengkap" fill={COLORS.lengkap} radius={[0, 6, 6, 0]} />
+              <Bar dataKey="Kurang" fill={COLORS.kurang} radius={[0, 6, 6, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-around",
-            padding: "8px 12px",
-            background: "#f8fafc",
-            borderRadius: 8,
-            fontSize: 12,
-            marginTop: 4,
-          }}
-        >
+        <div className="flex justify-around items-center p-3 bg-white/60 backdrop-blur-sm rounded-xl text-xs mt-2 border border-white/50">
           <div>
-            <span style={{ color: "#64748b" }}>Dokumen Lengkap (Ijazah+KK): </span>
-            <b style={{ color: COLORS.lengkap }}>{stats?.berkas_siswa?.lengkap ?? 0}</b>
+            <span className="text-slate-500">Dokumen Lengkap (Ijazah+KK): </span>
+            <b style={{ color: COLORS.lengkap }} className="font-bold">{stats?.berkas_siswa?.lengkap ?? 0}</b>
           </div>
           <div>
-            <span style={{ color: "#64748b" }}>Belum Lengkap: </span>
-            <b style={{ color: "#d97706" }}>{stats?.berkas_siswa?.kurang ?? 0}</b>
+            <span className="text-slate-500">Belum Lengkap: </span>
+            <b style={{ color: COLORS.kurang }} className="font-bold">{stats?.berkas_siswa?.kurang ?? 0}</b>
           </div>
         </div>
       </div>
