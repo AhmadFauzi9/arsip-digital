@@ -84,8 +84,6 @@ func SoftDeleteIjazah(c *gin.Context) {
 	}
 
 	helper.LogAudit(c, "DELETE", "IJAZAH", id, fmt.Sprintf("Soft delete Ijazah ID %s (%s)", id, ijazah.NamaSiswa), ijazah.NamaSiswa)
-	rawUserID, _ := c.Get("user_id")
-	helper.LogRiwayatDelete(ijazah, "SOFT_DELETE", helper.ToUint(rawUserID))
 
 	c.JSON(http.StatusOK, gin.H{"message": "Data berhasil dihapus (soft delete) dan file dipindah ke trash"})
 }
@@ -147,7 +145,6 @@ func SoftDeleteBatchIjazah(c *gin.Context) {
 				}
 				ijazah.DriveFileID = destPath
 
-
 			default:
 				log.Printf("Storage type tidak dikenali: %s", storageType)
 				continue
@@ -163,9 +160,6 @@ func SoftDeleteBatchIjazah(c *gin.Context) {
 			log.Printf("[SoftDeleteBatch] gagal soft delete: %v", err)
 			continue
 		}
-
-		rawUserID, _ := c.Get("user_id")
-		helper.LogRiwayatDelete(ijazah, "SOFT_DELETE_BATCH", helper.ToUint(rawUserID))
 
 		successCount++
 	}
@@ -203,9 +197,6 @@ func PermanentDeleteIjazah(c *gin.Context) {
 		return
 	}
 
-	rawUserID, _ := c.Get("user_id")
-	helper.LogRiwayatDelete(ijazah, "PERMANENT_DELETE", helper.ToUint(rawUserID))
-
 	c.JSON(http.StatusOK, gin.H{"message": "Data dihapus permanen dari database dan file dihapus dari cloud"})
 }
 
@@ -221,9 +212,6 @@ func PermanentDeleteIjazahBatch(c *gin.Context) {
 
 	var ijazahs []models.ArsipIjazah
 	config.DB.Unscoped().Where("id IN ?", request.IDs).Find(&ijazahs)
-
-	rawUserID, _ := c.Get("user_id")
-	uid := helper.ToUint(rawUserID)
 
 	var deletedCount int
 	for _, ijazah := range ijazahs {
@@ -242,7 +230,6 @@ func PermanentDeleteIjazahBatch(c *gin.Context) {
 		})
 		if err == nil {
 			deletedCount++
-			helper.LogRiwayatDelete(item, "PERMANENT_DELETE_BATCH", uid)
 		} else {
 			log.Printf("[PermanentDeleteBatch] Gagal hapus ID %d: %v", item.ID, err)
 		}

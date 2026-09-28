@@ -32,9 +32,6 @@ func RestoreIjazah(c *gin.Context) {
 		return
 	}
 
-	rawUserID, _ := c.Get("user_id")
-	helper.LogRiwayatRestore(ijazah, helper.ToUint(rawUserID))
-
 	c.JSON(http.StatusOK, gin.H{"message": "Data berhasil dipulihkan dan file dikembalikan"})
 }
 

@@ -2,7 +2,6 @@ package arsip_ijazahs
 
 import (
 	"arsip-digital/backend/config"
-	"arsip-digital/backend/helper"
 	"arsip-digital/backend/models"
 	"fmt"
 	"net/http"
@@ -19,9 +18,6 @@ func RestoreIjazahBatch(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Input tidak valid atau kosong"})
 		return
 	}
-
-	rawUserID, _ := c.Get("user_id")
-	uid := helper.ToUint(rawUserID)
 
 	successCount := 0
 	failures := make([]map[string]string, 0)
@@ -40,7 +36,6 @@ func RestoreIjazahBatch(c *gin.Context) {
 			continue
 		}
 		successCount++
-		helper.LogRiwayatRestore(ijazah, uid)
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Batch restore selesai", "success": successCount, "failures": failures})
