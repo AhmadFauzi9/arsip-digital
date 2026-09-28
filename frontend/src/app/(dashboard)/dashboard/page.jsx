@@ -57,7 +57,9 @@ export default function MainDashboardPage() {
             />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">Dashboard Utama</h1>
+            <h1 className="text-xl font-bold text-slate-800">
+              Dashboard Utama
+            </h1>
             <Breadcrumb />
           </div>
         </div>

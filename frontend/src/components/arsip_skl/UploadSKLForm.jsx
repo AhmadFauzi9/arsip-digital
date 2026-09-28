@@ -11,7 +11,7 @@ import Icon from "@/components/ui/Icon";
 export default function UploadSKLForm() {
   const MAX_FILE_SIZE_MB = parseInt(
     process.env.NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB_FILE_SKL || "1",
-    10
+    10,
   );
   const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
@@ -143,7 +143,7 @@ export default function UploadSKLForm() {
 
     const tanggalLahir = `${form.tanggal_dd.padStart(
       2,
-      "0"
+      "0",
     )}/${form.tanggal_mm.padStart(2, "0")}/${form.tanggal_yyyy}`;
     const tahunLulus = `${form.tahun_awal}-${form.tahun_akhir}`;
 
@@ -161,7 +161,7 @@ export default function UploadSKLForm() {
   };
 
   return (
-    <div className="glass-card rounded-2xl p-6 md:p-7 bg-white/80 backdrop-blur-xl border border-white/50 shadow-sm">
+    <div className="glass-card rounded-2xl p-6 md:p-5 bg-white/80 backdrop-blur-xl border border-white/50 shadow-sm">
       <div className="flex items-center gap-3 pb-4 border-b border-slate-200/80 mb-5">
         <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center text-white shadow-sm">
           <Icon
@@ -180,11 +180,7 @@ export default function UploadSKLForm() {
         </div>
       </div>
 
-      <form
-        id="uploadSKLForm"
-        className="space-y-4"
-        onSubmit={handleSubmit}
-      >
+      <form id="uploadSKLForm" className="space-y-4" onSubmit={handleSubmit}>
         <div>
           <label className="block text-xs font-semibold text-slate-600 mb-1">
             Nama Siswa

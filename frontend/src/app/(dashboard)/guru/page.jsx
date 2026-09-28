@@ -35,10 +35,14 @@ export default function GuruIndexPage() {
   return (
     <div className="w-full space-y-6">
       {/* HEADER */}
-      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-6 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 mb-2 flex justify-between items-center">
+      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 mb-2 flex justify-between items-center">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
-            <Icon src="/icons/teacher.svg" alt="Icon" className="w-5 h-5 text-white" />
+            <Icon
+              src="/icons/teacher.svg"
+              alt="Icon"
+              className="w-5 h-5 text-white"
+            />
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-800">Manajemen Guru</h1>
@@ -53,7 +57,7 @@ export default function GuruIndexPage() {
           <Link
             key={k.slug}
             href={k.href}
-            className={`glass-card ${k.slug === 'data' ? 'grad-emerald' : k.slug === 'wali-kelas' ? 'grad-blue-card' : 'grad-purple'} text-white rounded-2xl p-6 min-h-[170px] relative overflow-hidden hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 block group`}
+            className={`glass-card ${k.slug === "data" ? "grad-emerald" : k.slug === "wali-kelas" ? "grad-blue-card" : "grad-purple"} text-white rounded-2xl p-6 min-h-[170px] relative overflow-hidden hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 block group`}
           >
             <div className="absolute -right-6 -bottom-6 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none" />
             <div className="absolute right-4 top-4 opacity-20 pointer-events-none group-hover:scale-110 group-hover:opacity-30 transition-all duration-300">
@@ -83,4 +87,3 @@ export default function GuruIndexPage() {
     </div>
   );
 }
-

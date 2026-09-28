@@ -74,14 +74,14 @@ export default function ArsipIjazahPage() {
       const result = await makeAuthenticatedRequest(api("/ijazah/list"), {
         method: "GET",
       });
-      const arr = Array.isArray(result) ? result : result?.data ?? [];
+      const arr = Array.isArray(result) ? result : (result?.data ?? []);
       setData(arr);
     } catch (err) {
       console.error("Gagal fetch arsip ijazah:", err);
       safeOpenModal(
         "error",
         err?.message || "Gagal memuat data arsip.",
-        "Peringatan"
+        "Peringatan",
       );
     } finally {
       setLoading(false);
@@ -219,7 +219,7 @@ export default function ArsipIjazahPage() {
                   setSelectedItems([...selectedItems, item]);
                 } else {
                   setSelectedItems(
-                    selectedItems.filter((s) => s.ID !== item.ID)
+                    selectedItems.filter((s) => s.ID !== item.ID),
                   );
                 }
               }}
@@ -249,10 +249,14 @@ export default function ArsipIjazahPage() {
   return (
     <div className="w-full space-y-6">
       {/* HEADER */}
-      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-6 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 flex flex-wrap justify-between items-center gap-4">
+      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 flex flex-wrap justify-between items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
-            <img src="/icons/archive-white.svg" alt="Arsip" className="w-5 h-5" />
+            <img
+              src="/icons/archive-white.svg"
+              alt="Arsip"
+              className="w-5 h-5"
+            />
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-800">Arsip Ijazah</h1>
@@ -295,7 +299,7 @@ export default function ArsipIjazahPage() {
                 safeOpenModal(
                   "info",
                   "Pilih minimal 1 item untuk diedit",
-                  "Peringatan"
+                  "Peringatan",
                 );
                 return;
               }
@@ -323,23 +327,23 @@ export default function ArsipIjazahPage() {
                       selectedItems.length > 0 &&
                       dataToDisplay.length > 0 &&
                       dataToDisplay.every((d) =>
-                        selectedItems.some((s) => s.ID === d.ID)
+                        selectedItems.some((s) => s.ID === d.ID),
                       )
                     }
                     onChange={(e) => {
                       if (e.target.checked) {
                         const itemsToAdd = dataToDisplay.filter(
-                          (d) => !selectedItems.some((s) => s.ID === d.ID)
+                          (d) => !selectedItems.some((s) => s.ID === d.ID),
                         );
                         setSelectedItems([...selectedItems, ...itemsToAdd]);
                       } else {
                         const itemsToRemoveIds = new Set(
-                          dataToDisplay.map((d) => d.ID)
+                          dataToDisplay.map((d) => d.ID),
                         );
                         setSelectedItems(
                           selectedItems.filter(
-                            (s) => !itemsToRemoveIds.has(s.ID)
-                          )
+                            (s) => !itemsToRemoveIds.has(s.ID),
+                          ),
                         );
                       }
                     }}

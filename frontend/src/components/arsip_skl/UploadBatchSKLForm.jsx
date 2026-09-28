@@ -49,7 +49,7 @@ export default function UploadBatchSKLForm() {
         {
           method: "POST",
           body: fd,
-        }
+        },
       );
 
       setModal({ isOpen: false }); // Tutup loading modal

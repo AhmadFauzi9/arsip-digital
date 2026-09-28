@@ -40,14 +40,20 @@ export default function HomePage() {
     fetchStats();
   }, [fetchStats]);
 
-  const userName = (user?.user?.name || user?.username || user?.name || user?.email || "Pengguna")
+  const userName = (
+    user?.user?.name ||
+    user?.username ||
+    user?.name ||
+    user?.email ||
+    "Pengguna"
+  )
     .toString()
     .toUpperCase();
 
   return (
     <div className="w-full space-y-6">
       {/* HEADER */}
-      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-6 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 mb-2 flex items-center justify-between">
+      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 mb-2 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
             <Icon
@@ -57,7 +63,9 @@ export default function HomePage() {
             />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">Dashboard Utama</h1>
+            <h1 className="text-xl font-bold text-slate-800">
+              Dashboard Utama
+            </h1>
             <Breadcrumb />
           </div>
         </div>
@@ -80,12 +88,13 @@ export default function HomePage() {
       </div>
 
       {/* WELCOME BANNER WITH PATTERN DOT GRID & 2 GRADIENT BLOBS */}
-      <div className="glass-card rounded-2xl p-6 md:p-7 mb-2 text-white relative overflow-hidden bg-gradient-to-r from-indigo-600/90 via-violet-600/90 to-purple-600/85 backdrop-blur-xl border border-white/30 shadow-[0_12px_40px_rgba(79,70,229,0.2)]">
+      <div className="glass-card rounded-2xl p-6 md:p-5 mb-2 text-white relative overflow-hidden bg-gradient-to-r from-indigo-600/90 via-violet-600/90 to-purple-600/85 backdrop-blur-xl border border-white/30 shadow-[0_12px_40px_rgba(79,70,229,0.2)]">
         {/* Dot pattern background */}
         <div
           className="absolute inset-0 opacity-15 pointer-events-none"
           style={{
-            backgroundImage: "radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)",
+            backgroundImage:
+              "radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)",
             backgroundSize: "16px 16px",
           }}
           aria-hidden="true"
@@ -107,7 +116,8 @@ export default function HomePage() {
               Selamat Datang, {userLoading ? "..." : userName}! 👋
             </h2>
             <p className="text-sm text-white/85 mt-1 font-normal max-w-xl">
-              Sistem Informasi Manajemen Arsip Dokumen Digital & Rombongan Belajar Sekolah
+              Sistem Informasi Manajemen Arsip Dokumen Digital & Rombongan
+              Belajar Sekolah
             </p>
           </div>
           <div className="bg-white/20 backdrop-blur-md px-4 py-2 rounded-2xl text-xs font-bold tracking-wider uppercase border border-white/30 shadow-sm flex items-center gap-2">
@@ -123,7 +133,7 @@ export default function HomePage() {
       </div>
 
       {/* ROW 2: DONUT ARSIP & BAR BERKAS SISWA */}
-      <div className="glass-card p-6 md:p-7 rounded-2xl mb-6">
+      <div className="glass-card p-6 md:p-5 rounded-2xl mb-6">
         <div className="flex items-center justify-between pb-3 border-b border-white/40 mb-5">
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
             <span>📊</span>
@@ -137,7 +147,7 @@ export default function HomePage() {
       </div>
 
       {/* ROW 3: UPLOAD TREND 7 HARI */}
-      <div className="glass-card p-6 md:p-7 rounded-2xl mb-6">
+      <div className="glass-card p-6 md:p-5 rounded-2xl mb-6">
         <div className="flex items-center justify-between pb-3 border-b border-white/40 mb-5">
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
             <span>📈</span>
@@ -147,11 +157,14 @@ export default function HomePage() {
             Aktivitas Mingguan
           </span>
         </div>
-        <UploadTrendChart trend={stats?.trend_upload_7hari} loading={statsLoading} />
+        <UploadTrendChart
+          trend={stats?.trend_upload_7hari}
+          loading={statsLoading}
+        />
       </div>
 
       {/* ROW 4: KELAS TANPA WALI & DISTRIBUSI PER TINGKAT */}
-      <div className="glass-card p-6 md:p-7 rounded-2xl mb-6">
+      <div className="glass-card p-6 md:p-5 rounded-2xl mb-6">
         <div className="flex items-center justify-between pb-3 border-b border-white/40 mb-5">
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
             <span>🏫</span>
@@ -169,7 +182,7 @@ export default function HomePage() {
       </div>
 
       {/* ROW 5: INTEGRITAS & KEAMANAN SISTEM */}
-      <div className="glass-card p-6 md:p-7 rounded-2xl">
+      <div className="glass-card p-6 md:p-5 rounded-2xl">
         <div className="flex items-center justify-between pb-3 border-b border-white/40 mb-5">
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
             <span>🛡️</span>

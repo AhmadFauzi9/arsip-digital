@@ -16,7 +16,7 @@ export default function BerkasSiswaIndexPage() {
   return (
     <div className="w-full space-y-6">
       {/* HEADER */}
-      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-6 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 mb-2 flex justify-between items-center">
+      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 mb-2 flex justify-between items-center">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
             <Icon
@@ -147,4 +147,3 @@ export default function BerkasSiswaIndexPage() {
     </div>
   );
 }
-

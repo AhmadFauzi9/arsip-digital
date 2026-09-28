@@ -47,16 +47,32 @@ export default function Sidebar() {
     if (flyoutTimerRef.current) clearTimeout(flyoutTimerRef.current);
     const rect = e.currentTarget.getBoundingClientRect();
     const itemCenterY = rect.top + rect.height / 2;
-    const flyoutHeight = 220;
+
+    const settingsItemCount =
+      (canOpenSettingsPage ? 2 : 0) +
+      (canRegister ? 1 : 0) +
+      (isAdminOrSuper ? 1 : 0);
+    const settingsHeight = Math.max(70, settingsItemCount * 30 + 16);
+
+    const heightMap = {
+      raport: 105,
+      ijazah: 170,
+      skl: 140,
+      "induk siswa": 105,
+      settings: settingsHeight,
+    };
+    const flyoutHeight = heightMap[menuKey] || 160;
     const windowHeight =
       typeof window !== "undefined" ? window.innerHeight : 800;
-    const safeTop = Math.min(rect.top, windowHeight - flyoutHeight - 16);
-    const arrowTop = Math.max(
-      16,
-      Math.min(itemCenterY - safeTop, flyoutHeight - 16),
+    const safeTop = Math.max(
+      12,
+      Math.min(rect.top, windowHeight - flyoutHeight - 12),
     );
+    const arrowTop = itemCenterY - safeTop;
+    const safeArrowTop = Math.max(16, Math.min(arrowTop, flyoutHeight - 16));
+
     setFlyoutTop(safeTop);
-    setFlyoutArrowTop(arrowTop);
+    setFlyoutArrowTop(safeArrowTop);
     setActiveFlyout(menuKey);
   };
 
@@ -96,31 +112,39 @@ export default function Sidebar() {
 
   const getMenuItemClass = (active) =>
     `flex items-center ${
-      isCollapsed ? "p-2 max-w-[42px]" : "px-3 py-2.5"
-    } rounded-xl transition-all duration-200 group w-full ${
+      isCollapsed
+        ? "w-10 h-10 p-0 transition-[background-color,border-color] duration-150"
+        : "px-3 py-2.5 text-sm transition-all duration-200"
+    } rounded-xl group w-full ${
       isCollapsed ? "justify-center" : "justify-start"
     } ${
       active
-        ? `active bg-white/20 backdrop-blur-md border border-white/20 text-white font-medium shadow-sm ${
-            isCollapsed ? "!transform-none" : "translate-x-1 scale-[1.02]"
+        ? `active bg-white/20 backdrop-blur-md border border-white/20 text-white font-medium shadow-sm hover:bg-white/25 ${
+            isCollapsed ? "!transform-none" : "translate-x-1"
           }`
         : `border border-transparent text-white/80 hover:text-white hover:bg-white/10 ${
-            isCollapsed ? "!transform-none" : "hover:translate-x-1 hover:scale-[1.02]"
+            isCollapsed
+              ? "!transform-none"
+              : "hover:translate-x-1"
           }`
     }`;
 
   const getDropdownToggleClass = (active) =>
     `dropdown-toggle flex items-center ${
-      isCollapsed ? "p-2 max-w-[42px]" : "px-3 py-2.5"
-    } rounded-xl transition-all duration-200 group w-full ${
+      isCollapsed
+        ? "w-10 h-10 p-0 transition-[background-color,border-color] duration-150"
+        : "px-3 py-2.5 text-sm transition-all duration-200"
+    } rounded-xl group w-full ${
       isCollapsed ? "justify-center" : "justify-between"
     } ${
       active
-        ? `active bg-white/20 backdrop-blur-md border border-white/20 text-white font-medium shadow-sm ${
-            isCollapsed ? "!transform-none" : "translate-x-1 scale-[1.02]"
+        ? `active bg-white/20 backdrop-blur-md border border-white/20 text-white font-medium shadow-sm hover:bg-white/25 ${
+            isCollapsed ? "!transform-none" : "translate-x-1"
           }`
         : `border border-transparent text-white/80 hover:text-white hover:bg-white/10 ${
-            isCollapsed ? "!transform-none" : "hover:translate-x-1 hover:scale-[1.02]"
+            isCollapsed
+              ? "!transform-none"
+              : "hover:translate-x-1"
           }`
     }`;
 
@@ -128,12 +152,12 @@ export default function Sidebar() {
     isCollapsed
       ? `flex items-center px-3 py-2 rounded-xl transition-all duration-200 ${
           active
-            ? "active bg-indigo-50 text-indigo-700 font-bold border border-indigo-200 shadow-sm"
-            : "text-slate-700 hover:text-indigo-600 hover:bg-slate-100/80 hover:translate-x-1 font-medium"
+            ? "active bg-indigo-50 text-indigo-700 font-bold border border-indigo-200 shadow-sm hover:bg-indigo-100/80 !transform-none"
+            : "text-slate-700 hover:text-indigo-600 hover:bg-slate-100/80 font-medium !transform-none"
         }`
-      : `flex items-center px-3 py-2 rounded-lg transition-all duration-200 ${
+      : `flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
           active
-            ? "active bg-white/25 backdrop-blur-md border border-white/25 text-white font-medium shadow-sm translate-x-1"
+            ? "active bg-white/25 backdrop-blur-md border border-white/25 text-white shadow-sm translate-x-1 hover:bg-white/30"
             : "text-white/70 hover:text-white hover:bg-white/10 hover:translate-x-1"
         }`;
 
@@ -509,9 +533,9 @@ export default function Sidebar() {
         ref={toggleBtnRef}
         type="button"
         onClick={handleToggleSidebar}
-        className="fixed top-10 z-[99999] w-9 h-9 rounded-full bg-[#22205e] border border-slate-200/150 shadow-[0_4px_16px_rgba(35,34,90,0.12)] flex items-center justify-center hover:shadow-[0_8px_24px_rgba(35,34,90,0.18)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
+        className="fixed top-8 z-[99999] w-9 h-9 rounded-full bg-[#22205e] border border-slate-200/150 shadow-[0_4px_16px_rgba(35,34,90,0.12)] flex items-center justify-center hover:shadow-[0_8px_24px_rgba(35,34,90,0.18)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
         style={{
-          left: isCollapsed ? "80px" : "254px",
+          left: isCollapsed ? "80px" : "235px",
           transition: "all 0.35s cubic-bezier(0.32, 0.72, 0, 1)",
         }}
         title={isCollapsed ? "Buka Sidebar" : "Perkecil Sidebar"}
@@ -529,18 +553,18 @@ export default function Sidebar() {
         ref={sidebarRef}
         id="sidebar"
         className={`sidebar sidebar-glass fixed left-0 top-0 h-screen ${
-          isCollapsed ? "w-[78px]" : "w-[260px]"
-        } z-40 flex flex-col rounded-none border-r border-white/10 transition-all duration-300 ease-in-out overflow-y-auto overflow-x-visible ${
+          isCollapsed ? "w-[78px]" : "w-[240px]"
+        } z-40 flex flex-col justify-between rounded-none border-r border-white/10 transition-all duration-300 ease-in-out overflow-hidden ${
           isCollapsed ? "collapsed" : ""
         } ${!isReady ? "no-transition" : ""}`}
         style={{
-          width: isCollapsed ? 78 : 260,
+          width: isCollapsed ? 78 : 240,
           transition: "all 0.35s cubic-bezier(0.32, 0.72, 0, 1)",
         }}
         suppressHydrationWarning={true}
       >
         {/* Finelic Style Logo Area */}
-        <div className="header px-4 pt-5 pb-3 relative">
+        <div className="header px-4 pt-5 pb-3 relative flex-shrink-0">
           <Link
             className={`flex items-center gap-3 px-2.5 py-2 rounded-2xl shadow-sm hover:bg-white/15 transition-all group ${
               isCollapsed ? "justify-center" : ""
@@ -591,9 +615,9 @@ export default function Sidebar() {
           </div>
         </div>
 
-        <div className="line" />
+        <div className="line flex-shrink-0" />
 
-        <div className="main-header flex flex-col items-center w-full">
+        <div className="main-header flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col items-center w-full pb-4">
           {/* Dashboard */}
           <div className="list-item w-full flex justify-center">
             <Link
@@ -630,7 +654,7 @@ export default function Sidebar() {
           <div className="list-item w-full flex justify-center">
             <div
               className={`disabled-link flex items-center ${
-                isCollapsed ? "p-2 max-w-[42px]" : "px-3 py-2.5"
+                isCollapsed ? "w-10 h-10 p-0" : "px-3 py-2.5 text-sm"
               } rounded-xl opacity-45 cursor-not-allowed w-full border border-transparent ${
                 isCollapsed ? "justify-center !transform-none" : "justify-start"
               }`}
@@ -692,7 +716,7 @@ export default function Sidebar() {
             </a>
             {!isCollapsed && (
               <ul
-                className={`submenu list-none p-0 m-0 space-y-1 ${
+                className={`submenu list-none p-0 m-0 space-y-0.5 ${
                   openMenu === "raport" ? "show" : ""
                 } ${initialized ? "" : "no-transition"}`}
               >
@@ -778,7 +802,7 @@ export default function Sidebar() {
               </a>
               {!isCollapsed && (
                 <ul
-                  className={`submenu list-none p-0 m-0 space-y-1 ${
+                  className={`submenu list-none p-0 m-0 space-y-0.5 ${
                     openMenu === "ijazah" ? "show" : ""
                   } ${initialized ? "" : "no-transition"}`}
                 >
@@ -892,7 +916,7 @@ export default function Sidebar() {
             </a>
             {!isCollapsed && (
               <ul
-                className={`submenu list-none p-0 m-0 space-y-1 ${
+                className={`submenu list-none p-0 m-0 space-y-0.5 ${
                   openMenu === "skl" ? "show" : ""
                 } ${initialized ? "" : "no-transition"}`}
               >
@@ -985,13 +1009,13 @@ export default function Sidebar() {
             </a>
             {!isCollapsed && (
               <ul
-                className={`submenu list-none p-0 m-0 space-y-1 ${
+                className={`submenu list-none p-0 m-0 space-y-0.5 ${
                   openMenu === "induk siswa" ? "show" : ""
                 } ${initialized ? "" : "no-transition"}`}
               >
                 <li>
                   <div
-                    className="disabled-link flex items-center px-3 py-2 rounded-lg opacity-45 cursor-not-allowed"
+                    className="disabled-link flex items-center px-2.5 py-1.5 rounded-lg text-xs opacity-45 cursor-not-allowed"
                     data-tooltip="Buku Induk (Segera Hadir)"
                     style={{ pointerEvents: "none" }}
                   >
@@ -1006,7 +1030,7 @@ export default function Sidebar() {
                 </li>
                 <li>
                   <div
-                    className="disabled-link flex items-center px-3 py-2 rounded-lg opacity-45 cursor-not-allowed"
+                    className="disabled-link flex items-center px-2.5 py-1.5 rounded-lg text-xs opacity-45 cursor-not-allowed"
                     data-tooltip="Kleper (Segera Hadir)"
                     style={{ pointerEvents: "none" }}
                   >
@@ -1021,7 +1045,7 @@ export default function Sidebar() {
                 </li>
                 <li>
                   <div
-                    className="disabled-link flex items-center px-3 py-2 rounded-lg opacity-45 cursor-not-allowed"
+                    className="disabled-link flex items-center px-2.5 py-1.5 rounded-lg text-xs opacity-45 cursor-not-allowed"
                     data-tooltip="Leger (Segera Hadir)"
                     style={{ pointerEvents: "none" }}
                   >
@@ -1071,7 +1095,7 @@ export default function Sidebar() {
               </a>
               {!isCollapsed && (
                 <ul
-                  className={`submenu list-none p-0 m-0 space-y-1 ${
+                  className={`submenu list-none p-0 m-0 space-y-0.5 ${
                     openMenu === "settings" ? "show" : ""
                   } ${initialized ? "" : "no-transition"}`}
                 >
@@ -1131,7 +1155,7 @@ export default function Sidebar() {
                   {isAdminOrSuper && (
                     <li>
                       <div
-                        className="disabled-link flex items-center px-3 py-2 rounded-lg opacity-45 cursor-not-allowed"
+                        className="disabled-link flex items-center px-2.5 py-1.5 rounded-lg text-xs opacity-45 cursor-not-allowed"
                         data-tooltip="Backup & Restore (Segera Hadir)"
                         style={{ pointerEvents: "none" }}
                       >
@@ -1157,7 +1181,7 @@ export default function Sidebar() {
               onClick={handleLogout}
               data-tooltip="Keluar"
               className={`logout-link flex items-center ${
-                isCollapsed ? "p-2 max-w-[42px]" : "px-3 py-2.5"
+                isCollapsed ? "w-10 h-10 p-0" : "px-3 py-2.5 text-sm"
               } rounded-xl transition-all duration-200 text-rose-200 hover:text-rose-100 hover:bg-rose-500/20 border border-transparent w-full ${
                 isCollapsed
                   ? "justify-center !transform-none"
@@ -1180,7 +1204,7 @@ export default function Sidebar() {
           activeFlyout &&
           createPortal(
             <div
-              className="fixed left-[96px] w-[220px] z-[9999] submenu-flyout-dark animate-in fade-in slide-in-from-left-2 duration-200"
+              className="fixed left-[96px] w-[195px] z-[9999] submenu-flyout-dark animate-in fade-in slide-in-from-left-2 duration-200"
               style={{
                 top: `${flyoutTop}px`,
                 "--arrow-top": `${flyoutArrowTop}px`,
@@ -1189,34 +1213,34 @@ export default function Sidebar() {
               onMouseLeave={handleFlyoutMouseLeave}
             >
               {activeFlyout === "raport" && (
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <Link
                     href="/raport_siswa/kelas_7"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
                       src="/icons/number-seven-white.svg"
-                      className="w-4 h-4"
+                      className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Raport Kelas 7</span>
                   </Link>
                   <Link
                     href="/raport_siswa/kelas_8"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
                       src="/icons/number-eight-white.svg"
-                      className="w-4 h-4"
+                      className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Raport Kelas 8</span>
                   </Link>
                   <Link
                     href="/raport_siswa/kelas_9"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
                       src="/icons/number-nine-white.svg"
-                      className="w-4 h-4"
+                      className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Raport Kelas 9</span>
                   </Link>
@@ -1224,51 +1248,54 @@ export default function Sidebar() {
               )}
 
               {activeFlyout === "ijazah" && (
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <Link
                     href="/arsip_ijazah"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
                       src="/icons/file-certificate-white.svg"
-                      className="w-4 h-4"
+                      className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Arsip Ijazah</span>
                   </Link>
                   <Link
                     href="/trash_ijazah"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
-                    <Icon src="/icons/trash-white.svg" className="w-4 h-4" />
+                    <Icon
+                      src="/icons/trash-white.svg"
+                      className="w-3.5 h-3.5 flex-shrink-0"
+                    />
                     <span>Sampah</span>
                   </Link>
                   <Link
                     href="/riwayat_ijazah"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
                       src="/icons/event-date-&-time.svg"
-                      className="w-4 h-4"
+                      className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Riwayat Ijazah</span>
                   </Link>
                   <Link
                     href="/log_upload_ijazah"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
                       src="/icons/double-document-white.svg"
-                      className="w-4 h-4"
+                      className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Log Upload Ijazah</span>
                   </Link>
                   <Link
                     href="/log_batch_ijazah"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
                       src="/icons/upload-batch-white.svg"
-                      className="w-4 h-4"
+                      className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Log Batch Ijazah</span>
                   </Link>
@@ -1276,41 +1303,44 @@ export default function Sidebar() {
               )}
 
               {activeFlyout === "skl" && (
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <Link
                     href="/upload_skl"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
-                    <Icon src="/icons/upload-cloud.svg" className="w-4 h-4" />
+                    <Icon
+                      src="/icons/upload-cloud.svg"
+                      className="w-3.5 h-3.5 flex-shrink-0"
+                    />
                     <span>Upload SKL</span>
                   </Link>
                   <Link
                     href="/arsip_skl"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
                       src="/icons/certificate-2-white.svg"
-                      className="w-4 h-4"
+                      className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>List SKL</span>
                   </Link>
                   <Link
                     href="/log_upload_skl"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
                       src="/icons/copy-document-white.svg"
-                      className="w-4 h-4"
+                      className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Log Upload SKL</span>
                   </Link>
                   <Link
                     href="/log_batch_skl"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
                       src="/icons/upload-batch-white.svg"
-                      className="w-4 h-4"
+                      className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Log Batch SKL</span>
                   </Link>
@@ -1318,25 +1348,25 @@ export default function Sidebar() {
               )}
 
               {activeFlyout === "induk siswa" && (
-                <div className="space-y-1">
-                  <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-white/50 text-sm cursor-not-allowed">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/50 text-xs cursor-not-allowed">
                     <Icon
                       src="/icons/lock-white.svg"
-                      className="w-4 h-4 opacity-50"
+                      className="w-3.5 h-3.5 opacity-50 flex-shrink-0"
                     />
                     <span>Buku Induk</span>
                   </div>
-                  <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-white/50 text-sm cursor-not-allowed">
+                  <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/50 text-xs cursor-not-allowed">
                     <Icon
                       src="/icons/lock-white.svg"
-                      className="w-4 h-4 opacity-50"
+                      className="w-3.5 h-3.5 opacity-50 flex-shrink-0"
                     />
                     <span>Kleper</span>
                   </div>
-                  <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-white/50 text-sm cursor-not-allowed">
+                  <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/50 text-xs cursor-not-allowed">
                     <Icon
                       src="/icons/lock-white.svg"
-                      className="w-4 h-4 opacity-50"
+                      className="w-3.5 h-3.5 opacity-50 flex-shrink-0"
                     />
                     <span>Leger</span>
                   </div>
@@ -1344,26 +1374,26 @@ export default function Sidebar() {
               )}
 
               {activeFlyout === "settings" && (
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   {canOpenSettingsPage && (
                     <>
                       <Link
                         href="/settings"
-                        className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                       >
                         <Icon
                           src="/icons/settings-white.svg"
-                          className="w-4 h-4"
+                          className="w-3.5 h-3.5 flex-shrink-0"
                         />
                         <span>Setting</span>
                       </Link>
                       <Link
                         href="/settings/master"
-                        className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full"
+                        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                       >
                         <Icon
                           src="/icons/settings-white.svg"
-                          className="w-4 h-4"
+                          className="w-3.5 h-3.5 flex-shrink-0"
                         />
                         <span>Master Data</span>
                       </Link>
@@ -1376,20 +1406,20 @@ export default function Sidebar() {
                         setActiveFlyout(null);
                         setIsRegisterOpen(true);
                       }}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-sm transition-all text-left w-full cursor-pointer"
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full cursor-pointer"
                     >
                       <Icon
                         src="/icons/add-profile-white.svg"
-                        className="w-4 h-4"
+                        className="w-3.5 h-3.5 flex-shrink-0"
                       />
                       <span>Register</span>
                     </button>
                   )}
                   {isAdminOrSuper && (
-                    <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-white/50 text-sm cursor-not-allowed">
+                    <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/50 text-xs cursor-not-allowed">
                       <Icon
                         src="/icons/lock-white.svg"
-                        className="w-4 h-4 opacity-50"
+                        className="w-3.5 h-3.5 opacity-50 flex-shrink-0"
                       />
                       <span>Backup & Restore</span>
                     </div>
