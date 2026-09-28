@@ -14,6 +14,7 @@ import Breadcrumb from "@/components/ui/Breadcrumb";
 import Icon from "@/components/ui/Icon";
 
 import "@/styles/arsip-ijazah.css";
+import "@/styles/style.css";
 
 function safeGet(item, ...keys) {
   for (const k of keys) {
@@ -508,79 +509,84 @@ export default function LogUploadedPage() {
 
           {/* Expandable Child Row (hanya jika ada batch dengan multi-file yang di-expand) */}
           {isExpanded && (
-            <tr className="bg-slate-50 border-y border-indigo-100">
+            <tr className="bg-slate-50/75 border-y border-indigo-100">
               <td colSpan={13} className="p-4">
-                <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-inner">
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-900">
-                      Daftar File dalam Batch: <span className="font-mono text-indigo-600">{batchId}</span>
-                    </h4>
-                    <span className="text-xs text-slate-500">
+                <div className="rounded-xl border border-indigo-100 bg-white p-4 shadow-sm">
+                  <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-indigo-600"></span>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-900">
+                        Rincian File dalam Batch: <span className="font-mono text-indigo-600 font-semibold">{batchId}</span>
+                      </h4>
+                    </div>
+                    <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
                       Total: {files.length} file tercatat
                     </span>
                   </div>
                   {files.length === 0 ? (
-                    <p className="text-xs text-slate-500 italic py-2">
+                    <p className="text-xs text-slate-500 italic py-2 text-center">
                       Tidak ada detail log file individual untuk batch ini.
                     </p>
                   ) : (
-                    <table className="w-full text-xs text-left border-collapse">
-                      <thead>
-                        <tr className="bg-slate-100 text-slate-700 font-semibold border-b">
-                          <th className="p-2 text-center w-12">No</th>
-                          <th className="p-2">Nama File</th>
-                          <th className="p-2 text-center w-28">Status</th>
-                          <th className="p-2">Keterangan Spesifik / Alasan Kegagalan</th>
-                          <th className="p-2 text-center w-36">Tanggal</th>
-                          <th className="p-2 text-center w-16">Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {files.map((file, fIdx) => {
-                          const fileId = file.ID ?? file.id;
-                          const fileName = safeGet(file, "nama_file", "NamaFile") || file.nama_file || file.NamaFile || "-";
-                          const status = safeGet(file, "status", "Status") || file.status || file.Status || "-";
-                          const keterangan = safeGet(file, "keterangan", "Keterangan") || file.keterangan || file.Keterangan || "-";
-                          const isSukses = String(status).toUpperCase() === "SUKSES";
-                          const fileDate = safeGet(file, "created_at", "CreatedAt", "start_time", "StartTime");
-                          return (
-                            <tr key={fileId || fIdx} className="border-b hover:bg-slate-50">
-                              <td className="p-2 text-center text-slate-500">{fIdx + 1}</td>
-                              <td className="p-2 font-medium text-slate-800">{fileName}</td>
-                              <td className="p-2 text-center">
-                                {isSukses ? (
-                                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-700 border border-emerald-300">
-                                    Sukses
+                    <div className="overflow-x-auto rounded-lg border border-slate-200">
+                      <table className="w-full text-xs text-left border-collapse">
+                        <thead>
+                          <tr className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+                            <th className="p-2.5 text-center w-12 font-semibold">No</th>
+                            <th className="p-2.5 font-semibold">Nama File</th>
+                            <th className="p-2.5 text-center w-28 font-semibold">Status</th>
+                            <th className="p-2.5 font-semibold">Keterangan Spesifik / Alasan Kegagalan</th>
+                            <th className="p-2.5 text-center w-36 font-semibold">Tanggal</th>
+                            <th className="p-2.5 text-center w-16 font-semibold">Aksi</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {files.map((file, fIdx) => {
+                            const fileId = file.ID ?? file.id;
+                            const fileName = safeGet(file, "nama_file", "NamaFile") || file.nama_file || file.NamaFile || "-";
+                            const status = safeGet(file, "status", "Status") || file.status || file.Status || "-";
+                            const keterangan = safeGet(file, "keterangan", "Keterangan") || file.keterangan || file.Keterangan || "-";
+                            const isSukses = String(status).toUpperCase() === "SUKSES";
+                            const fileDate = safeGet(file, "created_at", "CreatedAt", "start_time", "StartTime");
+                            return (
+                              <tr key={fileId || fIdx} className="hover:bg-slate-50/80 transition-colors">
+                                <td className="p-2.5 text-center text-slate-500">{fIdx + 1}</td>
+                                <td className="p-2.5 font-medium text-slate-800">{fileName}</td>
+                                <td className="p-2.5 text-center">
+                                  {isSukses ? (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 border border-emerald-300">
+                                      Sukses
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 border border-rose-300">
+                                      Gagal
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="p-2.5">
+                                  <span className={isSukses ? "text-emerald-700 font-medium" : "text-rose-600 font-medium"}>
+                                    {keterangan}
                                   </span>
-                                ) : (
-                                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-100 text-rose-700 border border-rose-300">
-                                    Gagal
-                                  </span>
-                                )}
-                              </td>
-                              <td className="p-2">
-                                <span className={isSukses ? "text-emerald-700 font-medium" : "text-rose-600 font-medium"}>
-                                  {keterangan}
-                                </span>
-                              </td>
-                              <td className="p-2 text-center text-slate-500">
-                                {convertDateToDDMMYYYY(fileDate)}
-                              </td>
-                              <td className="p-2 text-center">
-                                <button
-                                  type="button"
-                                  title="Hapus riwayat file"
-                                  onClick={() => handleDeleteChildFile(fileId)}
-                                  className="text-rose-500 hover:text-rose-700 p-1"
-                                >
-                                  ✕
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                                </td>
+                                <td className="p-2.5 text-center text-slate-500">
+                                  {convertDateToDDMMYYYY(fileDate)}
+                                </td>
+                                <td className="p-2.5 text-center">
+                                  <button
+                                    type="button"
+                                    title="Hapus riwayat file"
+                                    onClick={() => handleDeleteChildFile(fileId)}
+                                    className="text-rose-500 hover:text-rose-700 p-1 rounded hover:bg-rose-50 transition"
+                                  >
+                                    ✕
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
                 </div>
               </td>
@@ -592,102 +598,114 @@ export default function LogUploadedPage() {
   }
 
   return (
-    <div className="arsip-ijazah-body">
-      <div className="container">
-        <div className="card-header">
-          <Icon
-            src="/icons/log-black.svg"
-            alt="Log Icon"
-            className="icon-title"
-          />
-          <div className="title">
-            <h1>Log Upload Ijazah</h1>
+    <div className="w-full space-y-6">
+      {/* HEADER */}
+      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-4 sm:px-6 sm:py-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 flex flex-wrap justify-between items-center gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20 flex-shrink-0">
+            <img
+              src="/icons/log-white.svg"
+              alt="Log Icon"
+              className="w-5 h-5"
+            />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-slate-800">Log Upload Ijazah</h1>
             <Breadcrumb />
           </div>
-          <div className="title">
-            <div className="container-search">
-              <input
-                type="text"
-                placeholder="Cari..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+        </div>
+        <div className="w-full sm:w-auto flex-1 max-w-sm sm:max-w-xs">
+          <input
+            type="text"
+            id="searchInput"
+            className="w-full box-border px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all shadow-sm"
+            placeholder="Cari Batch ID / File / Status / Alasan..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {/* MAIN CARD: FILTER TOOLBAR & TABEL */}
+      <div className="glass-card bg-white/90 backdrop-blur-xl rounded-2xl p-5 md:p-6 border border-white/60 shadow-sm">
+        {/* BARIS FILTER & AKSI */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 w-full mb-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <ItemsPerPageSelector
+              itemsPerPage={itemsPerPage}
+              totalFilteredItems={safeFiltered.length}
+              onItemsPerPageChange={handleItemsPerPageChange}
+            />
+            <FilterLog
+              data={Array.isArray(logData) ? logData : []}
+              filter={{
+                tahun: filterTahun,
+                bulan: filterBulan,
+                tanggal: filterTanggal,
+                alasan: filterAlasan,
+                sortBy: sortBy,
+              }}
+              onFilterChange={(key, value) => {
+                if (key === "tahun") setFilterTahun(value);
+                if (key === "bulan") setFilterBulan(value);
+                if (key === "tanggal") setFilterTanggal(value);
+                if (key === "alasan") setFilterAlasan(value);
+                if (key === "sortBy") setSortBy(value);
+              }}
+            />
+          </div>
+
+          <ToolbarLogActions
+            selectedItems={selectedItemsArray}
+            deleteEndpoint="/log_uploaded/log_batch_ijazahs/delete/batch"
+            onExport={handleExport}
+            onClearSelection={() => setSelectedIds(new Set())}
+            onActionSuccess={onActionSuccess}
+            openModal={safeOpenModal}
+          />
+        </div>
+
+        {/* CONTAINER TABEL */}
+        <div className="container-table">
+          <div className="container-ijazah-table">
+            <table className="ijazah-table">
+              <thead>
+                <tr>
+                  <th>
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      id="selectAll"
+                      onChange={(e) => toggleSelectAll(e.target.checked)}
+                    />
+                  </th>
+                  <th>No</th>
+                  <th>Batch Id</th>
+                  <th>Nama File</th>
+                  <th>Status</th>
+                  <th>Jml File</th>
+                  <th>Diproses</th>
+                  <th>Sukses</th>
+                  <th>Gagal</th>
+                  <th>Keterangan</th>
+                  <th>Tanggal Upload</th>
+                  <th>Uploader</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody">{renderRows()}</tbody>
+            </table>
           </div>
         </div>
 
-        <div className="card">
-          <div className="container-table">
-            <div className="filters">
-              <ItemsPerPageSelector
-                itemsPerPage={itemsPerPage}
-                totalFilteredItems={safeFiltered.length}
-                onItemsPerPageChange={handleItemsPerPageChange}
-              />
-              <FilterLog
-                data={Array.isArray(logData) ? logData : []}
-                filter={{
-                  tahun: filterTahun,
-                  bulan: filterBulan,
-                  tanggal: filterTanggal,
-                  alasan: filterAlasan,
-                  sortBy: sortBy,
-                }}
-                onFilterChange={(key, value) => {
-                  if (key === "tahun") setFilterTahun(value);
-                  if (key === "bulan") setFilterBulan(value);
-                  if (key === "tanggal") setFilterTanggal(value);
-                  if (key === "alasan") setFilterAlasan(value);
-                  if (key === "sortBy") setSortBy(value);
-                }}
-              />
-
-              <ToolbarLogActions
-                selectedItems={selectedItemsArray}
-                deleteEndpoint="/log_uploaded/log_batch_ijazahs/delete/batch"
-                onExport={handleExport}
-                onClearSelection={() => setSelectedIds(new Set())}
-                onActionSuccess={onActionSuccess}
-                openModal={safeOpenModal}
-              />
-            </div>
-
-            <div className="container-ijazah-table">
-              <table className="ijazah-table">
-                <thead>
-                  <tr>
-                    <th>
-                      <input
-                        ref={selectAllRef}
-                        type="checkbox"
-                        onChange={(e) => toggleSelectAll(e.target.checked)}
-                      />
-                    </th>
-                    <th>No</th>
-                    <th>Batch Id</th>
-                    <th>Nama File</th>
-                    <th>Status</th>
-                    <th>Jml File</th>
-                    <th>Diproses</th>
-                    <th>Sukses</th>
-                    <th>Gagal</th>
-                    <th>Keterangan</th>
-                    <th>Tanggal Upload</th>
-                    <th>Uploader</th>
-                    <th>Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>{renderRows()}</tbody>
-              </table>
-            </div>
-
-            <Pagination
-              totalItems={totalItems}
-              itemsPerPage={itemsPerPageToUse}
-              currentPage={currentPage}
-              onPageChange={handlePageChange}
-            />
-          </div>
+        {/* PAGINATION */}
+        <div className="mt-4 flex justify-center sm:justify-start">
+          <Pagination
+            totalItems={totalItems}
+            itemsPerPage={itemsPerPageToUse}
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+          />
         </div>
       </div>
 
