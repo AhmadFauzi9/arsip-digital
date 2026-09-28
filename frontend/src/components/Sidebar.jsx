@@ -113,7 +113,7 @@ export default function Sidebar() {
   const getMenuItemClass = (active) =>
     `flex items-center ${
       isCollapsed
-        ? "w-10 h-10 p-0 transition-[background-color,border-color] duration-150"
+        ? "w-10 h-10 p-0 transition-all duration-200 ease-out transform-gpu origin-center"
         : "px-3 py-2.5 text-sm transition-all duration-200 transform-gpu origin-center"
     } rounded-xl group w-full ${
       isCollapsed ? "justify-center" : "justify-start"
@@ -123,16 +123,14 @@ export default function Sidebar() {
             isCollapsed ? "!transform-none" : "hover:scale-[1.02]"
           }`
         : `border border-transparent text-white/80 hover:text-white hover:bg-white/10 ${
-            isCollapsed
-              ? "!transform-none"
-              : "hover:scale-[1.02]"
+            isCollapsed ? "hover:scale-110" : "hover:scale-[1.02]"
           }`
     }`;
 
   const getDropdownToggleClass = (active) =>
     `dropdown-toggle flex items-center ${
       isCollapsed
-        ? "w-10 h-10 p-0 transition-[background-color,border-color] duration-150"
+        ? "w-10 h-10 p-0 transition-all duration-200 ease-out transform-gpu origin-center"
         : "px-3 py-2.5 text-sm transition-all duration-200 transform-gpu origin-center"
     } rounded-xl group w-full ${
       isCollapsed ? "justify-center" : "justify-between"
@@ -142,9 +140,7 @@ export default function Sidebar() {
             isCollapsed ? "!transform-none" : "hover:scale-[1.02]"
           }`
         : `border border-transparent text-white/80 hover:text-white hover:bg-white/10 ${
-            isCollapsed
-              ? "!transform-none"
-              : "hover:scale-[1.02]"
+            isCollapsed ? "hover:scale-110" : "hover:scale-[1.02]"
           }`
     }`;
 
@@ -533,9 +529,9 @@ export default function Sidebar() {
         ref={toggleBtnRef}
         type="button"
         onClick={handleToggleSidebar}
-        className="fixed top-8 z-[99999] w-9 h-9 rounded-full bg-[#22205e] border border-slate-200/150 shadow-[0_4px_16px_rgba(35,34,90,0.12)] flex items-center justify-center hover:shadow-[0_8px_24px_rgba(35,34,90,0.18)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
+        className="fixed top-11 z-[99999] w-7 h-7 rounded-full bg-[#22205e] border border-slate-200/150 shadow-[0_4px_16px_rgba(35,34,90,0.12)] flex items-center justify-center hover:shadow-[0_8px_24px_rgba(35,34,90,0.18)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
         style={{
-          left: isCollapsed ? "80px" : "235px",
+          left: isCollapsed ? "72px" : "235px",
           transition: "all 0.35s cubic-bezier(0.32, 0.72, 0, 1)",
         }}
         title={isCollapsed ? "Buka Sidebar" : "Perkecil Sidebar"}
@@ -721,52 +717,70 @@ export default function Sidebar() {
                 } ${initialized ? "" : "no-transition"}`}
               >
                 <li>
-                  <Link
-                    href="/raport_siswa/kelas_7"
-                    className={getSubmenuItemClass(
-                      isActive("/raport_siswa/kelas_7"),
-                    )}
-                    data-tooltip="Raport Kelas 7"
+                  <div
+                    className="disabled-link opacity-45 cursor-not-allowed"
+                    data-tooltip="Raport Kelas 7 (Segera Hadir)"
+                    style={{ pointerEvents: "none" }}
                   >
-                    <Icon
-                      src="/icons/number-seven-white.svg"
-                      className="icon"
-                      aria-hidden="true"
-                    />
-                    <span className="description">Raport Kelas 7</span>
-                  </Link>
+                    <Link
+                      href="/raport_siswa/kelas_7"
+                      className={getSubmenuItemClass(
+                        isActive("/raport_siswa/kelas_7"),
+                      )}
+                      data-tooltip="Raport Kelas 7"
+                    >
+                      <Icon
+                        src="/icons/number-seven-white.svg"
+                        className="icon"
+                        aria-hidden="true"
+                      />
+                      <span className="description">Raport Kelas 7</span>
+                    </Link>
+                  </div>
                 </li>
                 <li>
-                  <Link
-                    href="/raport_siswa/kelas_8"
-                    className={getSubmenuItemClass(
-                      isActive("/raport_siswa/kelas_8"),
-                    )}
-                    data-tooltip="Raport Kelas 8"
+                  <div
+                    className="disabled-link opacity-45 cursor-not-allowed"
+                    data-tooltip="Raport Kelas 8 (Segera Hadir)"
+                    style={{ pointerEvents: "none" }}
                   >
-                    <Icon
-                      src="/icons/number-eight-white.svg"
-                      className="icon"
-                      aria-hidden="true"
-                    />
-                    <span className="description">Raport Kelas 8</span>
-                  </Link>
+                    <Link
+                      href="/raport_siswa/kelas_8"
+                      className={getSubmenuItemClass(
+                        isActive("/raport_siswa/kelas_8"),
+                      )}
+                      data-tooltip="Raport Kelas 8"
+                    >
+                      <Icon
+                        src="/icons/number-eight-white.svg"
+                        className="icon"
+                        aria-hidden="true"
+                      />
+                      <span className="description">Raport Kelas 8</span>
+                    </Link>
+                  </div>
                 </li>
                 <li>
-                  <Link
-                    href="/raport_siswa/kelas_9"
-                    className={getSubmenuItemClass(
-                      isActive("/raport_siswa/kelas_9"),
-                    )}
-                    data-tooltip="Raport Kelas 9"
+                  <div
+                    className="disabled-link opacity-45 cursor-not-allowed"
+                    data-tooltip="Raport Kelas 8 (Segera Hadir)"
+                    style={{ pointerEvents: "none" }}
                   >
-                    <Icon
-                      src="/icons/number-nine-white.svg"
-                      className="icon"
-                      aria-hidden="true"
-                    />
-                    <span className="description">Raport Kelas 9</span>
-                  </Link>
+                    <Link
+                      href="/raport_siswa/kelas_9"
+                      className={getSubmenuItemClass(
+                        isActive("/raport_siswa/kelas_9"),
+                      )}
+                      data-tooltip="Raport Kelas 9"
+                    >
+                      <Icon
+                        src="/icons/number-nine-white.svg"
+                        className="icon"
+                        aria-hidden="true"
+                      />
+                      <span className="description">Raport Kelas 9</span>
+                    </Link>
+                  </div>
                 </li>
               </ul>
             )}
@@ -996,7 +1010,7 @@ export default function Sidebar() {
               data-tooltip="Buku Induk Siswa"
             >
               <Icon
-                src="/icons/book-white.svg"
+                src="/icons/books.svg"
                 className={`icon flex-shrink-0 ${isCollapsed ? "mr-0" : ""}`}
                 aria-hidden="true"
               />
@@ -1020,7 +1034,7 @@ export default function Sidebar() {
                     style={{ pointerEvents: "none" }}
                   >
                     <Icon
-                      src="/icons/lock-white.svg"
+                      src="/icons/book-white.svg"
                       className="icon"
                       aria-hidden="true"
                       style={{ opacity: 0.6 }}
@@ -1035,7 +1049,7 @@ export default function Sidebar() {
                     style={{ pointerEvents: "none" }}
                   >
                     <Icon
-                      src="/icons/lock-white.svg"
+                      src="/icons/list.svg"
                       className="icon"
                       aria-hidden="true"
                       style={{ opacity: 0.6 }}
@@ -1050,7 +1064,7 @@ export default function Sidebar() {
                     style={{ pointerEvents: "none" }}
                   >
                     <Icon
-                      src="/icons/lock-white.svg"
+                      src="/icons/layout-4-white.svg"
                       className="icon"
                       aria-hidden="true"
                       style={{ opacity: 0.6 }}
@@ -1181,11 +1195,11 @@ export default function Sidebar() {
               onClick={handleLogout}
               data-tooltip="Keluar"
               className={`logout-link flex items-center ${
-                isCollapsed ? "w-10 h-10 p-0" : "px-3 py-2.5 text-sm"
-              } rounded-xl transition-all duration-200 transform-gpu origin-center text-rose-200 hover:text-rose-100 hover:bg-rose-500/20 border border-transparent w-full ${
                 isCollapsed
-                  ? "justify-center !transform-none"
-                  : "hover:scale-[1.02] justify-start"
+                  ? "w-10 h-10 p-0 hover:scale-110"
+                  : "px-3 py-2.5 text-sm hover:scale-[1.02]"
+              } rounded-xl transition-all duration-200 ease-out transform-gpu origin-center text-rose-200 hover:text-rose-100 hover:bg-rose-500/20 border border-transparent w-full ${
+                isCollapsed ? "justify-center" : "justify-start"
               }`}
             >
               <Icon

@@ -257,8 +257,9 @@
   justify-content: center !important;
   border-radius: 10px !important;
   border: 1px solid transparent !important;
-  transform: none !important;
+  transform-origin: center !important;
   transition:
+    transform 0.2s ease-out,
     background-color 0.15s ease,
     border-color 0.15s ease !important;
 }
@@ -271,10 +272,13 @@
   padding: 0 !important;
   margin: 2px auto !important;
   border: 1px solid transparent !important;
-  transform: none !important;
+  transform: scale(1.1) !important;
+  transform-origin: center !important;
+  background-color: rgba(255, 255, 255, 0.1) !important;
 }
 
-.sidebar.collapsed .list-item * {
+.sidebar.collapsed .list-item .disabled-link,
+.sidebar.collapsed .list-item .disabled-link:hover {
   transform: none !important;
 }
 
@@ -286,8 +290,8 @@
   width: 20px !important;
   height: 20px !important;
   margin: 0 !important;
-  transform: none !important;
-  transition: none !important;
+  transform-origin: center !important;
+  transition: transform 0.2s ease-out !important;
 }
 
 /* 4️⃣ SUBMENU (NORMAL MODE) */
@@ -319,6 +323,7 @@
   display: block;
   max-height: 500px; /* cukup besar supaya semua item muat */
   opacity: 1;
+  margin-top: 0.25rem;
 }
 
 .submenu a,
