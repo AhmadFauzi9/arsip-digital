@@ -274,9 +274,10 @@ export default function ArsipIjazahPage() {
         </div>
       </div>
 
-      {/* FILTER BAR & ACTIONS */}
-      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-4 border border-white/60 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* MAIN CARD: FILTER TOOLBAR & TABEL */}
+      <div className="glass-card bg-white/90 backdrop-blur-xl rounded-2xl p-5 md:p-6 border border-white/60 shadow-sm">
+        {/* BARIS FILTER & AKSI */}
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
           <Filters
             data={data}
             onFiltered={(newFilteredData) => {
@@ -311,20 +312,17 @@ export default function ArsipIjazahPage() {
             openModal={openModal}
           />
         </div>
-      </div>
 
-      {/* TABLE WRAPPER */}
-      <div className="glass-card bg-white/90 backdrop-blur-xl rounded-2xl p-4 sm:p-5 border border-white/60 shadow-sm">
-        <div className="container-ijazah-table border border-slate-200/80 rounded-xl sm:p-2 overflow-hidden shadow-sm bg-white">
-          <div className="overflow-x-auto">
-            <table className="ijazah-table w-full text-left border-collapse">
-              <thead className="bg-slate-50/90 backdrop-blur sticky top-0 border-b border-slate-200/80">
+        {/* CONTAINER TABEL */}
+        <div className="container-table">
+          <div className="container-ijazah-table">
+            <table className="ijazah-table">
+              <thead>
                 <tr>
-                  <th className="p-3 text-center w-10">
+                  <th>
                     <input
                       type="checkbox"
                       id="selectAll"
-                      className="rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer"
                       checked={
                         selectedItems.length > 0 &&
                         dataToDisplay.length > 0 &&
@@ -351,46 +349,25 @@ export default function ArsipIjazahPage() {
                       }}
                     />
                   </th>
-                  <th className="p-3 text-xs font-semibold text-slate-700 tracking-wider">
-                    No
-                  </th>
-                  <th className="p-3 text-xs font-semibold text-slate-700 tracking-wider">
-                    Nama
-                  </th>
-                  <th className="p-3 text-xs font-semibold text-slate-700 tracking-wider">
-                    NISN
-                  </th>
-                  <th className="p-3 text-xs font-semibold text-slate-700 tracking-wider">
-                    Kelas
-                  </th>
-                  <th className="p-3 text-xs font-semibold text-slate-700 tracking-wider">
-                    TTL
-                  </th>
-                  <th className="p-3 text-xs font-semibold text-slate-700 tracking-wider">
-                    Tahun Lulus
-                  </th>
-                  <th className="p-3 text-xs font-semibold text-slate-700 tracking-wider">
-                    No Ijazah
-                  </th>
-                  <th className="p-3 text-xs font-semibold text-slate-700 tracking-wider">
-                    No Keputusan
-                  </th>
-                  <th className="p-3 text-xs font-semibold text-slate-700 tracking-wider">
-                    Keterangan
-                  </th>
-                  <th
-                    colSpan={3}
-                    className="p-3 text-xs font-semibold text-slate-700 tracking-wider text-center"
-                  >
-                    Aksi
-                  </th>
+                  <th>No</th>
+                  <th>Nama</th>
+                  <th>NISN</th>
+                  <th>Kelas</th>
+                  <th>TTL</th>
+                  <th>Tahun Lulus</th>
+                  <th>No Ijazah</th>
+                  <th>No Keputusan</th>
+                  <th>Keterangan</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody id="tbody">{renderRows()}</tbody>
             </table>
           </div>
         </div>
-        <div className="pt-4 flex justify-center sm:justify-end">
+
+        {/* PAGINATION */}
+        <div className="mt-4 flex justify-center sm:justify-end">
           <Pagination
             totalItems={totalItems}
             itemsPerPage={itemsPerPageToUse}

@@ -27,13 +27,13 @@ export default function ToolbarActions({
   onUploadBatch,
 }) {
   return (
-    <div className="flex items-center gap-1.5 p-1 bg-slate-50/80 border border-slate-200/80 rounded-xl shadow-sm">
+    <div className="flex items-center gap-2 p-1 px-2 bg-gradient-to-tr from-violet-600 to-indigo-500 border border-slate-200/80 rounded-xl shadow-sm">
       {/* === UPLOAD SINGLE IJAZAH (seperti tombol Tambah Data Siswa) === */}
       <button
         id="uploadSingleIjazahBtn"
         title="Upload Single Ijazah"
         type="button"
-        className="p-2 rounded-lg text-slate-600 hover:text-violet-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
+        className="p-1 rounded-lg text-slate-100 hover:text-violet-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
         onClick={() => {
           if (typeof onUploadSingle === "function") onUploadSingle();
         }}
@@ -41,7 +41,7 @@ export default function ToolbarActions({
         <Icon
           src="/icons/upload-2.svg"
           alt="Upload Single"
-          className="w-4 h-4"
+          className="w-5 h-5"
         />
       </button>
 
@@ -50,7 +50,7 @@ export default function ToolbarActions({
         id="uploadBatchIjazahBtn"
         title="Upload Batch Ijazah"
         type="button"
-        className="p-2 rounded-lg text-slate-600 hover:text-violet-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
+        className="p-1 rounded-lg text-slate-100 hover:text-violet-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
         onClick={() => {
           if (typeof onUploadBatch === "function") onUploadBatch();
         }}
@@ -58,7 +58,7 @@ export default function ToolbarActions({
         <Icon
           src="/icons/upload-batch-alt.svg"
           alt="Upload Batch"
-          className="w-4 h-4"
+          className="w-5 h-5"
         />
       </button>
 
@@ -67,13 +67,13 @@ export default function ToolbarActions({
         id="editSelectedBtn"
         title="Edit Selected"
         type="button"
-        className="p-2 rounded-lg text-slate-600 hover:text-amber-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
+        className="p-1 rounded-lg text-slate-100 hover:text-amber-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
         onClick={() => {
           if (!selectedItems.length) {
             openModal(
               "info",
               "Pilih minimal 1 item untuk diedit",
-              "Peringatan"
+              "Peringatan",
             );
             return;
           }
@@ -83,7 +83,7 @@ export default function ToolbarActions({
         <Icon
           src="/icons/edit-report.svg"
           alt="Edit Selected"
-          className="w-4 h-4"
+          className="w-5 h-5"
         />
       </button>
 
@@ -92,7 +92,7 @@ export default function ToolbarActions({
         id="downloadSelectedBtn"
         title="Download ZIP Selected"
         type="button"
-        className="p-2 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
+        className="p-1 rounded-lg text-slate-100 hover:text-blue-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
         onClick={async () => {
           if (!selectedItems.length) {
             openModal("info", "Tidak ada data yang dipilih.", "Peringatan");
@@ -120,7 +120,7 @@ export default function ToolbarActions({
             safeOpenModal(
               "error",
               `Gagal download ZIP: ${err.message}`,
-              "Peringatan"
+              "Peringatan",
             );
           }
         }}
@@ -128,7 +128,7 @@ export default function ToolbarActions({
         <Icon
           src="/icons/zip-file.svg"
           alt="Download ZIP"
-          className="w-4 h-4"
+          className="w-5 h-5"
         />
       </button>
 
@@ -137,7 +137,7 @@ export default function ToolbarActions({
         id="exportExcelBtn"
         title="Download Excel Selected"
         type="button"
-        className="p-2 rounded-lg text-slate-600 hover:text-emerald-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
+        className="p-1 rounded-lg text-slate-100 hover:text-emerald-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
         onClick={async () => {
           if (!selectedItems.length) {
             openModal("info", "Tidak ada data yang dipilih.", "Peringatan");
@@ -164,16 +164,12 @@ export default function ToolbarActions({
             safeOpenModal(
               "error",
               `Gagal download Excel: ${err.message}`,
-              "Peringatan"
+              "Peringatan",
             );
           }
         }}
       >
-        <Icon
-          src="/icons/excel.svg"
-          alt="Download Excel"
-          className="w-4 h-4"
-        />
+        <Icon src="/icons/excel.svg" alt="Download Excel" className="w-5 h-5" />
       </button>
 
       {/* === DELETE BATCH (move to trash) === */}
@@ -181,14 +177,10 @@ export default function ToolbarActions({
         id="deleteSelectedBtn"
         title="Delete Selected"
         type="button"
-        className="p-2 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
+        className="p-1 rounded-lg text-slate-100 hover:text-rose-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
         onClick={() => {
           if (!selectedItems.length) {
-            safeOpenModal(
-              "info",
-              "Tidak ada data yang dipilih.",
-              "Peringatan"
-            );
+            safeOpenModal("info", "Tidak ada data yang dipilih.", "Peringatan");
             return;
           }
 
@@ -197,7 +189,7 @@ export default function ToolbarActions({
             buatPesanModal(
               "Yakin hapus",
               selectedItems.length,
-              " data yang dipilih?"
+              " data yang dipilih?",
             ),
             "Konfirmasi",
             async () => {
@@ -226,9 +218,9 @@ export default function ToolbarActions({
                   buatPesanModal(
                     selectedItems.length,
                     "Data ",
-                    "berhasil dihapus."
+                    "berhasil dihapus.",
                   ),
-                  "Berhasil"
+                  "Berhasil",
                 );
               } catch (error) {
                 safeCloseModal();
@@ -238,19 +230,19 @@ export default function ToolbarActions({
                     buatPesanModal(
                       "Gagal menghapus ",
                       selectedItems.length,
-                      " data."
+                      " data.",
                     ),
-                  "Peringatan"
+                  "Peringatan",
                 );
               }
-            }
+            },
           );
         }}
       >
         <Icon
           src="/icons/trash-list.svg"
           alt="Delete Selected"
-          className="w-4 h-4"
+          className="w-5 h-5"
         />
       </button>
     </div>
