@@ -295,7 +295,10 @@
 .submenu {
   font-size: 0.8rem !important;
   list-style: none;
-  padding-left: 20px;
+  padding-left: 12px !important;
+  padding-right: 8px !important;
+  width: 100%;
+  box-sizing: border-box;
   margin: 0;
   max-height: 0;
   opacity: 0;
@@ -322,9 +325,13 @@
 .submenu .disabled-link {
   display: flex;
   align-items: center;
-  padding: 0.5rem 0.6rem !important;
-  margin: 3px 0;
+  padding: 0.35rem 0.6rem !important;
+  margin: 1px 0;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 8px;
   font-size: 0.8rem !important;
+  transform-origin: center;
 
   -webkit-font-smoothing: antialiased; /* Umumnya sudah ada, tapi konfirmasi */
   -moz-osx-font-smoothing: grayscale;
@@ -378,6 +385,7 @@
 /* Efek lembut antar item submenu */
 .submenu.show li {
   animation: fadeInSubitem 0.3s ease forwards;
+  padding: 0.15rem 0;
 }
 
 @keyframes fadeInSubitem {
@@ -500,11 +508,6 @@
   transform: translateX(0);
   max-height: 500px; /* cukup besar agar semua item muat */
   pointer-events: auto;
-}
-
-/* Sedikit delay agar terasa lembut */
-.submenu.show li {
-  animation: fadeInItem 0.3s ease forwards;
 }
 
 /* Aturan Popout CSS (Posisi, Background, Shadow) */

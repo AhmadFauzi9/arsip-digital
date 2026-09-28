@@ -114,18 +114,18 @@ export default function Sidebar() {
     `flex items-center ${
       isCollapsed
         ? "w-10 h-10 p-0 transition-[background-color,border-color] duration-150"
-        : "px-3 py-2.5 text-sm transition-all duration-200"
+        : "px-3 py-2.5 text-sm transition-all duration-200 transform-gpu origin-center"
     } rounded-xl group w-full ${
       isCollapsed ? "justify-center" : "justify-start"
     } ${
       active
         ? `active bg-white/20 backdrop-blur-md border border-white/20 text-white font-medium shadow-sm hover:bg-white/25 ${
-            isCollapsed ? "!transform-none" : "translate-x-1"
+            isCollapsed ? "!transform-none" : "hover:scale-[1.02]"
           }`
         : `border border-transparent text-white/80 hover:text-white hover:bg-white/10 ${
             isCollapsed
               ? "!transform-none"
-              : "hover:translate-x-1"
+              : "hover:scale-[1.02]"
           }`
     }`;
 
@@ -133,18 +133,18 @@ export default function Sidebar() {
     `dropdown-toggle flex items-center ${
       isCollapsed
         ? "w-10 h-10 p-0 transition-[background-color,border-color] duration-150"
-        : "px-3 py-2.5 text-sm transition-all duration-200"
+        : "px-3 py-2.5 text-sm transition-all duration-200 transform-gpu origin-center"
     } rounded-xl group w-full ${
       isCollapsed ? "justify-center" : "justify-between"
     } ${
       active
         ? `active bg-white/20 backdrop-blur-md border border-white/20 text-white font-medium shadow-sm hover:bg-white/25 ${
-            isCollapsed ? "!transform-none" : "translate-x-1"
+            isCollapsed ? "!transform-none" : "hover:scale-[1.02]"
           }`
         : `border border-transparent text-white/80 hover:text-white hover:bg-white/10 ${
             isCollapsed
               ? "!transform-none"
-              : "hover:translate-x-1"
+              : "hover:scale-[1.02]"
           }`
     }`;
 
@@ -155,10 +155,10 @@ export default function Sidebar() {
             ? "active bg-indigo-50 text-indigo-700 font-bold border border-indigo-200 shadow-sm hover:bg-indigo-100/80 !transform-none"
             : "text-slate-700 hover:text-indigo-600 hover:bg-slate-100/80 font-medium !transform-none"
         }`
-      : `flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
+      : `flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 transform-gpu origin-center ${
           active
-            ? "active bg-white/25 backdrop-blur-md border border-white/25 text-white shadow-sm translate-x-1 hover:bg-white/30"
-            : "text-white/70 hover:text-white hover:bg-white/10 hover:translate-x-1"
+            ? "active bg-white/25 backdrop-blur-md border border-white/25 text-white shadow-sm hover:scale-[1.02] hover:bg-white/30"
+            : "text-white/70 hover:text-white hover:bg-white/10 hover:scale-[1.02]"
         }`;
 
   // =========================
@@ -716,7 +716,7 @@ export default function Sidebar() {
             </a>
             {!isCollapsed && (
               <ul
-                className={`submenu list-none p-0 m-0 space-y-0.5 ${
+                className={`submenu list-none p-0 pl-3 pr-2 m-0 space-y-0.5 w-full ${
                   openMenu === "raport" ? "show" : ""
                 } ${initialized ? "" : "no-transition"}`}
               >
@@ -802,7 +802,7 @@ export default function Sidebar() {
               </a>
               {!isCollapsed && (
                 <ul
-                  className={`submenu list-none p-0 m-0 space-y-0.5 ${
+                  className={`submenu list-none p-0 pl-3 pr-2 m-0 space-y-0.5 w-full ${
                     openMenu === "ijazah" ? "show" : ""
                   } ${initialized ? "" : "no-transition"}`}
                 >
@@ -916,7 +916,7 @@ export default function Sidebar() {
             </a>
             {!isCollapsed && (
               <ul
-                className={`submenu list-none p-0 m-0 space-y-0.5 ${
+                className={`submenu list-none p-0 pl-3 pr-2 m-0 space-y-0.5 w-full ${
                   openMenu === "skl" ? "show" : ""
                 } ${initialized ? "" : "no-transition"}`}
               >
@@ -1009,7 +1009,7 @@ export default function Sidebar() {
             </a>
             {!isCollapsed && (
               <ul
-                className={`submenu list-none p-0 m-0 space-y-0.5 ${
+                className={`submenu list-none p-0 pl-3 pr-2 m-0 space-y-0.5 w-full ${
                   openMenu === "induk siswa" ? "show" : ""
                 } ${initialized ? "" : "no-transition"}`}
               >
@@ -1095,7 +1095,7 @@ export default function Sidebar() {
               </a>
               {!isCollapsed && (
                 <ul
-                  className={`submenu list-none p-0 m-0 space-y-0.5 ${
+                  className={`submenu list-none p-0 pl-3 pr-2 m-0 space-y-0.5 w-full ${
                     openMenu === "settings" ? "show" : ""
                   } ${initialized ? "" : "no-transition"}`}
                 >
@@ -1182,10 +1182,10 @@ export default function Sidebar() {
               data-tooltip="Keluar"
               className={`logout-link flex items-center ${
                 isCollapsed ? "w-10 h-10 p-0" : "px-3 py-2.5 text-sm"
-              } rounded-xl transition-all duration-200 text-rose-200 hover:text-rose-100 hover:bg-rose-500/20 border border-transparent w-full ${
+              } rounded-xl transition-all duration-200 transform-gpu origin-center text-rose-200 hover:text-rose-100 hover:bg-rose-500/20 border border-transparent w-full ${
                 isCollapsed
                   ? "justify-center !transform-none"
-                  : "hover:translate-x-1 justify-start"
+                  : "hover:scale-[1.02] justify-start"
               }`}
             >
               <Icon
