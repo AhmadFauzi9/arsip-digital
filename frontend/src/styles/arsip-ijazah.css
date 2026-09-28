@@ -74,12 +74,6 @@
   margin-left: auto;
 }
 
-#searchInput,
-#filterKeterangan {
-  width: 280px !important;
-  max-width: 280px !important;
-}
-
 .container .card .container-table .filters {
   display: flex;
 }

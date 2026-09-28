@@ -60,7 +60,7 @@ export default function Filters({
   // --- AKHIR LOGIKA PEMBUATAN DAN PENGURUTAN OPSI FILTER ---
 
   return (
-    <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+    <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 min-w-0">
       <ItemsPerPageSelector
         itemsPerPage={itemsPerPage}
         totalFilteredItems={totalFilteredItems}
@@ -71,7 +71,7 @@ export default function Filters({
       <select
         id="sortSelect"
         onChange={handleSort}
-        className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
+        className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
       >
         <option value="">Urutkan</option>
         <option value="NamaSiswa">Nama A → Z</option>
@@ -83,7 +83,7 @@ export default function Filters({
       <select
         id="filterKelas"
         onChange={handleFilterKelas}
-        className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
+        className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
       >
         <option value="">Semua Kelas</option>
         {classOptions.map((k) => (
@@ -97,7 +97,7 @@ export default function Filters({
       <select
         id="filterTahun"
         onChange={handleFilterTahun}
-        className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
+        className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
       >
         <option value="">Semua Tahun</option>
         {yearOptions.map((t) => (
@@ -113,7 +113,7 @@ export default function Filters({
         type="text"
         placeholder="Filter keterangan..."
         onChange={handleFilterKet}
-        className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 placeholder-slate-400 outline-none focus:bg-white focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all shadow-sm w-44 sm:w-56"
+        className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 placeholder-slate-400 outline-none focus:bg-white focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all shadow-sm w-28 sm:w-36 md:w-44 min-w-[110px] max-w-[170px]"
       />
     </div>
   );

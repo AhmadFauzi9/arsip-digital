@@ -27,7 +27,7 @@ export default function ToolbarActions({
   onUploadBatch,
 }) {
   return (
-    <div className="flex items-center gap-2 p-1 px-2 bg-gradient-to-tr from-violet-600 to-indigo-500 border border-slate-200/80 rounded-xl shadow-sm">
+    <div className="flex items-center gap-1.5 p-1 px-2 bg-gradient-to-tr from-violet-600 to-indigo-500 border border-slate-200/80 rounded-xl shadow-sm flex-shrink-0">
       {/* === UPLOAD SINGLE IJAZAH (seperti tombol Tambah Data Siswa) === */}
       <button
         id="uploadSingleIjazahBtn"

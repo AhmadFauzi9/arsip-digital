@@ -249,26 +249,26 @@ export default function ArsipIjazahPage() {
   return (
     <div className="w-full space-y-6">
       {/* HEADER */}
-      <div className="glass-card flex bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 flex flex-wrap justify-between items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
+      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-4 sm:px-6 sm:py-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 flex flex-wrap justify-between items-center gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20 flex-shrink-0">
             <img
               src="/icons/archive-white.svg"
               alt="Arsip"
               className="w-5 h-5"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-xl font-bold text-slate-800">Arsip Ijazah</h1>
             <Breadcrumb />
           </div>
         </div>
-        <div className="w-full sm:w-80 sm:justify-end md:w-96 lg:w-1/3 xl:w-1/4">
+        <div className="w-full sm:w-auto max-w-xs sm:max-w-sm flex-1 sm:flex-initial">
           <input
             type="text"
             id="searchInput"
-            className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all shadow-sm"
-            placeholder="Cari Nama / NISN / Kelas / TTL / No Ijazah..."
+            className="w-full box-border px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all shadow-sm"
+            placeholder="Cari..."
             onChange={handleSearch}
           />
         </div>
@@ -277,7 +277,7 @@ export default function ArsipIjazahPage() {
       {/* MAIN CARD: FILTER TOOLBAR & TABEL */}
       <div className="glass-card bg-white/90 backdrop-blur-xl rounded-2xl p-5 md:p-6 border border-white/60 shadow-sm">
         {/* BARIS FILTER & AKSI */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 w-full mb-4">
           <Filters
             data={data}
             onFiltered={(newFilteredData) => {
