@@ -263,12 +263,12 @@ export default function ArsipIjazahPage() {
             <Breadcrumb />
           </div>
         </div>
-        <div className="w-full sm:w-auto max-w-xs sm:max-w-sm flex-1 sm:flex-initial">
+        <div className="w-full sm:w-auto flex-1 max-w-sm sm:max-w-xs">
           <input
             type="text"
             id="searchInput"
             className="w-full box-border px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all shadow-sm"
-            placeholder="Cari..."
+            placeholder="Cari Nama / NISN / Kelas / TTL / No Ijazah..."
             onChange={handleSearch}
           />
         </div>
