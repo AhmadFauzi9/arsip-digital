@@ -529,7 +529,7 @@ export default function Sidebar() {
         ref={toggleBtnRef}
         type="button"
         onClick={handleToggleSidebar}
-        className="fixed top-16 z-[99999] w-8 h-8 rounded-full bg-[#22205e] border border-slate-200/150 shadow-[0_4px_16px_rgba(35,34,90,0.12)] flex items-center justify-center hover:shadow-[0_8px_24px_rgba(35,34,90,0.18)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
+        className="fixed top-16 z-[99999] w-8 h-8 rounded-full bg-white border border-slate-200/150 shadow-[0_4px_16px_rgba(35,34,90,0.12)] flex items-center justify-center hover:shadow-[0_8px_24px_rgba(35,34,90,0.18)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
         style={{
           left: isCollapsed ? "72px" : "235px",
           transition: "all 0.35s cubic-bezier(0.32, 0.72, 0, 1)",
