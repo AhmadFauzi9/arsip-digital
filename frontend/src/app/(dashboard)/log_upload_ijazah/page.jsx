@@ -2,9 +2,10 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import Modal, { safeOpenModal, safeCloseModal } from "@/components/Modal";
 import { makeAuthenticatedRequest } from "@/utils/auth";
-import { convertDateToDDMMYYYY } from "@/utils/formatter";
+import { convertDateToDDMMYYYY, formatDateTime } from "@/utils/formatter";
 import { exportLogToExcel } from "@/utils/exportLogExcel";
 import Pagination from "@/components/Pagination";
 import ToolbarLogActions from "@/components/logs/ToolbarLogActions";
@@ -38,7 +39,11 @@ function getStatusBadge(statusRaw, sukses = 0, gagal = 0) {
       </span>
     );
   }
-  if (s === "gagal sebagian" || s === "completed with errors" || (sukses > 0 && gagal > 0)) {
+  if (
+    s === "gagal sebagian" ||
+    s === "completed with errors" ||
+    (sukses > 0 && gagal > 0)
+  ) {
     return (
       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
         <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
@@ -46,7 +51,11 @@ function getStatusBadge(statusRaw, sukses = 0, gagal = 0) {
       </span>
     );
   }
-  if (s === "gagal total" || s.startsWith("failed") || (gagal > 0 && sukses === 0)) {
+  if (
+    s === "gagal total" ||
+    s.startsWith("failed") ||
+    (gagal > 0 && sukses === 0)
+  ) {
     return (
       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
         <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
@@ -67,7 +76,8 @@ export default function LogUploadedPage() {
   const [filtered, setFiltered] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState(new Set());
-  const [expandedBatchIds, setExpandedBatchIds] = useState(new Set());
+  const [selectedDetailBatch, setSelectedDetailBatch] = useState(null);
+  const [mounted, setMounted] = useState(false);
   const selectAllRef = useRef(null);
 
   // === Filter states ===
@@ -105,6 +115,7 @@ export default function LogUploadedPage() {
   }, []);
 
   useEffect(() => {
+    setMounted(true);
     const savedCollapsed = localStorage.getItem("sidebarCollapsed") === "true";
     setIsSidebarCollapsed(savedCollapsed);
     fetchData();
@@ -112,7 +123,27 @@ export default function LogUploadedPage() {
 
   useEffect(() => {
     applyFilters();
-  }, [logData, filterAlasan, filterTahun, filterBulan, filterTanggal, sortBy, search]);
+  }, [
+    logData,
+    filterAlasan,
+    filterTahun,
+    filterBulan,
+    filterTanggal,
+    sortBy,
+    search,
+  ]);
+
+  // === Kunci scroll body saat modal terbuka ===
+  useEffect(() => {
+    if (selectedDetailBatch) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "unset";
+    }
+    return () => {
+      document.body.style.overflow = "unset";
+    };
+  }, [selectedDetailBatch]);
 
   // === FETCH DATA ===
   async function fetchData() {
@@ -121,7 +152,7 @@ export default function LogUploadedPage() {
       // Mengambil daftar master batch log yang memuat child files
       const result = await makeAuthenticatedRequest(
         "/api/log_uploaded/log_batch_ijazahs/list",
-        { method: "GET" }
+        { method: "GET" },
       );
       let list = [];
       if (Array.isArray(result?.data)) {
@@ -147,14 +178,6 @@ export default function LogUploadedPage() {
     setSelectedIds(new Set());
   };
 
-  const toggleExpand = (batchId) => {
-    setExpandedBatchIds((prev) => {
-      const next = new Set(prev);
-      next.has(batchId) ? next.delete(batchId) : next.add(batchId);
-      return next;
-    });
-  };
-
   // === FILTERS ===
   function applyFilters() {
     let arr = Array.isArray(logData) ? [...logData] : [];
@@ -163,19 +186,35 @@ export default function LogUploadedPage() {
 
     if (kw) {
       arr = arr.filter((it) => {
-        const b = (safeGet(it, "BatchID", "batch_id") || "").toString().toLowerCase();
-        const fn = (safeGet(it, "FileName", "nama_file", "NamaFile") || "").toString().toLowerCase();
-        const m = (safeGet(it, "Message", "message", "Keterangan") || "").toString().toLowerCase();
-        const s = (safeGet(it, "Status", "status") || "").toString().toLowerCase();
+        const b = (safeGet(it, "BatchID", "batch_id") || "")
+          .toString()
+          .toLowerCase();
+        const fn = (safeGet(it, "FileName", "nama_file", "NamaFile") || "")
+          .toString()
+          .toLowerCase();
+        const m = (safeGet(it, "Message", "message", "Keterangan") || "")
+          .toString()
+          .toLowerCase();
+        const s = (safeGet(it, "Status", "status") || "")
+          .toString()
+          .toLowerCase();
 
         // Match batch level
-        if (b.includes(kw) || fn.includes(kw) || m.includes(kw) || s.includes(kw)) return true;
+        if (
+          b.includes(kw) ||
+          fn.includes(kw) ||
+          m.includes(kw) ||
+          s.includes(kw)
+        )
+          return true;
 
         // Match nested files
         const files = safeGet(it, "Files", "files") || [];
         return files.some((f) => {
           const cfn = (safeGet(f, "NamaFile", "nama_file") || "").toLowerCase();
-          const cfk = (safeGet(f, "Keterangan", "keterangan") || "").toLowerCase();
+          const cfk = (
+            safeGet(f, "Keterangan", "keterangan") || ""
+          ).toLowerCase();
           return cfn.includes(kw) || cfk.includes(kw);
         });
       });
@@ -186,7 +225,7 @@ export default function LogUploadedPage() {
         (safeGet(it, "Message", "message", "Keterangan") || "")
           .toString()
           .toLowerCase()
-          .includes(alasanKw)
+          .includes(alasanKw),
       );
     }
 
@@ -197,7 +236,7 @@ export default function LogUploadedPage() {
           "StartTime",
           "start_time",
           "CreatedAt",
-          "created_at"
+          "created_at",
         );
         const dt = new Date(t);
         if (isNaN(dt)) return false;
@@ -211,17 +250,23 @@ export default function LogUploadedPage() {
 
     if (sortBy === "NamaFileAsc" || sortBy === "NamaFileDesc") {
       arr.sort((a, b) => {
-        const ma = (safeGet(a, "FileName", "nama_file", "NamaFile") || "").toString();
-        const mb = (safeGet(b, "FileName", "nama_file", "NamaFile") || "").toString();
-        return sortBy === "NamaFileAsc" ? ma.localeCompare(mb) : mb.localeCompare(ma);
+        const ma = (
+          safeGet(a, "FileName", "nama_file", "NamaFile") || ""
+        ).toString();
+        const mb = (
+          safeGet(b, "FileName", "nama_file", "NamaFile") || ""
+        ).toString();
+        return sortBy === "NamaFileAsc"
+          ? ma.localeCompare(mb)
+          : mb.localeCompare(ma);
       });
     } else if (sortBy === "StartTimeAsc" || sortBy === "StartTimeDesc") {
       arr.sort((a, b) => {
         const ta = new Date(
-          safeGet(a, "StartTime", "start_time", "CreatedAt", "created_at") || 0
+          safeGet(a, "StartTime", "start_time", "CreatedAt", "created_at") || 0,
         );
         const tb = new Date(
-          safeGet(b, "StartTime", "start_time", "CreatedAt", "created_at") || 0
+          safeGet(b, "StartTime", "start_time", "CreatedAt", "created_at") || 0,
         );
         return sortBy === "StartTimeAsc" ? ta - tb : tb - ta;
       });
@@ -234,7 +279,11 @@ export default function LogUploadedPage() {
   }
 
   const selectedItemsArray = Array.from(selectedIds)
-    .map((id) => (Array.isArray(logData) ? logData : []).find((r) => (r.ID ?? r.id) === id))
+    .map((id) =>
+      (Array.isArray(logData) ? logData : []).find(
+        (r) => (r.ID ?? r.id) === id,
+      ),
+    )
     .filter(Boolean);
 
   // === Pagination Logic ===
@@ -282,7 +331,7 @@ export default function LogUploadedPage() {
   useEffect(() => {
     if (selectAllRef.current) {
       const visibleSelectedCount = dataToDisplay.filter((d) =>
-        selectedIds.has(d.ID ?? d.id)
+        selectedIds.has(d.ID ?? d.id),
       ).length;
       const totalVisible = dataToDisplay.length;
       selectAllRef.current.indeterminate =
@@ -300,7 +349,11 @@ export default function LogUploadedPage() {
         : filtered;
 
     if (dataToMap.length === 0) {
-      safeOpenModal("info", "Tidak ada data yang dapat diekspor.", "Peringatan");
+      safeOpenModal(
+        "info",
+        "Tidak ada data yang dapat diekspor.",
+        "Peringatan",
+      );
       return;
     }
 
@@ -309,15 +362,25 @@ export default function LogUploadedPage() {
 
     dataToMap.forEach((batch) => {
       const batchId = safeGet(batch, "BatchID", "batch_id") || "-";
-      const batchFileName = safeGet(batch, "FileName", "nama_file", "NamaFile") || "-";
+      const batchFileName =
+        safeGet(batch, "FileName", "nama_file", "NamaFile") || "-";
       const status = safeGet(batch, "Status", "status") || "-";
       const totalFiles = safeGet(batch, "TotalFiles", "total_files") || 0;
       const sukses = safeGet(batch, "FilesSukses", "files_sukses") || 0;
       const gagal = safeGet(batch, "FilesGagal", "files_gagal") || 0;
       const batchMessage = safeGet(batch, "Message", "message") || "-";
-      const rawDate = safeGet(batch, "StartTime", "start_time", "CreatedAt", "created_at");
-      const formattedDate = rawDate ? convertDateToDDMMYYYY(rawDate, true) : "-";
-      const uploader = safeGet(batch, "UploadedBy", "uploaded_by") === 1 ? "admin" : "user";
+      const rawDate = safeGet(
+        batch,
+        "StartTime",
+        "start_time",
+        "CreatedAt",
+        "created_at",
+      );
+      const formattedDate = rawDate
+        ? convertDateToDDMMYYYY(rawDate, true)
+        : "-";
+      const uploader =
+        safeGet(batch, "UploadedBy", "uploaded_by") === 1 ? "admin" : "user";
       const files = safeGet(batch, "Files", "files") || [];
 
       if (files.length === 0) {
@@ -347,7 +410,8 @@ export default function LogUploadedPage() {
             Gagal: gagal,
             "Nama File Detail": safeGet(f, "NamaFile", "nama_file") || "-",
             "Status File": safeGet(f, "Status", "status") || "-",
-            "Keterangan / Alasan": safeGet(f, "Keterangan", "keterangan") || batchMessage,
+            "Keterangan / Alasan":
+              safeGet(f, "Keterangan", "keterangan") || batchMessage,
             "Tanggal Upload": formattedDate,
             Uploader: uploader,
           });
@@ -375,7 +439,7 @@ export default function LogUploadedPage() {
         try {
           await makeAuthenticatedRequest(
             `/api/log_uploaded/log_batch_ijazahs/delete/${id}`,
-            { method: "DELETE" }
+            { method: "DELETE" },
           );
           await onActionSuccess();
           safeCloseModal();
@@ -384,7 +448,7 @@ export default function LogUploadedPage() {
           safeCloseModal();
           safeOpenModal("error", err.message || "Gagal hapus.", "Error");
         }
-      }
+      },
     );
   }
 
@@ -398,16 +462,20 @@ export default function LogUploadedPage() {
         try {
           await makeAuthenticatedRequest(
             `/api/log_uploaded/log_ijazahs/delete/${fileId}`,
-            { method: "DELETE" }
+            { method: "DELETE" },
           );
           await onActionSuccess();
           safeCloseModal();
           safeOpenModal("info", "Catatan file log berhasil dihapus.", "Sukses");
         } catch (err) {
           safeCloseModal();
-          safeOpenModal("error", err.message || "Gagal menghapus file log.", "Error");
+          safeOpenModal(
+            "error",
+            err.message || "Gagal menghapus file log.",
+            "Error",
+          );
         }
-      }
+      },
     );
   }
 
@@ -432,9 +500,13 @@ export default function LogUploadedPage() {
     return dataToDisplay.map((item, idx) => {
       const id = item.ID ?? item.id;
       const batchId = safeGet(item, "BatchID", "batch_id");
-      const fileName = safeGet(item, "FileName", "nama_file", "NamaFile") || "-";
-      const files = Array.isArray(item.files) ? item.files : Array.isArray(item.Files) ? item.Files : safeGet(item, "files", "Files") || [];
-      const isExpanded = expandedBatchIds.has(batchId);
+      const fileName =
+        safeGet(item, "FileName", "nama_file", "NamaFile") || "-";
+      const files = Array.isArray(item.files)
+        ? item.files
+        : Array.isArray(item.Files)
+          ? item.Files
+          : safeGet(item, "files", "Files") || [];
       const displayIndex = startIndex + idx + 1;
       const rowClass = displayIndex % 2 !== 0 ? "row-even" : "row-odd";
       const totalFiles = safeGet(item, "TotalFiles", "total_files") || 0;
@@ -442,9 +514,20 @@ export default function LogUploadedPage() {
       const sukses = safeGet(item, "FilesSukses", "files_sukses") || 0;
       const gagal = safeGet(item, "FilesGagal", "files_gagal") || 0;
       const status = safeGet(item, "Status", "status");
-      const message = safeGet(item, "keterangan", "Keterangan", "message", "Message") || "-";
+      const message =
+        safeGet(item, "keterangan", "Keterangan", "message", "Message") || "-";
       const itemType = safeGet(item, "type", "Type");
-      const isMultiFileBatch = (itemType === "batch" || totalFiles > 1) && (totalFiles > 1 || files.length > 1);
+      const isMultiFileBatch =
+        (itemType === "batch" || totalFiles > 1) &&
+        (totalFiles > 1 || files.length > 1);
+      const isFailed =
+        String(status || "")
+          .toLowerCase()
+          .includes("gagal") ||
+        String(status || "")
+          .toLowerCase()
+          .includes("fail") ||
+        gagal > 0;
 
       return (
         <React.Fragment key={id || idx}>
@@ -464,134 +547,115 @@ export default function LogUploadedPage() {
               />
             </td>
             <td style={{ textAlign: "center" }}>{displayIndex}</td>
-            <td className="font-mono text-xs font-semibold text-slate-800">{batchId}</td>
-            <td className="font-medium text-xs text-slate-700 max-w-[180px] truncate" title={fileName}>
+            <td className="font-mono text-xs font-semibold text-slate-800">
+              {batchId}
+            </td>
+            <td
+              className="font-medium text-xs text-slate-700 max-w-[180px] truncate"
+              title={fileName}
+            >
               {fileName}
             </td>
-            <td style={{ textAlign: "center" }}>{getStatusBadge(status, sukses, gagal)}</td>
+            <td style={{ textAlign: "center" }}>
+              {getStatusBadge(status, sukses, gagal)}
+            </td>
             <td style={{ textAlign: "center" }}>{totalFiles}</td>
             <td style={{ textAlign: "center" }}>{processed}</td>
-            <td style={{ textAlign: "center", color: "#059669", fontWeight: "600" }}>{sukses}</td>
-            <td style={{ textAlign: "center", color: gagal > 0 ? "#e11d48" : "#64748b", fontWeight: "600" }}>{gagal}</td>
+            <td
+              style={{
+                textAlign: "center",
+                color: "#059669",
+                fontWeight: "600",
+              }}
+            >
+              {sukses}
+            </td>
+            <td
+              style={{
+                textAlign: "center",
+                color: gagal > 0 ? "#e11d48" : "#64748b",
+                fontWeight: "600",
+              }}
+            >
+              {gagal}
+            </td>
             <td className="keterangan">
-              <div className="scrollbar-ket text-xs text-slate-600" title={message}>
+              <div
+                className="scrollbar-ket text-xs text-slate-600"
+                title={message}
+              >
                 {message}
               </div>
             </td>
             <td style={{ textAlign: "center" }}>
-              {convertDateToDDMMYYYY(safeGet(item, "StartTime", "start_time", "CreatedAt", "created_at"))}
+              {formatDateTime(
+                safeGet(
+                  item,
+                  "StartTime",
+                  "start_time",
+                  "CreatedAt",
+                  "created_at",
+                ),
+              )}
             </td>
             <td style={{ textAlign: "center" }}>
-              {safeGet(item, "UploadedBy", "uploaded_by") === 1 ? "admin" : "user"}
+              {safeGet(item, "UploadedBy", "uploaded_by") === 1
+                ? "admin"
+                : "user"}
             </td>
             <td className="btn-action">
-              <div className="flex items-center justify-center gap-1">
-                {isMultiFileBatch && (
+              <div className="flex items-center justify-center gap-1.5">
+                {isMultiFileBatch ? (
                   <button
                     type="button"
-                    className="px-2 py-1 text-xs font-medium rounded bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border border-indigo-200 transition"
-                    onClick={() => toggleExpand(batchId)}
-                    title={isExpanded ? "Sembunyikan detail file" : "Lihat rincian file"}
+                    className="p-1.5 rounded-lg text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 border border-indigo-200/80 transition-all shadow-sm flex items-center justify-center"
+                    onClick={() => setSelectedDetailBatch(item)}
+                    title="Lihat Rincian File Batch"
                   >
-                    {isExpanded ? "Tutup" : "Detail"}
+                    <Icon
+                      src="/icons/info-circle.svg"
+                      className="w-4 h-4 bg-indigo-600"
+                    />
+                  </button>
+                ) : isFailed ? (
+                  <button
+                    type="button"
+                    className="p-1.5 rounded-lg text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 border border-indigo-200/80 transition-all shadow-sm flex items-center justify-center"
+                    onClick={() => setSelectedDetailBatch(item)}
+                    title="Lihat Rincian Upload Gagal"
+                  >
+                    <Icon
+                      src="/icons/info-circle.svg"
+                      className="w-4 h-4 bg-indigo-600"
+                    />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    className="p-1.5 rounded-lg opacity-30 cursor-not-allowed text-slate-400 border border-slate-200 bg-slate-50 transition-all flex items-center justify-center"
+                    title="Upload berhasil (tidak ada rincian kesalahan)"
+                  >
+                    <Icon
+                      src="/icons/info-circle.svg"
+                      className="w-4 h-4 bg-slate-400"
+                    />
                   </button>
                 )}
                 <button
-                  className="btn-delete p-1"
+                  className="btn-delete p-1.5"
                   title="Hapus Batch Log"
                   onClick={() => handleDeleteBatch(id)}
                 >
-                  <Icon src="/icons/delete-red.svg" alt="Hapus" className="w-4 h-4" />
+                  <Icon
+                    src="/icons/delete-red.svg"
+                    alt="Hapus"
+                    className="w-4 h-4"
+                  />
                 </button>
               </div>
             </td>
           </tr>
-
-          {/* Expandable Child Row (hanya jika ada batch dengan multi-file yang di-expand) */}
-          {isExpanded && (
-            <tr className="bg-slate-50/75 border-y border-indigo-100">
-              <td colSpan={13} className="p-4">
-                <div className="rounded-xl border border-indigo-100 bg-white p-4 shadow-sm">
-                  <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-indigo-600"></span>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-900">
-                        Rincian File dalam Batch: <span className="font-mono text-indigo-600 font-semibold">{batchId}</span>
-                      </h4>
-                    </div>
-                    <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
-                      Total: {files.length} file tercatat
-                    </span>
-                  </div>
-                  {files.length === 0 ? (
-                    <p className="text-xs text-slate-500 italic py-2 text-center">
-                      Tidak ada detail log file individual untuk batch ini.
-                    </p>
-                  ) : (
-                    <div className="overflow-x-auto rounded-lg border border-slate-200">
-                      <table className="w-full text-xs text-left border-collapse">
-                        <thead>
-                          <tr className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
-                            <th className="p-2.5 text-center w-12 font-semibold">No</th>
-                            <th className="p-2.5 font-semibold">Nama File</th>
-                            <th className="p-2.5 text-center w-28 font-semibold">Status</th>
-                            <th className="p-2.5 font-semibold">Keterangan Spesifik / Alasan Kegagalan</th>
-                            <th className="p-2.5 text-center w-36 font-semibold">Tanggal</th>
-                            <th className="p-2.5 text-center w-16 font-semibold">Aksi</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {files.map((file, fIdx) => {
-                            const fileId = file.ID ?? file.id;
-                            const fileName = safeGet(file, "nama_file", "NamaFile") || file.nama_file || file.NamaFile || "-";
-                            const status = safeGet(file, "status", "Status") || file.status || file.Status || "-";
-                            const keterangan = safeGet(file, "keterangan", "Keterangan") || file.keterangan || file.Keterangan || "-";
-                            const isSukses = String(status).toUpperCase() === "SUKSES";
-                            const fileDate = safeGet(file, "created_at", "CreatedAt", "start_time", "StartTime");
-                            return (
-                              <tr key={fileId || fIdx} className="hover:bg-slate-50/80 transition-colors">
-                                <td className="p-2.5 text-center text-slate-500">{fIdx + 1}</td>
-                                <td className="p-2.5 font-medium text-slate-800">{fileName}</td>
-                                <td className="p-2.5 text-center">
-                                  {isSukses ? (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 border border-emerald-300">
-                                      Sukses
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 border border-rose-300">
-                                      Gagal
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="p-2.5">
-                                  <span className={isSukses ? "text-emerald-700 font-medium" : "text-rose-600 font-medium"}>
-                                    {keterangan}
-                                  </span>
-                                </td>
-                                <td className="p-2.5 text-center text-slate-500">
-                                  {convertDateToDDMMYYYY(fileDate)}
-                                </td>
-                                <td className="p-2.5 text-center">
-                                  <button
-                                    type="button"
-                                    title="Hapus riwayat file"
-                                    onClick={() => handleDeleteChildFile(fileId)}
-                                    className="text-rose-500 hover:text-rose-700 p-1 rounded hover:bg-rose-50 transition"
-                                  >
-                                    ✕
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              </td>
-            </tr>
-          )}
         </React.Fragment>
       );
     });
@@ -610,7 +674,9 @@ export default function LogUploadedPage() {
             />
           </div>
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-slate-800">Log Upload Ijazah</h1>
+            <h1 className="text-xl font-bold text-slate-800">
+              Log Upload Ijazah
+            </h1>
             <Breadcrumb />
           </div>
         </div>
@@ -708,6 +774,340 @@ export default function LogUploadedPage() {
           />
         </div>
       </div>
+
+      {/* === MODAL RINCIAN FILE BATCH (PORTAL TO BODY) === */}
+      {mounted &&
+        selectedDetailBatch &&
+        createPortal(
+          (() => {
+            const modalBatchId =
+              safeGet(selectedDetailBatch, "BatchID", "batch_id") || "-";
+            const modalFileName =
+              safeGet(
+                selectedDetailBatch,
+                "FileName",
+                "nama_file",
+                "NamaFile",
+              ) || "-";
+            const modalTotalFiles =
+              safeGet(selectedDetailBatch, "TotalFiles", "total_files") || 0;
+            const modalSukses =
+              safeGet(selectedDetailBatch, "FilesSukses", "files_sukses") || 0;
+            const modalGagal =
+              safeGet(selectedDetailBatch, "FilesGagal", "files_gagal") || 0;
+            const modalFiles = Array.isArray(selectedDetailBatch.files)
+              ? selectedDetailBatch.files
+              : Array.isArray(selectedDetailBatch.Files)
+                ? selectedDetailBatch.Files
+                : safeGet(selectedDetailBatch, "files", "Files") || [];
+            const isBatchModal =
+              safeGet(selectedDetailBatch, "type", "Type") === "batch" ||
+              modalTotalFiles > 1 ||
+              modalFiles.length > 1;
+            const modalMessage =
+              safeGet(
+                selectedDetailBatch,
+                "keterangan",
+                "Keterangan",
+                "message",
+                "Message",
+              ) || "-";
+
+            return (
+              <div
+                className="fixed inset-0 z-[999999] w-screen h-screen bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4"
+                style={{
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  width: "100vw",
+                  height: "100vh",
+                }}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget)
+                    setSelectedDetailBatch(null);
+                }}
+              >
+                {!isBatchModal ? (
+                  /* COMPACT ALERT MODAL FOR SINGLE UPLOAD ERROR */
+                  <div
+                    className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="px-4 py-3 flex items-center justify-between bg-rose-50/40">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 text-rose-600 flex items-center justify-center flex-shrink-0">
+                          <Icon
+                            src="/icons/info-circle.svg"
+                            className="w-9 h-9"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h2 className="text-2xl font-bold text-slate-800">
+                              Detail
+                            </h2>
+                            <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100">
+                              {modalBatchId}
+                            </span>
+                          </div>
+                          <span
+                            className="text-[11px]  ml-0.5 text-slate-500 truncate max-w-md mt-0.5 leading-normal justify-start"
+                            title={modalFileName}
+                          >
+                            File:{" "}
+                            <span className="font-medium text-slate-700">
+                              {modalFileName}
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDetailBatch(null)}
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors text-xs font-semibold"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <div className="p-3 flex-1 flex flex-col space-y-3">
+                      <div className="p-3 rounded-xl bg-rose-50/80 border border-rose-200/80 text-rose-800 text-xs font-medium leading-relaxed break-words shadow-sm">
+                        {modalMessage ||
+                          "Tidak ada rincian keterangan kegagalan."}
+                      </div>
+                    </div>
+                    <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDetailBatch(null)}
+                        className="px-4 py-1.5 text-xs font-semibold rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all shadow-sm"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  /* BATCH DETAIL MODAL */
+                  <div
+                    className="bg-white rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {/* MODAL HEADER */}
+                    <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 flex items-center justify-center flex-shrink-0 shadow-sm">
+                          <Icon
+                            src="/icons/info-circle.svg"
+                            className="w-9 h-9 text-indigo-600"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h2 className="text-2xl font-bold text-slate-800">
+                              Detail
+                            </h2>
+                            <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100">
+                              {modalBatchId}
+                            </span>
+                          </div>
+                          <span
+                            className="text-[11px]  ml-0.5 text-slate-500 truncate max-w-md mt-0.5 leading-normal justify-start"
+                            title={modalFileName}
+                          >
+                            File:{" "}
+                            <span className="font-medium text-slate-700">
+                              {modalFileName}
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDetailBatch(null)}
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors text-xs font-semibold"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    {/* MODAL BODY */}
+                    <div className="p-3 flex-1 flex flex-col min-h-0 space-y-3 overflow-hidden">
+                      {/* SUMMARY STATS CHIPS */}
+                      <div className="flex items-center gap-2 flex-wrap text-xs">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
+                          <span>Total File:</span>
+                          <span className="font-bold text-slate-900">
+                            {modalTotalFiles}
+                          </span>
+                        </div>
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-medium">
+                          <span>Sukses:</span>
+                          <span className="font-bold text-emerald-800">
+                            {modalSukses}
+                          </span>
+                        </div>
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200/80 font-medium">
+                          <span>Gagal:</span>
+                          <span className="font-bold text-rose-800">
+                            {modalGagal}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* TABLE CONTAINER WITH SINGLE SCROLL */}
+                      <div className="flex-1 min-h-0 max-h-[48vh] overflow-y-auto rounded-xl border border-slate-200 bg-white [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-slate-300 hover:[&::-webkit-scrollbar-thumb]:bg-slate-400 [&::-webkit-scrollbar-thumb]:rounded-full">
+                        {modalFiles.length === 0 ? (
+                          <div className="p-8 text-center text-xs text-slate-500 italic">
+                            Tidak ada detail file individual untuk batch ini.
+                          </div>
+                        ) : (
+                          <table className="w-full text-xs text-left border-collapse">
+                            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm border-b border-slate-200 text-slate-700">
+                              <tr>
+                                <th className="p-2.5 text-center w-12 font-semibold">
+                                  No
+                                </th>
+                                <th className="p-2.5 font-semibold">
+                                  Nama File
+                                </th>
+                                <th className="p-2.5 text-center w-24 font-semibold">
+                                  Status
+                                </th>
+                                <th className="p-2.5 font-semibold">
+                                  Keterangan / Alasan
+                                </th>
+                                <th className="p-2.5 text-center w-28 font-semibold">
+                                  Tanggal
+                                </th>
+                                <th className="p-2.5 text-center w-14 font-semibold">
+                                  Aksi
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {modalFiles.map((file, fIdx) => {
+                                const fileId = file.ID ?? file.id;
+                                const fileName =
+                                  safeGet(file, "nama_file", "NamaFile") ||
+                                  file.nama_file ||
+                                  file.NamaFile ||
+                                  "-";
+                                const status =
+                                  safeGet(file, "status", "Status") ||
+                                  file.status ||
+                                  file.Status ||
+                                  "-";
+                                const keterangan =
+                                  safeGet(file, "keterangan", "Keterangan") ||
+                                  file.keterangan ||
+                                  file.Keterangan ||
+                                  "-";
+                                const isSukses =
+                                  String(status).toUpperCase() === "SUKSES";
+                                const fileDate = safeGet(
+                                  file,
+                                  "created_at",
+                                  "CreatedAt",
+                                  "start_time",
+                                  "StartTime",
+                                );
+                                return (
+                                  <tr
+                                    key={fileId || fIdx}
+                                    className="hover:bg-slate-50/80 transition-colors"
+                                  >
+                                    <td className="p-2.5 text-center text-slate-500 font-mono text-[11px]">
+                                      {fIdx + 1}
+                                    </td>
+                                    <td className="p-2.5 font-medium text-slate-800 break-all">
+                                      {fileName}
+                                    </td>
+                                    <td className="p-2.5 text-center">
+                                      {isSukses ? (
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                          Sukses
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                          Gagal
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td className="p-2.5">
+                                      <span
+                                        className={
+                                          isSukses
+                                            ? "text-slate-600 text-xs"
+                                            : "text-rose-600 font-medium text-xs"
+                                        }
+                                      >
+                                        {keterangan}
+                                      </span>
+                                    </td>
+                                    <td className="p-2.5 text-center text-slate-500 text-[11px] whitespace-nowrap">
+                                      {formatDateTime(fileDate)}
+                                    </td>
+                                    <td className="p-2.5 text-center">
+                                      <button
+                                        type="button"
+                                        title="Hapus Log File"
+                                        onClick={async () => {
+                                          await handleDeleteChildFile(fileId);
+                                          setSelectedDetailBatch((prev) => {
+                                            if (!prev) return null;
+                                            const prevFiles = Array.isArray(
+                                              prev.files,
+                                            )
+                                              ? prev.files
+                                              : prev.Files || [];
+                                            const updatedFiles =
+                                              prevFiles.filter(
+                                                (f) =>
+                                                  (f.ID ?? f.id) !== fileId,
+                                              );
+                                            return {
+                                              ...prev,
+                                              files: updatedFiles,
+                                              Files: updatedFiles,
+                                            };
+                                          });
+                                        }}
+                                        className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition flex items-center justify-center mx-auto"
+                                      >
+                                        <Icon
+                                          src="/icons/delete-red.svg"
+                                          alt="Hapus"
+                                          className="w-3.5 h-3.5"
+                                        />
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* MODAL FOOTER */}
+                    <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDetailBatch(null)}
+                        className="px-4 py-1.5 text-xs font-semibold rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all shadow-sm"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })(),
+          document.body,
+        )}
 
       <Modal
         isOpen={modal.isOpen}

@@ -638,7 +638,7 @@ export default function Sidebar() {
               className={getMenuItemClass(isActive("/guru"))}
             >
               <Icon
-                src="/icons/teacher.svg"
+                src="/icons/toga.svg"
                 className={`icon flex-shrink-0 ${isCollapsed ? "mr-0" : ""}`}
                 aria-hidden="true"
               />
@@ -699,7 +699,7 @@ export default function Sidebar() {
               data-tooltip="Raport Siswa"
             >
               <Icon
-                src="/icons/certificates-white.svg"
+                src="/icons/list.svg"
                 className={`icon flex-shrink-0 ${isCollapsed ? "mr-0" : ""}`}
                 aria-hidden="true"
               />
@@ -803,7 +803,7 @@ export default function Sidebar() {
                 data-tooltip="Ijazah"
               >
                 <Icon
-                  src="/icons/certificate-3-white.svg"
+                  src="/icons/graduate.svg"
                   className={`icon flex-shrink-0 ${isCollapsed ? "mr-0" : ""}`}
                   aria-hidden="true"
                 />
