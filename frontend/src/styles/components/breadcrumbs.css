@@ -5,9 +5,9 @@
 
 /* --- Breadcrumb Styles --- */
 .breadcrumb-nav {
-  font-size: 0.8rem;
-  color: #6c757d;
-  padding-top: 0.3rem;
+  font-size: 0.75rem;
+  color: #64748b;
+  padding-top: 0.25rem;
 }
 
 .breadcrumb-list {
@@ -25,39 +25,40 @@
 }
 
 .breadcrumb-separator {
-  margin: 0 0.5rem;
-  color: #ccc;
-  font-weight: 300;
+  margin: 0 0.375rem;
+  color: #94a3b8;
+  font-weight: 500;
+  user-select: none;
 }
 
 .breadcrumb-link {
   text-decoration: none !important;
-  color: #6c757d;
-  transition: color 0.2s;
+  color: #64748b;
+  transition: color 0.15s ease;
   display: flex;
   align-items: center;
   font-weight: 500;
 }
 
 .breadcrumb-link:hover {
-  color: #004085; /* Warna biru utama Anda */
-  text-decoration: underline;
+  color: #7c3aed;
+  text-decoration: none;
 }
 
 .breadcrumb-link.current {
-  color: #004085;
-  font-weight: 700;
+  color: #6d28d9;
+  font-weight: 600;
   cursor: default;
   pointer-events: none;
 }
 
 .icon-breadcrumb-home {
-  background-color: #6c757d; /* Default gray */
+  background-color: #64748b; /* Default slate-500 */
   width: 14px;
   height: 14px;
 }
 .breadcrumb-link:hover .icon-breadcrumb-home {
-  background-color: #004085; /* Berubah biru saat hover */
+  background-color: #7c3aed; /* Berubah violet saat hover */
 }
 
 /* =================================================

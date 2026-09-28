@@ -71,30 +71,40 @@ const Breadcrumb = ({
   if (!breadcrumbItems.length) return null;
 
   return (
-    <nav className="breadcrumb-nav" aria-label="Breadcrumb">
-      <ol className="breadcrumb-list">
+    <nav className="breadcrumb-nav text-xs" aria-label="Breadcrumb">
+      <ol className="breadcrumb-list flex flex-wrap items-center p-0 m-0 list-none">
         {breadcrumbItems.map((item, index) => {
           const isLast = index === breadcrumbItems.length - 1;
 
           return (
             <li
               key={index}
-              className={`breadcrumb-item ${isLast ? "active" : ""}`}
+              className={`breadcrumb-item flex items-center ${isLast ? "active" : ""}`}
             >
               {/* Separator: Tampilkan jika bukan item pertama */}
-              {index > 0 && <span className="breadcrumb-separator">/</span>}
+              {index > 0 && (
+                <span className="breadcrumb-separator text-slate-400 font-medium mx-1.5 select-none">
+                  /
+                </span>
+              )}
 
               {isLast ? (
                 // Item Terakhir: Teks mati (bukan link)
-                <span className="breadcrumb-link current" aria-current="page">
+                <span
+                  className="breadcrumb-link current text-violet-700 font-semibold cursor-default"
+                  aria-current="page"
+                >
                   {item.label}
                 </span>
               ) : (
                 // Item Link Navigasi
-                <Link href={item.href} className="breadcrumb-link">
+                <Link
+                  href={item.href}
+                  className="breadcrumb-link text-slate-500 hover:text-violet-600 font-medium transition-colors inline-flex items-center"
+                >
                   {/* Khusus item pertama, cek jika ada icon */}
                   {index === 0 && item.icon ? (
-                    <Icon src={item.icon} className="icon-breadcrumb-home" />
+                    <Icon src={item.icon} className="icon-breadcrumb-home w-3.5 h-3.5" />
                   ) : (
                     item.label
                   )}

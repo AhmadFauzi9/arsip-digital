@@ -249,7 +249,7 @@ export default function ArsipIjazahPage() {
   return (
     <div className="w-full space-y-6">
       {/* HEADER */}
-      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 flex flex-wrap justify-between items-center gap-4">
+      <div className="glass-card flex bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 flex flex-wrap justify-between items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
             <img
@@ -263,11 +263,11 @@ export default function ArsipIjazahPage() {
             <Breadcrumb />
           </div>
         </div>
-        <div className="w-full sm:w-80">
+        <div className="w-full sm:w-80 sm:justify-end md:w-96 lg:w-1/3 xl:w-1/4">
           <input
             type="text"
             id="searchInput"
-            className="w-full px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all shadow-sm"
+            className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all shadow-sm"
             placeholder="Cari Nama / NISN / Kelas / TTL / No Ijazah..."
             onChange={handleSearch}
           />
@@ -277,7 +277,7 @@ export default function ArsipIjazahPage() {
       {/* MAIN CARD: FILTER TOOLBAR & TABEL */}
       <div className="glass-card bg-white/90 backdrop-blur-xl rounded-2xl p-5 md:p-6 border border-white/60 shadow-sm">
         {/* BARIS FILTER & AKSI */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
           <Filters
             data={data}
             onFiltered={(newFilteredData) => {
@@ -367,7 +367,7 @@ export default function ArsipIjazahPage() {
         </div>
 
         {/* PAGINATION */}
-        <div className="mt-4 flex justify-center sm:justify-end">
+        <div className="mt-4 flex justify-center sm:justify-start">
           <Pagination
             totalItems={totalItems}
             itemsPerPage={itemsPerPageToUse}
