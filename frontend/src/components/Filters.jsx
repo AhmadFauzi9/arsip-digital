@@ -60,7 +60,7 @@ export default function Filters({
   // --- AKHIR LOGIKA PEMBUATAN DAN PENGURUTAN OPSI FILTER ---
 
   return (
-    <div className="container-filters">
+    <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
       <ItemsPerPageSelector
         itemsPerPage={itemsPerPage}
         totalFilteredItems={totalFilteredItems}
@@ -68,16 +68,24 @@ export default function Filters({
       />
 
       {/* 2. URUTKAN (Sort Select) */}
-      <select id="sortSelect" onChange={handleSort}>
-        <option value="">Short</option>
+      <select
+        id="sortSelect"
+        onChange={handleSort}
+        className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
+      >
+        <option value="">Urutkan</option>
         <option value="NamaSiswa">Nama A → Z</option>
         <option value="Kelas">Kelas A → Z</option>
         <option value="TahunLulus">Tahun Lulus</option>
       </select>
 
       {/* 3. FILTER KELAS (Menggunakan classOptions yang sudah diurutkan) */}
-      <select id="filterKelas" onChange={handleFilterKelas}>
-        <option value="">Kelas</option>
+      <select
+        id="filterKelas"
+        onChange={handleFilterKelas}
+        className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
+      >
+        <option value="">Semua Kelas</option>
         {classOptions.map((k) => (
           <option key={k} value={k}>
             {k}
@@ -86,8 +94,12 @@ export default function Filters({
       </select>
 
       {/* 4. FILTER TAHUN (Menggunakan yearOptions yang sudah diurutkan) */}
-      <select id="filterTahun" onChange={handleFilterTahun}>
-        <option value="">Tahun</option>
+      <select
+        id="filterTahun"
+        onChange={handleFilterTahun}
+        className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
+      >
+        <option value="">Semua Tahun</option>
         {yearOptions.map((t) => (
           <option key={t} value={t}>
             {t}
@@ -101,6 +113,7 @@ export default function Filters({
         type="text"
         placeholder="Filter keterangan..."
         onChange={handleFilterKet}
+        className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 placeholder-slate-400 outline-none focus:bg-white focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all shadow-sm w-44 sm:w-56"
       />
     </div>
   );

@@ -35,7 +35,7 @@ export default function ItemsPerPageSelector({
     <select
       value={displayValue}
       onChange={handleChange}
-      className="filter-select" // Sesuaikan styling jika perlu
+      className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
     >
       {ITEMS_PER_PAGE_OPTIONS.map((option) => (
         <option key={option} value={option}>
