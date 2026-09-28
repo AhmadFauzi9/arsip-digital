@@ -22,7 +22,9 @@ func ConnectDB() {
 		dbUser, dbPassword, dbHost, dbPort, dbName)
 
 	var err error
-	DB, err = gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	DB, err = gorm.Open(mysql.Open(dsn), &gorm.Config{
+		DisableForeignKeyConstraintWhenMigrating: true,
+	})
 
 	if err != nil {
 		panic("Gagal Koneksi Database: " + err.Error())

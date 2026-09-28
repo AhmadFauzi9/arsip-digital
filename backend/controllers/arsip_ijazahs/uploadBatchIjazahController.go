@@ -140,6 +140,7 @@ func UploadIjazahBatch(c *gin.Context) {
 	now := time.Now()
 	_ = config.DB.Create(&models.LogUploadBatchIjazah{
 		BatchID:        batchID,
+		FileName:       zipFile.Filename,
 		Status:         "processing",
 		TotalFiles:     totalFiles,
 		FilesProcessed: 0,
@@ -399,11 +400,14 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 	updateRedisProgress(batchID, "completed", totalFiles, totalFiles, len(sukses), len(gagal))
 
 	finalStatus := "selesai"
+	summaryMessage := "Semua file berhasil diverifikasi dan disimpan."
 	if len(gagal) > 0 {
 		if len(sukses) == 0 {
 			finalStatus = "gagal total"
+			summaryMessage = fmt.Sprintf("Semua file (%d) gagal diproses, periksa detail.", len(gagal))
 		} else {
 			finalStatus = "gagal sebagian"
+			summaryMessage = fmt.Sprintf("Terdapat %d file gagal diproses, periksa detail.", len(gagal))
 		}
 	}
 
@@ -414,7 +418,7 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 		"files_processed": len(sukses) + len(gagal),
 		"files_sukses":    len(sukses),
 		"files_gagal":     len(gagal),
-		"message":         fmt.Sprintf("Batch selesai. Sukses: %d, Gagal: %d", len(sukses), len(gagal)),
+		"message":         summaryMessage,
 		"finish_time":     &finishNow,
 	})
 }

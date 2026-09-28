@@ -529,7 +529,7 @@ export default function Sidebar() {
         ref={toggleBtnRef}
         type="button"
         onClick={handleToggleSidebar}
-        className="fixed top-16 z-[99999] w-8 h-8 rounded-full bg-white border border-slate-200/150 shadow-[0_4px_16px_rgba(35,34,90,0.12)] flex items-center justify-center hover:shadow-[0_8px_24px_rgba(35,34,90,0.18)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
+        className="fixed top-16 z-[9999] w-8 h-8 rounded-full bg-white border border-slate-200/150 shadow-[0_4px_16px_rgba(35,34,90,0.12)] flex items-center justify-center hover:shadow-[0_8px_24px_rgba(35,34,90,0.18)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
         style={{
           left: isCollapsed ? "72px" : "235px",
           transition: "all 0.35s cubic-bezier(0.32, 0.72, 0, 1)",
@@ -878,22 +878,6 @@ export default function Sidebar() {
                         aria-hidden="true"
                       />
                       <span className="description">Log Upload Ijazah</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/log_batch_ijazah"
-                      className={getSubmenuItemClass(
-                        isActive("/log_batch_ijazah"),
-                      )}
-                      data-tooltip="Log Batch Ijazah"
-                    >
-                      <Icon
-                        src="/icons/upload-batch-white.svg"
-                        className="icon"
-                        aria-hidden="true"
-                      />
-                      <span className="description">Log Batch Ijazah</span>
                     </Link>
                   </li>
                 </ul>
@@ -1302,16 +1286,6 @@ export default function Sidebar() {
                       className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Log Upload Ijazah</span>
-                  </Link>
-                  <Link
-                    href="/log_batch_ijazah"
-                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
-                  >
-                    <Icon
-                      src="/icons/upload-batch-white.svg"
-                      className="w-3.5 h-3.5 flex-shrink-0"
-                    />
-                    <span>Log Batch Ijazah</span>
                   </Link>
                 </div>
               )}

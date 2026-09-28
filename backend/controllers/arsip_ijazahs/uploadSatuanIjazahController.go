@@ -341,11 +341,12 @@ func UploadSatuanIjazah(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"error": friendly})
 			return
 		}
+		helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "GAGAL", dbErrText, userID, startTotal)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal proses upload & simpan: " + dbErrText})
 		return
 	}
 
-	// Tambahkan pencatatan log SUKSES
+	// Option A: Single upload dicatat ke LogUploadFileIjazah
 	helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "SUKSES", "Berhasil diupload dan disimpan", userID, startTotal)
 	helper.LogAudit(c, "CREATE", "IJAZAH", fmt.Sprintf("%d", data.ID), fmt.Sprintf("Upload Ijazah satuan: %s (NISN: %s)", data.NamaSiswa, data.NISN), data.NamaSiswa)
 	if uid, exists := c.Get("user_id"); exists {
