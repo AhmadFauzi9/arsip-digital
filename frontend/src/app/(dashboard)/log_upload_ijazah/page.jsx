@@ -31,42 +31,46 @@ function safeGet(item, ...keys) {
 
 function getStatusBadge(statusRaw, sukses = 0, gagal = 0) {
   const s = String(statusRaw || "").toLowerCase();
-  if (s === "selesai" || s === "completed" || (gagal === 0 && sukses > 0)) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-        Selesai Penuh
-      </span>
-    );
-  }
+  let displayStatus = "Gagal";
+  let badgeClass = "bg-rose-100 text-rose-700 border border-rose-300";
+
   if (
-    s === "gagal sebagian" ||
-    s === "completed with errors" ||
+    s.includes("parsial") ||
+    s.includes("sebagian") ||
+    s.includes("partial") ||
     (sukses > 0 && gagal > 0)
   ) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-        Selesai Sebagian
-      </span>
-    );
-  }
-  if (
-    s === "gagal total" ||
-    s.startsWith("failed") ||
+    displayStatus = "Parsial";
+    badgeClass = "bg-amber-100 text-amber-800 border border-amber-300";
+  } else if (
+    s === "sukses" ||
+    s === "success" ||
+    s === "selesai" ||
+    s === "completed" ||
+    (sukses > 0 && gagal === 0)
+  ) {
+    displayStatus = "Sukses";
+    badgeClass = "bg-emerald-100 text-emerald-700 border border-emerald-300";
+  } else if (
+    s === "gagal" ||
+    s === "failed" ||
+    s.startsWith("fail") ||
+    s.includes("gagal total") ||
     (gagal > 0 && sukses === 0)
   ) {
+    displayStatus = "Gagal";
+    badgeClass = "bg-rose-100 text-rose-700 border border-rose-300";
+  } else {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
-        <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-        Gagal
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 border border-sky-300">
+        Diproses
       </span>
     );
   }
+
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 border border-sky-300">
-      <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>
-      Diproses
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeClass}`}>
+      {displayStatus}
     </span>
   );
 }
@@ -696,7 +700,7 @@ export default function LogUploadedPage() {
       <div className="glass-card bg-white/90 backdrop-blur-xl rounded-2xl p-5 md:p-6 border border-white/60 shadow-sm">
         {/* BARIS FILTER & AKSI */}
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 w-full mb-4">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 min-w-0">
             <ItemsPerPageSelector
               itemsPerPage={itemsPerPage}
               totalFilteredItems={safeFiltered.length}

@@ -399,14 +399,14 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 
 	updateRedisProgress(batchID, "completed", totalFiles, totalFiles, len(sukses), len(gagal))
 
-	finalStatus := "selesai"
+	finalStatus := "SUKSES"
 	summaryMessage := "Semua file berhasil diverifikasi dan disimpan."
 	if len(gagal) > 0 {
 		if len(sukses) == 0 {
-			finalStatus = "gagal total"
+			finalStatus = "GAGAL"
 			summaryMessage = fmt.Sprintf("Semua file (%d) gagal diproses, periksa detail.", len(gagal))
 		} else {
-			finalStatus = "gagal sebagian"
+			finalStatus = "PARSIAL"
 			summaryMessage = fmt.Sprintf("Terdapat %d file gagal diproses, periksa detail.", len(gagal))
 		}
 	}

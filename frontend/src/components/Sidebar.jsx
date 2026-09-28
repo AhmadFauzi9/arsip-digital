@@ -675,7 +675,7 @@ export default function Sidebar() {
               className={getMenuItemClass(isActive("/berkas_siswa"))}
             >
               <Icon
-                src="/icons/list-check-2-white.svg"
+                src="/icons/report.svg"
                 className={`icon flex-shrink-0 ${isCollapsed ? "mr-0" : ""}`}
                 aria-hidden="true"
               />
@@ -699,7 +699,7 @@ export default function Sidebar() {
               data-tooltip="Raport Siswa"
             >
               <Icon
-                src="/icons/list.svg"
+                src="/icons/notebook.svg"
                 className={`icon flex-shrink-0 ${isCollapsed ? "mr-0" : ""}`}
                 aria-hidden="true"
               />
@@ -939,7 +939,7 @@ export default function Sidebar() {
                     data-tooltip="List SKL"
                   >
                     <Icon
-                      src="/icons/certificate-2-white.svg"
+                      src="/icons/list-check-2-white.svg"
                       className="icon"
                       aria-hidden="true"
                     />
@@ -953,7 +953,7 @@ export default function Sidebar() {
                     data-tooltip="Log Upload SKL"
                   >
                     <Icon
-                      src="/icons/copy-document-white.svg"
+                      src="/icons/double-document-white.svg"
                       className="icon"
                       aria-hidden="true"
                     />
@@ -1307,7 +1307,7 @@ export default function Sidebar() {
                     className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
-                      src="/icons/certificate-2-white.svg"
+                      src="/icons/list-check-2-white.svg"
                       className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>List SKL</span>
@@ -1317,7 +1317,7 @@ export default function Sidebar() {
                     className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
                     <Icon
-                      src="/icons/copy-document-white.svg"
+                      src="/icons/double-document-white.svg"
                       className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Log Upload SKL</span>

@@ -117,32 +117,36 @@ export default function ToolbarLogAction({
   };
 
   return (
-    <div className="container-filters">
-      <div className="toolbar-actions">
-        <button
-          id="exportExcelBtn"
-          onClick={handleExportClick}
-          title="Export Excel"
-        >
-          <Icon
-            src="/icons/excel.svg"
-            alt="Export Excel"
-            className="toolbar-button excel-icon"
-          />
-        </button>
+    <div className="flex items-center gap-1.5 p-1 px-2 bg-gradient-to-tr from-violet-600 to-indigo-500 border border-slate-200/80 rounded-xl shadow-sm flex-shrink-0">
+      {/* === DOWNLOAD EXCEL === */}
+      <button
+        id="exportExcelBtn"
+        onClick={handleExportClick}
+        title="Download Excel Selected"
+        type="button"
+        className="p-1 rounded-lg text-slate-100 hover:text-emerald-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
+      >
+        <Icon
+          src="/icons/excel.svg"
+          alt="Export Excel"
+          className="w-5 h-5"
+        />
+      </button>
 
-        <button
-          id="deleteSelectedBtn"
-          onClick={handleDeleteConfirm}
-          title="Hapus Terpilih"
-        >
-          <Icon
-            src="/icons/trash-list.svg"
-            alt="Hapus Terpilih"
-            className="toolbar-button delete-all-icon"
-          />
-        </button>
-      </div>
+      {/* === DELETE BATCH === */}
+      <button
+        id="deleteSelectedBtn"
+        onClick={handleDeleteConfirm}
+        title="Delete Selected"
+        type="button"
+        className="p-1 rounded-lg text-slate-100 hover:text-rose-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
+      >
+        <Icon
+          src="/icons/trash-list.svg"
+          alt="Hapus Terpilih"
+          className="w-5 h-5"
+        />
+      </button>
     </div>
   );
 }

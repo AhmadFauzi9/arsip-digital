@@ -46,8 +46,9 @@ export default function FilterLog({
       <select
         value={filter.sortBy || ""}
         onChange={(e) => onFilterChange("sortBy", e.target.value)}
+        className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
       >
-        <option value="">Short</option>
+        <option value="">Sort</option>
         <option value="NamaFileGagalAsc">Nama File A → Z</option>
         <option value="NamaFileGagalDesc">Nama File Z → A</option>
         <option value="StartTimeAsc">Tanggal Upload ↑</option>
@@ -58,6 +59,7 @@ export default function FilterLog({
       <select
         value={filter.tanggal || ""}
         onChange={(e) => onFilterChange("tanggal", e.target.value)}
+        className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
       >
         <option value="">Tanggal</option>
         {dates.map((d) => (
@@ -71,6 +73,7 @@ export default function FilterLog({
       <select
         value={filter.bulan || ""}
         onChange={(e) => onFilterChange("bulan", e.target.value)}
+        className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
       >
         <option value="">Bulan</option>
         {months.map((m) => (
@@ -84,6 +87,7 @@ export default function FilterLog({
       <select
         value={filter.tahun || ""}
         onChange={(e) => onFilterChange("tahun", e.target.value)}
+        className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer shadow-sm hover:bg-slate-100/70"
       >
         <option value="">Tahun</option>
         {years.map((y) => (
@@ -100,6 +104,7 @@ export default function FilterLog({
         placeholder="Filter Alasan..."
         value={filter.alasan || ""}
         onChange={(e) => onFilterChange("alasan", e.target.value)}
+        className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200/80 rounded-lg text-slate-700 placeholder-slate-400 outline-none focus:bg-white focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all shadow-sm w-28 sm:w-36 md:w-44 min-w-[110px] max-w-[170px]"
       />
     </>
   );

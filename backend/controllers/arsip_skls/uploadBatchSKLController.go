@@ -369,12 +369,12 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 	// Finalisasi Status
 	updateRedisProgressSKL(batchID, "completed", totalFiles, totalFiles, len(sukses), len(gagal))
 
-	finalStatus := "selesai"
+	finalStatus := "SUKSES"
 	if len(gagal) > 0 {
 		if len(sukses) == 0 {
-			finalStatus = "gagal total"
+			finalStatus = "GAGAL"
 		} else {
-			finalStatus = "gagal sebagian"
+			finalStatus = "PARSIAL"
 		}
 	}
 

@@ -166,12 +166,20 @@ func GetLogUploadedBatchIjazah(c *gin.Context) {
 		if childList == nil {
 			childList = []models.LogUploadFileIjazah{}
 		}
+		status := b.Status
+		if b.FilesSukses > 0 && b.FilesGagal > 0 {
+			status = "PARSIAL"
+		} else if b.FilesSukses > 0 && b.FilesGagal == 0 {
+			status = "SUKSES"
+		} else if b.FilesSukses == 0 && b.FilesGagal > 0 {
+			status = "GAGAL"
+		}
 		unifiedList = append(unifiedList, UnifiedLogItem{
 			ID:             b.ID,
 			Type:           "batch",
 			BatchID:        b.BatchID,
 			NamaFile:       b.FileName,
-			Status:         b.Status,
+			Status:         status,
 			TotalFiles:     b.TotalFiles,
 			FilesProcessed: b.FilesProcessed,
 			FilesSukses:    b.FilesSukses,
