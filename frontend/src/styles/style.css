@@ -24,7 +24,8 @@ body {
   pointer-events: none;
   z-index: -1;
 
-  background: radial-gradient(circle at 20% 50%, #05193f64, transparent 55%),
+  background:
+    radial-gradient(circle at 20% 50%, #05193f64, transparent 55%),
     radial-gradient(circle at 70% 20%, #04616d65, transparent 55%);
 
   filter: blur(80px);
@@ -35,7 +36,7 @@ body {
   transition: margin-left 0.3s ease-in-out;
   height: 100vh;
   margin: 0;
-  padding: 2rem;
+  padding: 0 1rem;
   box-sizing: border-box;
   overflow-y: auto;
 }

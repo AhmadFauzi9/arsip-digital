@@ -14,5 +14,5 @@ export default async function AuthLayout({ children }) {
     redirect("/home");
   }
 
-  return <div className="auth-wrapper">{children}</div>;
+  return <div className="login-mesh min-h-screen w-full flex items-center justify-center p-4 md:p-8">{children}</div>;
 }

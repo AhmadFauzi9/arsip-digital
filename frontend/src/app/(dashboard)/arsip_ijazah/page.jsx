@@ -247,124 +247,126 @@ export default function ArsipIjazahPage() {
   }
 
   return (
-    <div className="arsip-ijazah-body">
-      <div className="container">
-        <div className="card-header">
-          <img
-            src="/icons/archive-black.svg"
-            alt="Arsip icons"
-            className="icons"
-          />
-          <div className="title">
-            <h1>Arsip Ijazah</h1>
+    <div className="w-full space-y-6">
+      {/* HEADER */}
+      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-5 md:p-6 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 flex flex-wrap justify-between items-center gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
+            <img src="/icons/archive-white.svg" alt="Arsip" className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-slate-800">Arsip Ijazah</h1>
             <Breadcrumb />
           </div>
-          <div className="title">
-            <div className="container-search">
-              <input
-                type="text"
-                id="searchInput"
-                placeholder="Cari Nama/NISN/Kelas/TTL/Tahun Lulus/No Ijazah..."
-                onChange={handleSearch}
-              />
-            </div>
-          </div>
         </div>
+        <div className="w-full sm:w-80">
+          <input
+            type="text"
+            id="searchInput"
+            className="w-full px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all shadow-sm"
+            placeholder="Cari Nama / NISN / Kelas / TTL / No Ijazah..."
+            onChange={handleSearch}
+          />
+        </div>
+      </div>
 
-        <div className="card">
-          <div className="container-table">
-            <div className="filters">
-              <Filters
-                data={data}
-                onFiltered={(newFilteredData) => {
-                  setFiltered(newFilteredData);
-                  setCurrentPage(1);
-                  if (itemsPerPage === filtered.length) {
-                    setItemsPerPage(newFilteredData.length);
-                  }
-                }}
-                itemsPerPage={itemsPerPage}
-                totalFilteredItems={filtered.length}
-                onItemsPerPageChange={handleItemsPerPageChange}
-              />
-              <ToolbarActions
-                selectedItems={selectedItems}
-                onUploadSingle={() => setIsUploadSingleOpen(true)}
-                onUploadBatch={() => setIsUploadBatchOpen(true)}
-                onBulkEdit={(items) => {
-                  if (!items.length) {
-                    safeOpenModal(
-                      "info",
-                      "Pilih minimal 1 item untuk diedit",
-                      "Peringatan"
-                    );
-                    return;
-                  }
-                  setEditItems(items);
-                  setIsEditOpen(true);
-                }}
-                onClearSelection={() => setSelectedItems([])}
-                onActionSuccess={onActionSuccess}
-                openModal={openModal}
-              />
-            </div>
+      {/* FILTER BAR & ACTIONS */}
+      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-4 border border-white/60 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <Filters
+            data={data}
+            onFiltered={(newFilteredData) => {
+              setFiltered(newFilteredData);
+              setCurrentPage(1);
+              if (itemsPerPage === filtered.length) {
+                setItemsPerPage(newFilteredData.length);
+              }
+            }}
+            itemsPerPage={itemsPerPage}
+            totalFilteredItems={filtered.length}
+            onItemsPerPageChange={handleItemsPerPageChange}
+          />
+          <ToolbarActions
+            selectedItems={selectedItems}
+            onUploadSingle={() => setIsUploadSingleOpen(true)}
+            onUploadBatch={() => setIsUploadBatchOpen(true)}
+            onBulkEdit={(items) => {
+              if (!items.length) {
+                safeOpenModal(
+                  "info",
+                  "Pilih minimal 1 item untuk diedit",
+                  "Peringatan"
+                );
+                return;
+              }
+              setEditItems(items);
+              setIsEditOpen(true);
+            }}
+            onClearSelection={() => setSelectedItems([])}
+            onActionSuccess={onActionSuccess}
+            openModal={openModal}
+          />
+        </div>
+      </div>
 
-            <div className="container-ijazah-table">
-              <table className="ijazah-table">
-                <thead>
-                  <tr>
-                    <th>
-                      <input
-                        type="checkbox"
-                        id="selectAll"
-                        checked={
-                          selectedItems.length > 0 &&
-                          dataToDisplay.length > 0 &&
-                          dataToDisplay.every((d) =>
-                            selectedItems.some((s) => s.ID === d.ID)
+      {/* TABLE WRAPPER */}
+      <div className="glass-card bg-white/90 backdrop-blur-xl rounded-2xl overflow-hidden border border-white/60 shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="ijazah-table w-full text-left border-collapse">
+            <thead className="bg-slate-50/80 backdrop-blur sticky top-0 border-b border-slate-200/60">
+              <tr>
+                <th>
+                  <input
+                    type="checkbox"
+                    id="selectAll"
+                    checked={
+                      selectedItems.length > 0 &&
+                      dataToDisplay.length > 0 &&
+                      dataToDisplay.every((d) =>
+                        selectedItems.some((s) => s.ID === d.ID)
+                      )
+                    }
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        const itemsToAdd = dataToDisplay.filter(
+                          (d) => !selectedItems.some((s) => s.ID === d.ID)
+                        );
+                        setSelectedItems([...selectedItems, ...itemsToAdd]);
+                      } else {
+                        const itemsToRemoveIds = new Set(
+                          dataToDisplay.map((d) => d.ID)
+                        );
+                        setSelectedItems(
+                          selectedItems.filter(
+                            (s) => !itemsToRemoveIds.has(s.ID)
                           )
-                        }
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            const itemsToAdd = dataToDisplay.filter(
-                              (d) => !selectedItems.some((s) => s.ID === d.ID)
-                            );
-                            setSelectedItems([...selectedItems, ...itemsToAdd]);
-                          } else {
-                            const itemsToRemoveIds = new Set(
-                              dataToDisplay.map((d) => d.ID)
-                            );
-                            setSelectedItems(
-                              selectedItems.filter(
-                                (s) => !itemsToRemoveIds.has(s.ID)
-                              )
-                            );
-                          }
-                        }}
-                      />
-                    </th>
-                    <th>No</th>
-                    <th>Nama</th>
-                    <th>NISN</th>
-                    <th>Kelas</th>
-                    <th>TTL</th>
-                    <th>Tahun Lulus</th>
-                    <th>No Ijazah</th>
-                    <th>No Keputusan</th>
-                    <th>Keterangan</th>
-                    <th colSpan={3}>Aksi</th>
-                  </tr>
-                </thead>
-                <tbody id="tbody">{renderRows()}</tbody>
-              </table>
-            </div>
-            <Pagination
-              totalItems={totalItems}
-              itemsPerPage={itemsPerPageToUse}
-              currentPage={currentPage}
-              onPageChange={handlePageChange}
-            />
-          </div>
+                        );
+                      }
+                    }}
+                  />
+                </th>
+                <th>No</th>
+                <th>Nama</th>
+                <th>NISN</th>
+                <th>Kelas</th>
+                <th>TTL</th>
+                <th>Tahun Lulus</th>
+                <th>No Ijazah</th>
+                <th>No Keputusan</th>
+                <th>Keterangan</th>
+                <th colSpan={3}>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody">{renderRows()}</tbody>
+          </table>
+        </div>
+        <div className="p-4 border-t border-slate-200/60 flex justify-center sm:justify-end">
+          <Pagination
+            totalItems={totalItems}
+            itemsPerPage={itemsPerPageToUse}
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+          />
         </div>
       </div>
 

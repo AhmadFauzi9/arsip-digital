@@ -2,10 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
-.sidebar ul, .sidebar li, .sidebar ol { list-style: none !important; list-style-type: none !important; }
-.sidebar li::marker, .sidebar li::before, .sidebar li::after { content: none !important; display: none !important; }
-.sidebar .submenu::before, .sidebar .submenu::after { content: none !important; display: none !important; }
-.sidebar * { list-style: none; }
+.sidebar ul,
+.sidebar li,
+.sidebar ol {
+  list-style: none !important;
+  list-style-type: none !important;
+}
+.sidebar li::marker,
+.sidebar li::before,
+.sidebar li::after {
+  content: none !important;
+  display: none !important;
+}
+.sidebar .submenu::before,
+.sidebar .submenu::after {
+  content: none !important;
+  display: none !important;
+}
+.sidebar * {
+  list-style: none;
+}
 
 .sidebar.collapsed .group\/sub:hover .submenu {
   max-height: 600px !important;
@@ -39,7 +55,15 @@
   background: rgba(34, 32, 94, 0.94) !important;
   backdrop-filter: blur(28px) !important;
   -webkit-backdrop-filter: blur(28px) !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  /* border-right: 1px solid rgba(255, 255, 255, 0.12); */
+  /* border-bottom: none; */
+  border-top: rgba(34, 32, 94, 0.002) 10px solid;
+  border-bottom: rgba(34, 32, 94, 0.002) 10px solid;
+  max-height: 97vh;
+  height: auto; /* Menyesuaikan jika kontennya lebih sedikit */
+  overflow-y: auto; /* Memunculkan scroll bar jika konten melebihi layar */
+  border-radius: 20px;
+  margin: 10px !important;
 }
 
 #sidebar .list-item a.active {
@@ -65,25 +89,41 @@
 }
 
 .grad-peach {
-  background: linear-gradient(135deg, rgba(255, 237, 213, 0.75) 0%, rgba(254, 215, 170, 0.45) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 237, 213, 0.75) 0%,
+    rgba(254, 215, 170, 0.45) 100%
+  );
   border: 1px solid rgba(254, 215, 170, 0.6);
   box-shadow: 0 8px 32px rgba(249, 115, 22, 0.08);
 }
 
 .grad-blue {
-  background: linear-gradient(135deg, rgba(219, 234, 254, 0.75) 0%, rgba(191, 219, 254, 0.45) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(219, 234, 254, 0.75) 0%,
+    rgba(191, 219, 254, 0.45) 100%
+  );
   border: 1px solid rgba(191, 219, 254, 0.6);
   box-shadow: 0 8px 32px rgba(59, 130, 246, 0.08);
 }
 
 .grad-lavender {
-  background: linear-gradient(135deg, rgba(237, 233, 254, 0.75) 0%, rgba(221, 214, 254, 0.45) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(237, 233, 254, 0.75) 0%,
+    rgba(221, 214, 254, 0.45) 100%
+  );
   border: 1px solid rgba(221, 214, 254, 0.6);
   box-shadow: 0 8px 32px rgba(139, 92, 246, 0.08);
 }
 
 .grad-pink {
-  background: linear-gradient(135deg, rgba(252, 231, 243, 0.75) 0%, rgba(244, 114, 182, 0.3) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(252, 231, 243, 0.75) 0%,
+    rgba(244, 114, 182, 0.3) 100%
+  );
   border: 1px solid rgba(244, 114, 182, 0.5);
   box-shadow: 0 8px 32px rgba(236, 72, 153, 0.08);
 }
@@ -115,24 +155,27 @@
 
 /* Submenu Dark Flyout for Collapsed Sidebar (Portal Target) */
 .submenu-flyout-dark {
-  background: linear-gradient(180deg, #1e2e4f 0%, #162032 100%);
+  background: linear-gradient(100deg, #1e2e4f 0%, #162032 100%);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.05);
   border-radius: 14px;
   padding: 8px;
 }
 
 .submenu-flyout-dark::before {
-  content: '';
+  content: "";
   position: absolute;
   left: -6px;
-  top: 20px;
+  top: var(--arrow-top, 20px);
   width: 12px;
   height: 12px;
   background: #1e2e4f;
-  transform: rotate(45deg);
+  transform: translateY(-50%) rotate(45deg);
   border-left: 1px solid rgba(255, 255, 255, 0.12);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  pointer-events: none;
 }
 
 #sidebar {
@@ -141,6 +184,18 @@
 
 #sidebar.collapsed {
   overflow-x: visible !important;
+  overflow-y: visible !important;
+}
+
+#sidebar::-webkit-scrollbar {
+  display: none;
+  width: 0px;
+  height: 0px;
+}
+
+#sidebar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Tooltip serasi Dark Theme (Screenshot 1 Fix) */
@@ -161,14 +216,16 @@
 }
 
 /* Login mesh dark background (Screenshot 7) */
+/* radial-gradient(at 0% 0%, rgba(30, 58, 138, 0.45) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(13, 148, 136, 0.3) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(67, 56, 202, 0.35) 0px, transparent 50%),
+    radial-gradient(at 0% 100%, rgba(15, 23, 42, 0.6) 0px, transparent 50%); */
 .login-mesh {
   background-color: #0a1931;
   background-image:
-    radial-gradient(at 0% 0%, rgba(30, 58, 138, 0.45) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(13, 148, 136, 0.3) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(67, 56, 202, 0.35) 0px, transparent 50%),
-    radial-gradient(at 0% 100%, rgba(15, 23, 42, 0.6) 0px, transparent 50%);
+    radial-gradient(at 0% 0%, rgb(87, 119, 207) 0px, transparent 80%),
+    radial-gradient(at 100% 0%, rgb(141, 68, 189) 0px, transparent 80%),
+    radial-gradient(at 100% 100%, rgb(68, 56, 202) 0px, transparent 80%),
+    radial-gradient(at 0% 100%, rgb(62, 86, 143) 0px, transparent 80%);
   background-attachment: fixed;
 }
-
-
