@@ -163,6 +163,7 @@ func UpdateBatchIjazah(c *gin.Context) {
 		// --- 2. Validasi Field String Metadata ---
 		upperNama := strings.ToUpper(nama)
 		upperKelas := strings.ToUpper(kelas)
+		capitalizedTempat := helper.CapitalizeWords(tempat)
 
 		if newNisn != existing.NISN {
 			updates["nisn"] = newNisn
@@ -172,9 +173,9 @@ func UpdateBatchIjazah(c *gin.Context) {
 			updates["nama_siswa"] = upperNama
 			auditLog.NamaSebelum, auditLog.NamaSesudah = existing.NamaSiswa, upperNama
 		}
-		if tempat != existing.TempatLahir {
-			updates["tempat_lahir"] = tempat
-			auditLog.TempatSebelum, auditLog.TempatSesudah = existing.TempatLahir, tempat
+		if capitalizedTempat != existing.TempatLahir {
+			updates["tempat_lahir"] = capitalizedTempat
+			auditLog.TempatSebelum, auditLog.TempatSesudah = existing.TempatLahir, capitalizedTempat
 		}
 		if upperKelas != existing.Kelas {
 			updates["kelas"] = upperKelas

@@ -79,70 +79,91 @@ export default function Modal({
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-[#0f172a]/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-[#070b14]/60 backdrop-blur-md transition-opacity duration-300 animate-in fade-in"
         onClick={!isLoading ? onClose : undefined}
       />
-      <div className="relative glass-card bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.25)] border border-white/60 max-w-sm w-full p-6 text-center animate-in zoom-in-95 duration-200 z-10">
-        {type === "success" && (
-          <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3.5 text-2xl font-bold shadow-inner">
-            ✓
+      {isLoading ? (
+        /* === UNIVERSAL MODERN LOADING MODAL === */
+        <div className="relative glass-card bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl rounded-3xl shadow-[0_24px_64px_rgba(0,0,0,0.25),0_0_30px_rgba(99,102,241,0.15)] border border-white/70 dark:border-indigo-500/20 max-w-sm w-full p-7 text-center animate-in zoom-in-95 fade-in duration-200 z-10 flex flex-col items-center">
+          {/* Modern Dual Interlocking Spinner Animation */}
+          <div className="relative w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full bg-indigo-500/20 blur-md animate-pulse" />
+            <div className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-indigo-600 border-r-violet-500 animate-spin" />
+            <div className="w-10 h-10 rounded-full border-[3px] border-transparent border-b-cyan-500 border-l-indigo-400 animate-[spin_1.5s_linear_infinite_reverse]" />
+            <div className="w-2.5 h-2.5 bg-gradient-to-tr from-indigo-500 to-cyan-400 rounded-full animate-ping opacity-80" />
           </div>
-        )}
-        {isConfirm && (
-          <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3.5 text-2xl font-bold shadow-inner">
-            ⚠️
-          </div>
-        )}
-        {type === "error" && (
-          <div className="w-14 h-14 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3.5 text-2xl font-bold shadow-inner">
-            ✕
-          </div>
-        )}
-        {type === "info" && (
-          <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-3.5 text-2xl font-bold shadow-inner">
-            ℹ️
-          </div>
-        )}
-        {isLoading && (
-          <div className="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        )}
 
-        {title && (
-          <h3 className="text-lg font-bold text-[#23225a] mb-1">
-            {title}
-          </h3>
-        )}
+          {title && (
+            <h3 className="text-base font-bold text-slate-800 dark:text-white mb-1.5 tracking-wide">
+              {title}
+            </h3>
+          )}
 
-        <div className="text-slate-600 text-sm leading-relaxed mb-6 whitespace-pre-wrap">
-          {message}
+          <div className="text-slate-600 dark:text-slate-200 text-sm font-medium leading-relaxed whitespace-pre-wrap tracking-wide">
+            {message || "Sedang memproses..."}
+          </div>
         </div>
+      ) : (
+        /* === STANDARD MODAL (SUCCESS / CONFIRM / ERROR / INFO) === */
+        <div className="relative glass-card bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.25)] border border-white/60 max-w-sm w-full p-6 text-center animate-in zoom-in-95 duration-200 z-10">
+          {type === "success" && (
+            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3.5 text-2xl font-bold shadow-inner">
+              ✓
+            </div>
+          )}
+          {isConfirm && (
+            <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3.5 text-2xl font-bold shadow-inner">
+              ⚠️
+            </div>
+          )}
+          {type === "error" && (
+            <div className="w-14 h-14 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3.5 text-2xl font-bold shadow-inner">
+              ✕
+            </div>
+          )}
+          {type === "info" && (
+            <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-3.5 text-2xl font-bold shadow-inner">
+              ℹ️
+            </div>
+          )}
 
-        {isConfirm && (
-          <div className="flex gap-2.5 justify-center">
-            <button
-              onClick={onConfirm}
-              className="flex-1 bg-[#0d6efd] text-white rounded-lg py-2.5 text-sm font-bold shadow hover:bg-blue-600 transition-all cursor-pointer"
-            >
-              OK
-            </button>
+          {title && (
+            <h3 className="text-lg font-bold text-[#23225a] mb-1">
+              {title}
+            </h3>
+          )}
+
+          <div className="text-slate-600 text-sm leading-relaxed mb-6 whitespace-pre-wrap">
+            {message}
+          </div>
+
+          {isConfirm && (
+            <div className="flex gap-2.5 justify-center">
+              <button
+                onClick={onConfirm}
+                className="flex-1 bg-[#0d6efd] text-white rounded-lg py-2.5 text-sm font-bold shadow hover:bg-blue-600 transition-all cursor-pointer"
+              >
+                OK
+              </button>
+              <button
+                onClick={onClose}
+                className="flex-1 bg-slate-100 text-slate-700 rounded-lg py-2.5 text-sm font-semibold hover:bg-slate-200 transition-all cursor-pointer"
+              >
+                Batal
+              </button>
+            </div>
+          )}
+
+          {!isConfirm && (
             <button
               onClick={onClose}
-              className="flex-1 bg-slate-100 text-slate-700 rounded-lg py-2.5 text-sm font-semibold hover:bg-slate-200 transition-all cursor-pointer"
+              className="w-full bg-[#23225a] text-white rounded-full py-2.5 text-sm font-bold hover:bg-black transition-all shadow-md cursor-pointer"
             >
-              Batal
+              Tutup
             </button>
-          </div>
-        )}
-
-        {!isConfirm && !isLoading && (
-          <button
-            onClick={onClose}
-            className="w-full bg-[#23225a] text-white rounded-full py-2.5 text-sm font-bold hover:bg-black transition-all shadow-md cursor-pointer"
-          >
-            Tutup
-          </button>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>,
     document.body
   );

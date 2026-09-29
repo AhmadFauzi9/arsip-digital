@@ -6,7 +6,9 @@ import { makeAuthenticatedRequest } from "@/utils/auth";
 import { api } from "@/utils/config";
 import Modal from "@/components/Modal";
 import { useUpload } from "@/context/UploadContext";
+import Icon from "@/components/ui/Icon";
 import HelpIcon from "@/components/ui/HelpIcon";
+import { downloadIjazahTemplate } from "@/utils/ijazahActionHandler";
 
 export default function UploadBatchForm({
   inModal = false,
@@ -15,6 +17,7 @@ export default function UploadBatchForm({
   formId = "form-upload-ijazah-batch",
 } = {}) {
   const { startMonitoring } = useUpload();
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
 
   const [modal, setModal] = useState({
     isOpen: false,
@@ -69,7 +72,7 @@ export default function UploadBatchForm({
     try {
       const response = await makeAuthenticatedRequest(
         api("/ijazah/upload_batch"),
-        { method: "POST", body: fd }
+        { method: "POST", body: fd },
       );
 
       const { batch_id } = response;
@@ -102,6 +105,26 @@ export default function UploadBatchForm({
     }
   };
 
+  const handleDownloadTemplate = async () => {
+    setDownloadingTemplate(true);
+    try {
+      await downloadIjazahTemplate();
+    } catch (err) {
+      console.error("Download template error:", err);
+      setModal({
+        isOpen: true,
+        type: "error",
+        title: "Gagal Mengunduh Template",
+        message:
+          err?.message ||
+          "Terjadi kesalahan saat mengunduh file template Excel.",
+        onConfirm: null,
+      });
+    } finally {
+      setDownloadingTemplate(false);
+    }
+  };
+
   const helpBatchMessage = (
     <small>
       Proses <b>upload batch</b> berjalan di latar belakang. Anda bebas
@@ -122,8 +145,10 @@ export default function UploadBatchForm({
   );
 
   const LabelWithHelp = ({ text, helpTitle, helpMessage }) => (
-    <div className="container-label">
-      <h2>{text}</h2>
+    <div className="container-label mt-2">
+      <label className="block text-xs font-semibold text-slate-600 mb-1">
+        {text}
+      </label>
       <HelpIcon title={helpTitle} message={helpMessage} placement="right" />
     </div>
   );
@@ -142,17 +167,37 @@ export default function UploadBatchForm({
               className="upload-form"
               onSubmit={handleSubmit}
             >
-              <LabelWithHelp
-                text="Data Siswa (Excel)"
-                helpTitle="Info Upload Batch"
-                helpMessage={helpBatchMessage}
-              />
+              <div className="flex items-center justify-between gap-2 my-0">
+                <LabelWithHelp
+                  text="Data Siswa (Excel)"
+                  helpTitle="Info Upload Batch"
+                  helpMessage={helpBatchMessage}
+                />
+                <button
+                  type="button"
+                  onClick={handleDownloadTemplate}
+                  disabled={downloadingTemplate}
+                  className="inline-flex items-center my-0 gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg px-2.5 py-1 transition-all shadow-xs cursor-pointer active:scale-95 disabled:opacity-50"
+                  title="Unduh template Excel untuk metadata batch ijazah"
+                >
+                  <Icon
+                    src="/icons/excel.svg"
+                    alt="Excel Icon"
+                    className="w-3.5 h-3.5 object-contain"
+                  />
+                  <span>
+                    {downloadingTemplate
+                      ? "Mengunduh..."
+                      : "Download Template Excel"}
+                  </span>
+                </button>
+              </div>
               <input
                 type="file"
                 name="data_excel"
                 accept=".xlsx,.xls"
                 required
-                style={{ marginBottom: "15px" }}
+                className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
               />
 
               <LabelWithHelp
@@ -165,11 +210,13 @@ export default function UploadBatchForm({
                 name="zip_file"
                 accept="application/zip"
                 required
+                className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
               />
 
-              <small style={{ display: "block", marginTop: 4, color: "#666" }}>
-                Maksimal 50 file PDF dalam satu file ZIP.
-              </small>
+              <p className="text-[10px] text-slate-500 mt-1 ml-2 mb-0 flex items-center gap-1 font-medium">
+                <span>⚠️</span>
+                <span>Maksimal 50 file PDF dalam satu file ZIP.</span>
+              </p>
             </form>
           </div>
         </div>
@@ -217,14 +264,34 @@ export default function UploadBatchForm({
               className="upload-form"
               onSubmit={handleSubmit}
             >
-              <h2 className="input-excel">
-                Data Siswa (Excel)
-                <HelpIcon
-                  title="Info Upload Batch"
-                  message={helpBatchMessage}
-                  placement="right"
-                />
-              </h2>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <h2 className="input-excel flex items-center gap-2 m-0">
+                  Data Siswa (Excel)
+                  <HelpIcon
+                    title="Info Upload Batch"
+                    message={helpBatchMessage}
+                    placement="right"
+                  />
+                </h2>
+                <button
+                  type="button"
+                  onClick={handleDownloadTemplate}
+                  disabled={downloadingTemplate}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg px-2.5 py-1 transition-all shadow-xs cursor-pointer active:scale-95 disabled:opacity-50"
+                  title="Unduh format template Excel untuk metadata batch ijazah"
+                >
+                  <Icon
+                    src="/icons/excel.svg"
+                    alt="Excel"
+                    className="w-3.5 h-3.5"
+                  />
+                  <span>
+                    {downloadingTemplate
+                      ? "Mengunduh..."
+                      : "Download Template Excel"}
+                  </span>
+                </button>
+              </div>
               <input
                 type="file"
                 className="input-excel"

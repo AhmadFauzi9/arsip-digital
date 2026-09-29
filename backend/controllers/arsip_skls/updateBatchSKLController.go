@@ -121,7 +121,7 @@ func UpdateBatchSKL(c *gin.Context) {
 
 		finalKeterangan := existing.Keterangan
 		if keterangan != "" {
-			finalKeterangan = helper.CapitalizeWords(keterangan)
+			finalKeterangan = keterangan
 		}
 
 		if finalTahun == "" {

@@ -145,6 +145,7 @@ func AuthRoutes(r *gin.Engine) {
 		{
 			skl.POST("/upload", arsip_skls.UploadSKL)
 			skl.POST("/upload_batch", arsip_skls.UploadBatchSKL)
+			skl.GET("/template", arsip_skls.DownloadTemplateExcelSKL)
 			skl.GET("/batch_status/:batch_id", controllers.CheckBatchStatus)
 			skl.PUT("/update/:id", arsip_skls.UpdateSKL)
 			skl.PUT("/update_batch", arsip_skls.UpdateBatchSKL)
@@ -162,6 +163,7 @@ func AuthRoutes(r *gin.Engine) {
 		{
 			ijazah.POST("/upload", arsip_ijazahs.UploadSatuanIjazah)
 			ijazah.POST("/upload_batch", arsip_ijazahs.UploadIjazahBatch)
+			ijazah.GET("/template", arsip_ijazahs.DownloadTemplateExcelIjazah)
 			ijazah.POST("/download/batch-zip", arsip_ijazahs.DownloadIjazahBatchZip)
 			ijazah.GET("/download/:id", arsip_ijazahs.DownloadIjazah)
 			ijazah.GET("/trash", arsip_ijazahs.ListTrashIjazah)

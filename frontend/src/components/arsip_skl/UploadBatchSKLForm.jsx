@@ -5,12 +5,14 @@ import React, { useState, useRef } from "react";
 import Modal from "../Modal";
 import { makeAuthenticatedRequest } from "@/utils/auth";
 import { api } from "@/utils/config";
+import { downloadSKLTemplate } from "@/utils/sklActionHandler";
 import Icon from "@/components/ui/Icon";
 // Import Context
 import { useUpload } from "@/context/UploadContext";
 
 export default function UploadBatchSKLForm() {
   const { startMonitoring } = useUpload(); // Pakai Global Context
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
   const [modal, setModal] = useState({
     isOpen: false,
     type: "info",
@@ -21,6 +23,23 @@ export default function UploadBatchSKLForm() {
 
   const formRef = useRef(null);
   const closeModal = () => setModal((prev) => ({ ...prev, isOpen: false }));
+
+  const handleDownloadTemplate = async () => {
+    try {
+      setDownloadingTemplate(true);
+      await downloadSKLTemplate();
+    } catch (err) {
+      console.error("Gagal download template SKL:", err);
+      setModal({
+        isOpen: true,
+        type: "error",
+        title: "Gagal Mengunduh",
+        message: err.message || "Gagal mengunduh template Excel SKL.",
+      });
+    } finally {
+      setDownloadingTemplate(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -91,34 +110,50 @@ export default function UploadBatchSKLForm() {
 
         <form ref={formRef} className="space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">
-              Data Siswa (Excel)
-            </label>
-            <div className="border-dashed border-2 border-slate-300 rounded-xl p-3 bg-slate-50 hover:bg-white transition-colors">
-              <input
-                type="file"
-                name="data_excel"
-                accept=".xlsx,.xls"
-                required
-                className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
-              />
+            <div className="flex items-center justify-between py-0 my-0">
+              <label className="block text-xs font-semibold text-slate-600 mb-0">
+                Data Siswa (Excel)
+              </label>
+              <button
+                type="button"
+                onClick={handleDownloadTemplate}
+                disabled={downloadingTemplate}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg px-2.5 py-1 my-0 transition-all shadow-xs cursor-pointer active:scale-95 disabled:opacity-50"
+              >
+                <Icon
+                  src="/icons/excel.svg"
+                  alt="Excel"
+                  className="w-3.5 h-3.5"
+                />
+                <span>
+                  {downloadingTemplate
+                    ? "Mengunduh..."
+                    : "Download Template Excel"}
+                </span>
+              </button>
             </div>
+
+            <input
+              type="file"
+              name="data_excel"
+              accept=".xlsx,.xls"
+              required
+              className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
+            />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">
+          <div className="space-y-1 py-0 my-0">
+            <label className="block text-xs py-0 font-semibold text-slate-600 mb-0">
               File SKL (Zip)
             </label>
-            <div className="border-dashed border-2 border-slate-300 rounded-xl p-3 bg-slate-50 hover:bg-white transition-colors">
-              <input
-                type="file"
-                name="zip_file"
-                accept="application/zip"
-                required
-                className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
-              />
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1 font-medium">
+            <input
+              type="file"
+              name="zip_file"
+              accept="application/zip"
+              required
+              className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+            />
+            <p className="text-[10px] text-slate-500 mt-1 ml-2 mb-0 flex items-center gap-1 font-medium">
               <span>⚠️</span>
               <span>Maksimal 50 file PDF dalam satu file ZIP.</span>
             </p>

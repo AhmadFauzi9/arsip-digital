@@ -104,3 +104,38 @@ export async function handleUpdateSingleSKL(
   // 6. Return result lengkap agar Modal bisa membaca require_nisn_confirm
   return { ...result, status: res.status };
 }
+
+// === DOWNLOAD TEMPLATE EXCEL SKL ===
+export async function downloadSKLTemplate() {
+  const url = api("/skl/template");
+  const token = getAuthToken();
+  const res = await fetch(url, {
+    method: "GET",
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    let txt = "";
+    try {
+      const errJson = await res.json();
+      txt = errJson.error || errJson.message || "";
+    } catch {
+      txt = await res.text();
+    }
+    throw new Error(txt || `Gagal mengunduh template Excel (HTTP ${res.status})`);
+  }
+
+  const blob = await res.blob();
+  const urlObj = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = urlObj;
+  a.download = "template_batch_skl.xlsx";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => window.URL.revokeObjectURL(urlObj), 5000);
+  return true;
+}

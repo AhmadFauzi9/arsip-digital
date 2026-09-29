@@ -170,27 +170,39 @@ func BatchDeleteLogUploadedBatchIjazah(c *gin.Context) {
 	})
 }
 
-// Delete - Uploaded Batch SKL + permanen
+// Delete - Uploaded Batch SKL + permanen (Support both batch and single items)
 func DeleteLogUploadedBatchSKL(c *gin.Context) {
 	id := c.Param("id")
 	var log_skl models.LogUploadBatchSKL
 
-	// Cari data SKL
-	if err := config.DB.First(&log_skl, id).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "SKL tidak ditemukan"})
+	// 1. Coba hapus dari batch logs
+	if err := config.DB.First(&log_skl, id).Error; err == nil {
+		if log_skl.BatchID != "" {
+			config.DB.Unscoped().Where("batch_id = ?", log_skl.BatchID).Delete(&models.LogUploadFileSKL{})
+		}
+		if err := config.DB.Unscoped().Delete(&log_skl).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data batch SKL"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"message": "LOG berhasil dihapus"})
 		return
 	}
 
-	// Hard delete (hapus permanen)
-	if err := config.DB.Unscoped().Delete(&log_skl).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data"})
+	// 2. Jika tidak ada di batch, coba hapus dari single file logs
+	var log_file models.LogUploadFileSKL
+	if err := config.DB.First(&log_file, id).Error; err == nil {
+		if err := config.DB.Unscoped().Delete(&log_file).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data log SKL"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"message": "LOG berhasil dihapus"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "LOG berhasil dihapus"})
+	c.JSON(http.StatusNotFound, gin.H{"error": "Log tidak ditemukan"})
 }
 
-// Batch Delete - Uploaded Batch SKL + permanen (TD-011 FIXED: Bulk delete 1 query)
+// Batch Delete - Uploaded Batch SKL + permanen (Support batch and standalone single files)
 func BatchDeleteLogUploadedBatchSKL(c *gin.Context) {
 	var req struct {
 		IDs []uint `json:"ids"`
@@ -200,15 +212,27 @@ func BatchDeleteLogUploadedBatchSKL(c *gin.Context) {
 		return
 	}
 
-	// TD-011 FIXED: Eliminasi N+1 query loop menjadi single bulk delete query
-	result := config.DB.Unscoped().Where("id IN ?", req.IDs).Delete(&models.LogUploadBatchSKL{})
-	if result.Error != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus data batch SKL"})
-		return
+	// 1. Hapus child file logs untuk semua batch yang cocok
+	var batches []models.LogUploadBatchSKL
+	config.DB.Where("id IN ?", req.IDs).Find(&batches)
+	var batchIDs []string
+	for _, b := range batches {
+		if b.BatchID != "" {
+			batchIDs = append(batchIDs, b.BatchID)
+		}
 	}
+	if len(batchIDs) > 0 {
+		config.DB.Unscoped().Where("batch_id IN ?", batchIDs).Delete(&models.LogUploadFileSKL{})
+	}
+	resBatch := config.DB.Unscoped().Where("id IN ?", req.IDs).Delete(&models.LogUploadBatchSKL{})
+
+	// 2. Hapus juga jika ada ID yang merupakan single upload file log
+	resFile := config.DB.Unscoped().Where("id IN ?", req.IDs).Delete(&models.LogUploadFileSKL{})
+
+	totalAffected := resBatch.RowsAffected + resFile.RowsAffected
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Data LOG berhasil dihapus",
-		"count":   int(result.RowsAffected),
+		"count":   int(totalAffected),
 	})
 }

@@ -50,8 +50,12 @@ func ParseExcelSiswa(filePath string) ([]common.DataSiswaExel, error) {
 			colIndex["nisn"] = i
 		case "tempat_lahir", "tempat lahir", "tmp_lahir":
 			colIndex["tempat"] = i
-		case "tanggal_lahir", "tgl_lahir", "tanggal lahir":
+		case "tanggal_lahir", "tgl_lahir", "tanggal lahir", "tgl":
 			colIndex["tgl"] = i
+		case "bulan_lahir", "bln_lahir", "bulan lahir", "bulan":
+			colIndex["bulan"] = i
+		case "tahun_lahir", "thn_lahir", "tahun lahir":
+			colIndex["tahun_lahir"] = i
 		case "kelas":
 			colIndex["kelas"] = i
 		case "tahun_lulus", "tahun lulus":
@@ -94,7 +98,31 @@ func ParseExcelSiswa(filePath string) ([]common.DataSiswaExel, error) {
 			}
 		}
 
-		rawTanggal := getCell(row, colIndex["tgl"])
+		rawTanggal := strings.TrimSpace(getCell(row, colIndex["tgl"]))
+		if idxBln, okBln := colIndex["bulan"]; okBln {
+			if idxThn, okThn := colIndex["tahun_lahir"]; okThn {
+				rawBln := strings.TrimSpace(getCell(row, idxBln))
+				rawThn := strings.TrimSpace(getCell(row, idxThn))
+				if rawTanggal != "" && rawBln != "" && rawThn != "" {
+					// Hilangkan spasi atau tanda petik jika terbaca sebagai string
+					tglClean := strings.Trim(rawTanggal, "'\" ")
+					blnClean := strings.Trim(rawBln, "'\" ")
+					thnClean := strings.Trim(rawThn, "'\" ")
+
+					tglInt, errT := strconv.Atoi(tglClean)
+					blnInt, errB := strconv.Atoi(blnClean)
+					thnInt, errY := strconv.Atoi(thnClean)
+
+					if errT == nil && errB == nil && errY == nil {
+						// Bentuk string tanggal standar dengan padding nol di depan
+						rawTanggal = fmt.Sprintf("%04d-%02d-%02d", thnInt, blnInt, tglInt)
+					} else {
+						// Fallback jika format teks lain
+						rawTanggal = fmt.Sprintf("%s-%s-%s", tglClean, blnClean, thnClean)
+					}
+				}
+			}
+		}
 		if rawTanggal == "" {
 			logMsg := fmt.Sprintf("baris %d: kolom tanggal_lahir kosong, default ke NULL", i+1)
 			fmt.Println("[WARN]", logMsg)

@@ -15,8 +15,83 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/xuri/excelize/v2"
 	"gorm.io/gorm"
 )
+
+// DownloadTemplateExcelSKL menghasilkan file template excel untuk upload batch SKL
+func DownloadTemplateExcelSKL(c *gin.Context) {
+	f := excelize.NewFile()
+	sheetName := "Template SKL"
+	f.SetSheetName("Sheet1", sheetName)
+
+	// Header kolom template
+	headers := []string{
+		"nama_siswa",
+		"nisn",
+		"kelas",
+		"tempat_lahir",
+		"tanggal_lahir",
+		"bulan_lahir",
+		"tahun_lahir",
+		"tahun_lulus",
+		"keterangan",
+	}
+
+	for i, h := range headers {
+		cell, _ := excelize.CoordinatesToCellName(i+1, 1)
+		f.SetCellValue(sheetName, cell, h)
+	}
+
+	// Format Header: Background Biru/Indigo, Huruf Putih Tebal, Rata Tengah
+	headerStyle, err := f.NewStyle(&excelize.Style{
+		Font: &excelize.Font{
+			Bold:  true,
+			Color: "#FFFFFF",
+		},
+		Fill: excelize.Fill{
+			Type:    "pattern",
+			Color:   []string{"#4F46E5"},
+			Pattern: 1,
+		},
+		Alignment: &excelize.Alignment{
+			Horizontal: "center",
+			Vertical:   "center",
+		},
+	})
+	if err == nil {
+		lastCol, _ := excelize.CoordinatesToCellName(len(headers), 1)
+		f.SetCellStyle(sheetName, "A1", lastCol, headerStyle)
+	}
+
+	// Baris Dummy Data Contoh
+	dummyData := [][]interface{}{
+		{"Ahmad Fauzi", "0012345678", "9A", "Jakarta", "15", "08", "2008", "2023/2024", "LULUS"},
+		{"Siti Aminah", "0087654321", "9B", "Bandung", "22", "11", "2008", "2023/2024", "LULUS"},
+	}
+
+	for rowIdx, row := range dummyData {
+		for colIdx, val := range row {
+			cell, _ := excelize.CoordinatesToCellName(colIdx+1, rowIdx+2)
+			f.SetCellValue(sheetName, cell, val)
+		}
+	}
+
+	// Set lebar kolom otomatis agar rapi
+	for i := 1; i <= len(headers); i++ {
+		colName, _ := excelize.ColumnNumberToName(i)
+		f.SetColWidth(sheetName, colName, colName, 18)
+	}
+
+	fileName := "template_batch_skl.xlsx"
+	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, fileName))
+
+	if err := f.Write(c.Writer); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuat template Excel"})
+		return
+	}
+}
 
 // Download satu skl (streaming langsung)
 func DownloadSKL(c *gin.Context) {

@@ -319,7 +319,7 @@ func UploadSatuanIjazah(c *gin.Context) {
 		TahunLulus:   cleanTahunLulus,
 		NoIjazah:     finalNoIjazah, // Pointer (*string)
 		NoKeputusan:  noKeputusan,
-		Keterangan:   helper.SanitizeUTF8(helper.CapitalizeWords(keteranganForm)),
+		Keterangan:   helper.SanitizeUTF8(keteranganForm),
 		NamaFile:     helper.SanitizeUTF8(namaFile),
 		StorageType:  helper.SanitizeUTF8(storageType),
 		UploadedBy:   userID,
@@ -349,11 +349,6 @@ func UploadSatuanIjazah(c *gin.Context) {
 	// Option A: Single upload dicatat ke LogUploadFileIjazah
 	helper.LogUploadFileIjazah(batchID, fileHeader.Filename, "SUKSES", "Berhasil diupload dan disimpan", userID, startTotal)
 	helper.LogAudit(c, "CREATE", "IJAZAH", fmt.Sprintf("%d", data.ID), fmt.Sprintf("Upload Ijazah satuan: %s (NISN: %s)", data.NamaSiswa, data.NISN), data.NamaSiswa)
-	if uid, exists := c.Get("user_id"); exists {
-		helper.LogRiwayatUpload(data, helper.ToUint(uid))
-	} else {
-		helper.LogRiwayatUpload(data, userID)
-	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Berhasil mengunggah dan menyimpan ijazah",

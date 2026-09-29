@@ -208,7 +208,7 @@ export default function ArsipIjazahPage() {
         .join(", ");
 
       return (
-        <tr key={item.ID || index} className={rowClass}>
+        <tr key={`ijazah-${item.ID ?? item.id ?? "row"}-${index}`} className={rowClass}>
           <td>
             <input
               type="checkbox"

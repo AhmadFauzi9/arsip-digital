@@ -42,7 +42,7 @@ export function UploadSatuanIjazahModal({ isOpen, onClose, onSuccess }) {
           </button>
         </div>
 
-        <div className="p-6 space-y-4 bg-white/90 backdrop-blur overflow-y-auto flex-1">
+        <div className="p-4 space-y-4 bg-white/90 backdrop-blur overflow-y-auto flex-1">
           <UploadIjazahForm
             inModal
             formId={formId}
@@ -69,7 +69,7 @@ export function UploadSatuanIjazahModal({ isOpen, onClose, onSuccess }) {
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
 
@@ -105,7 +105,7 @@ export function UploadBatchIjazahModal({ isOpen, onClose, onSuccess }) {
           </button>
         </div>
 
-        <div className="p-6 space-y-4 bg-white/90 backdrop-blur overflow-y-auto flex-1">
+        <div className="p-4 space-y-4 bg-white/90 backdrop-blur overflow-y-auto flex-1">
           <UploadBatchForm
             inModal
             formId={formId}
@@ -132,6 +132,6 @@ export function UploadBatchIjazahModal({ isOpen, onClose, onSuccess }) {
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

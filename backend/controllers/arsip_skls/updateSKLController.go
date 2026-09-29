@@ -182,7 +182,6 @@ func UpdateSKL(c *gin.Context) {
 	upperNama := strings.ToUpper(nama)
 	upperKelas := strings.ToUpper(kelas)
 	capitalizedTempat := helper.CapitalizeWords(tempat)
-	capitalizedKeterangan := helper.CapitalizeWords(keterangan)
 
 	if upperNama != existing.NamaSiswa {
 		updates["nama_siswa"] = upperNama
@@ -206,8 +205,8 @@ func UpdateSKL(c *gin.Context) {
 	if tahun != existing.TahunLulus {
 		updates["tahun_lulus"] = tahun
 	}
-	if capitalizedKeterangan != existing.Keterangan {
-		updates["keterangan"] = capitalizedKeterangan
+	if keterangan != existing.Keterangan {
+		updates["keterangan"] = keterangan
 	}
 
 	if len(updates) > 0 {

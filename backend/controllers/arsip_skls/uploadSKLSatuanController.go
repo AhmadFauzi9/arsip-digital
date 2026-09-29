@@ -319,7 +319,7 @@ func UploadSKL(c *gin.Context) {
 		TanggalLahir: finalTanggalLahir,
 		Kelas:        helper.SanitizeUTF8(strings.ToUpper(finalKelas)),
 		TahunLulus:   helper.SanitizeUTF8(finalTahunLulus),
-		Keterangan:   helper.SanitizeUTF8(helper.CapitalizeWords(finalKeterangan)),
+		Keterangan:   helper.SanitizeUTF8(helper.NormalizeKeterangan(finalKeterangan)),
 		NamaFile:     helper.SanitizeUTF8(namaFile),
 		StorageType:  helper.SanitizeUTF8(storageType),
 		UploadedBy:   userID,

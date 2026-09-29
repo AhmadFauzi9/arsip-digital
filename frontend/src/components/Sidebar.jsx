@@ -901,7 +901,7 @@ export default function Sidebar() {
               data-tooltip="SKL"
             >
               <Icon
-                src="/icons/file-certificate-white.svg"
+                src="/icons/certificate-2-black.svg"
                 className={`icon flex-shrink-0 ${isCollapsed ? "mr-0" : ""}`}
                 aria-hidden="true"
               />
@@ -958,20 +958,6 @@ export default function Sidebar() {
                       aria-hidden="true"
                     />
                     <span className="description">Log Upload SKL</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/log_batch_skl"
-                    className={getSubmenuItemClass(isActive("/log_batch_skl"))}
-                    data-tooltip="Log Batch SKL"
-                  >
-                    <Icon
-                      src="/icons/upload-batch-white.svg"
-                      className="icon"
-                      aria-hidden="true"
-                    />
-                    <span className="description">Log Batch SKL</span>
                   </Link>
                 </li>
               </ul>
@@ -1321,16 +1307,6 @@ export default function Sidebar() {
                       className="w-3.5 h-3.5 flex-shrink-0"
                     />
                     <span>Log Upload SKL</span>
-                  </Link>
-                  <Link
-                    href="/log_batch_skl"
-                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
-                  >
-                    <Icon
-                      src="/icons/upload-batch-white.svg"
-                      className="w-3.5 h-3.5 flex-shrink-0"
-                    />
-                    <span>Log Batch SKL</span>
                   </Link>
                 </div>
               )}

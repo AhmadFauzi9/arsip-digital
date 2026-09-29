@@ -534,7 +534,7 @@ export default function LogUploadedPage() {
         gagal > 0;
 
       return (
-        <React.Fragment key={id || idx}>
+        <React.Fragment key={`log-batch-${id ?? "row"}-${idx}`}>
           <tr className={rowClass}>
             <td style={{ textAlign: "center" }}>
               <input
@@ -1018,7 +1018,7 @@ export default function LogUploadedPage() {
                                 );
                                 return (
                                   <tr
-                                    key={fileId || fIdx}
+                                    key={`log-file-${fileId ?? "row"}-${fIdx}`}
                                     className="hover:bg-slate-50/80 transition-colors"
                                   >
                                     <td className="p-2.5 text-center text-slate-500 font-mono text-[11px]">

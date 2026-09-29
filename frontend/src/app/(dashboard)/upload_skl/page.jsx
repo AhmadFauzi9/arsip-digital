@@ -32,43 +32,6 @@ export default function UploadSKLPage() {
             <Breadcrumb />
           </div>
         </div>
-
-        {/* Header Tabs Pill */}
-        <div className="glass-card bg-white/80 backdrop-blur rounded-full p-1.5 inline-flex gap-1 border border-white/60 shadow-sm">
-          <button
-            type="button"
-            onClick={() => setActiveTab("all")}
-            className={`px-4 py-2 text-xs font-bold rounded-full transition-all cursor-pointer ${
-              activeTab === "all"
-                ? "bg-[#23225a] text-white shadow"
-                : "text-slate-600 hover:bg-white/60"
-            }`}
-          >
-            Semua
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("single")}
-            className={`px-4 py-2 text-xs font-bold rounded-full transition-all cursor-pointer ${
-              activeTab === "single"
-                ? "bg-[#23225a] text-white shadow"
-                : "text-slate-600 hover:bg-white/60"
-            }`}
-          >
-            Single SKL
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("batch")}
-            className={`px-4 py-2 text-xs font-bold rounded-full transition-all cursor-pointer ${
-              activeTab === "batch"
-                ? "bg-[#23225a] text-white shadow"
-                : "text-slate-600 hover:bg-white/60"
-            }`}
-          >
-            Batch SKL
-          </button>
-        </div>
       </div>
 
       {/* Forms Grid */}

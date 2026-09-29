@@ -34,64 +34,18 @@ func getStr(s *string) string {
 	return *s
 }
 
+// LogRiwayatUpload dinonaktifkan: Log Riwayat Perubahan Ijazah hanya mencatat modifikasi (edit/update)
 func LogRiwayatUpload(data models.ArsipIjazah, userID uint) {
-	logEntry := models.LogPerubahanIjazah{
-		Aksi:               "UPLOAD",
-		UpdatedBy:          userID,
-		NISNSebelum:        "-",
-		NISNSesudah:        data.NISN,
-		NamaSebelum:        "-",
-		NamaSesudah:        data.NamaSiswa,
-		TempatSebelum:      "-",
-		TempatSesudah:      data.TempatLahir,
-		TanggalSebelum:     data.TanggalLahir,
-		TanggalSesudah:     data.TanggalLahir,
-		KelasSebelum:       "-",
-		KelasSesudah:       data.Kelas,
-		TahunSebelum:       "-",
-		TahunSesudah:       data.TahunLulus,
-		KeteranganSebelum:  "-",
-		KeteranganSesudah:  data.Keterangan,
-		NoIjazahSebelum:    "-",
-		NoIjazahSesudah:    getStr(data.NoIjazah),
-		NoKeputusanSebelum: "-",
-		NoKeputusanSesudah: data.NoKeputusan,
-	}
-	if err := config.DB.Create(&logEntry).Error; err != nil {
-		log.Printf("[ERROR] Gagal menulis LogRiwayatUpload: %v", err)
-	}
+	// No-op: riwayat hanya mencatat edit/update
 }
 
+// LogRiwayatDelete dinonaktifkan: riwayat hanya mencatat edit/update data
 func LogRiwayatDelete(data models.ArsipIjazah, aksi string, userID uint) {
-	logEntry := models.LogPerubahanIjazah{
-		Aksi:               aksi,
-		UpdatedBy:          userID,
-		NISNSebelum:        data.NISN,
-		NISNSesudah:        data.NISN,
-		NamaSebelum:        data.NamaSiswa,
-		NamaSesudah:        data.NamaSiswa,
-		TempatSebelum:      data.TempatLahir,
-		TempatSesudah:      data.TempatLahir,
-		TanggalSebelum:     data.TanggalLahir,
-		TanggalSesudah:     data.TanggalLahir,
-		KelasSebelum:       data.Kelas,
-		KelasSesudah:       data.Kelas,
-		TahunSebelum:       data.TahunLulus,
-		TahunSesudah:       data.TahunLulus,
-		KeteranganSebelum:  data.Keterangan,
-		KeteranganSesudah:  data.Keterangan,
-		NoIjazahSebelum:    getStr(data.NoIjazah),
-		NoIjazahSesudah:    getStr(data.NoIjazah),
-		NoKeputusanSebelum: data.NoKeputusan,
-		NoKeputusanSesudah: data.NoKeputusan,
-	}
-	if err := config.DB.Create(&logEntry).Error; err != nil {
-		log.Printf("[ERROR] Gagal menulis LogRiwayatDelete: %v", err)
-	}
+	// No-op: riwayat hanya mencatat edit/update
 }
 
 func LogRiwayatRestore(data models.ArsipIjazah, userID uint) {
-	LogRiwayatDelete(data, "RESTORE", userID)
+	// No-op: riwayat hanya mencatat edit/update
 }
 
 // LogUploadFileIjazah mencatat riwayat upload (Sukses/Gagal) ke database

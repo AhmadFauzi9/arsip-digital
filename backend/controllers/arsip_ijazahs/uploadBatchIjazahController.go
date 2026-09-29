@@ -302,17 +302,23 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 
 		// Prepare DB Data
 		{
-			tempatLahir := ocrResult.TempatLahir
+			tempatLahir := matchedSiswa.TempatLahir
 			if tempatLahir == "" {
-				tempatLahir = matchedSiswa.TempatLahir
+				tempatLahir = ocrResult.TempatLahir
 			}
 
-			var tanggalLahir time.Time
-			if tglStr := ocrResult.TanggalLahir; tglStr != "" {
-				parsed, _ := helper.ParseTanggalLahir(tglStr)
-				tanggalLahir = parsed
-			} else {
-				tanggalLahir = matchedSiswa.TanggalLahir
+			// Prioritaskan tanggal lahir dari data Excel (matchedSiswa)
+			tanggalLahir := matchedSiswa.TanggalLahir
+			// Jika dari Excel kosong, fallback ke hasil scan OCR
+			if tanggalLahir.IsZero() && ocrResult.TanggalLahir != "" {
+				if parsed, err := helper.ParseTanggalLahir(ocrResult.TanggalLahir); err == nil && !parsed.IsZero() {
+					tanggalLahir = parsed
+				}
+			}
+
+			// Cegah Error 1292 MySQL jika tanggal masih zero (0001-01-01 -> 0000-00-00)
+			if tanggalLahir.IsZero() {
+				tanggalLahir = time.Date(1970, 1, 1, 0, 0, 0, 0, time.UTC)
 			}
 
 			finalTahunLulus := matchedSiswa.Tahun
@@ -384,7 +390,6 @@ func processBatchAsync(batchID string, userID uint, tempDir, extractedDir string
 		}
 
 		helper.LogUploadFileIjazah(batchID, namaFileBaru, "SUKSES", "Berhasil diproses via Batch", userID, now)
-		helper.LogRiwayatUpload(save, userID)
 
 		sukses = append(sukses, namaFileBaru)
 		os.Remove(newPath)

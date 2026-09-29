@@ -153,7 +153,7 @@ export default function TrashIjazahPage() {
         .join(", ");
 
       return (
-        <tr key={item.ID} className={rowClass}>
+        <tr key={`trash-ijazah-${item.ID ?? item.id ?? "row"}-${index}`} className={rowClass}>
           <td>
             <input
               type="checkbox"

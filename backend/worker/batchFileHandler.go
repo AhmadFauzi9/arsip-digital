@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // HandleSingleIjazahFile memproses satu file PDF dalam batch
@@ -118,6 +119,16 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 		tempatLahir = ocrResult.TempatLahir
 	}
 
+	tanggalLahir := matchedSiswa.TanggalLahir
+	if tanggalLahir.IsZero() && ocrResult.TanggalLahir != "" {
+		if parsed, err := helper.ParseTanggalLahir(ocrResult.TanggalLahir); err == nil && !parsed.IsZero() {
+			tanggalLahir = parsed
+		}
+	}
+	if tanggalLahir.IsZero() {
+		tanggalLahir = time.Date(1970, 1, 1, 0, 0, 0, 0, time.UTC)
+	}
+
 	noKeputusan := matchedSiswa.NoKeputusan
 	if noKeputusan == "" {
 		noKeputusan = ocrResult.NomorKeputusan
@@ -128,7 +139,7 @@ func HandleSingleIjazahFile(filePath, batchID string, userID uint, siswaList []c
 		NamaSiswa:    matchedSiswa.Nama,
 		NISN:         matchedSiswa.NISN,
 		TempatLahir:  tempatLahir,
-		TanggalLahir: matchedSiswa.TanggalLahir,
+		TanggalLahir: tanggalLahir,
 		Kelas:        matchedSiswa.Kelas,
 		TahunLulus:   matchedSiswa.Tahun,
 		NamaFile:     namaFileBaru,

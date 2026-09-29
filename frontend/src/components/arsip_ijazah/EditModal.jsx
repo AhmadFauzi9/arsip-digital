@@ -186,6 +186,7 @@ export default function EditModal({
 
     const payloadData = {
       ...r,
+      NamaSiswa: (r.NamaSiswa || "").trim().toUpperCase(),
       TanggalLahir: `${yyyy}-${mm}-${dd}`,
       TahunLulus: `${r.tahun_awal}-${r.tahun_akhir}`,
     };
@@ -332,13 +333,13 @@ export default function EditModal({
                   </thead>
                   <tbody>
                     {rows.map((r, idx) => (
-                      <tr key={r.ID ?? idx}>
+                      <tr key={`edit-ijazah-batch-${r.ID ?? "row"}-${idx}`}>
                         <td className="nomor">{idx + 1}</td>
                         <td>
                           <input
                             value={r.NamaSiswa}
                             onChange={(e) =>
-                              handleChange(idx, "NamaSiswa", e.target.value)
+                              handleChange(idx, "NamaSiswa", e.target.value.toUpperCase())
                             }
                           />
                         </td>
@@ -483,7 +484,7 @@ export default function EditModal({
           ) : (
             // === SINGLE EDIT VIEW ===
             rows.map((r, idx) => (
-              <div className="modal-body-inner" key={r.ID ?? idx}>
+              <div className="modal-body-inner" key={`edit-ijazah-single-${r.ID ?? "row"}-${idx}`}>
                 <form
                   className="edit-form"
                   onSubmit={(e) => e.preventDefault()}
@@ -492,7 +493,7 @@ export default function EditModal({
                   <input
                     value={r.NamaSiswa}
                     onChange={(e) =>
-                      handleChange(idx, "NamaSiswa", e.target.value)
+                      handleChange(idx, "NamaSiswa", e.target.value.toUpperCase())
                     }
                   />
 

@@ -34,7 +34,7 @@ function convertDateToDDMMYYYY(inputDate) {
 function makeExportRows(data) {
   return data.map((item, index) => ({
     No: index + 1,
-    "Nama Siswa": capitalizeWords(item.NamaSiswa),
+    "Nama Siswa": toUpper(item.NamaSiswa || item.nama_siswa),
     NISN: item.NISN || "",
     Kelas: toUpper(item.Kelas || item.kelas || ""),
     "Tempat, Tgl Lahir": `${capitalizeWords(

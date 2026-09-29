@@ -338,3 +338,38 @@ export async function permanentDeleteIjazahBatch(itemsOrIds) {
 
   return true;
 }
+
+// === DOWNLOAD TEMPLATE EXCEL BATCH ===
+export async function downloadIjazahTemplate() {
+  const url = api("/ijazah/template");
+  const token = getAuthToken();
+  const res = await fetch(url, {
+    method: "GET",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    let txt = "";
+    try {
+      const errJson = await res.json();
+      txt = errJson.error || errJson.message || "";
+    } catch {
+      txt = await res.text();
+    }
+    throw new Error(txt || `Gagal mengunduh template Excel (HTTP ${res.status})`);
+  }
+
+  const blob = await res.blob();
+  const downloadUrl = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = downloadUrl;
+  a.download = "template_batch_ijazah.xlsx";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => window.URL.revokeObjectURL(downloadUrl), 3000);
+
+  return true;
+}
+

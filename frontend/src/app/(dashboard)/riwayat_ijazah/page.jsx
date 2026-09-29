@@ -602,7 +602,7 @@ export default function LogPerubahanIjazahPage() {
       const rowClass = idx % 2 === 0 ? "row-even" : "row-odd";
 
       return (
-        <tr key={id || idx} className={rowClass}>
+        <tr key={`riwayat-${id ?? "row"}-${idx}`} className={rowClass}>
           {/* 1. Checkbox */}
           <td style={{ textAlign: "center" }}>
             <input

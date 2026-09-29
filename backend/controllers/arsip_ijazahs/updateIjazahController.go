@@ -220,6 +220,7 @@ func EditIjazahByAdmin(c *gin.Context) {
 
 	upperNama := strings.ToUpper(nama)
 	upperKelas := strings.ToUpper(kelas)
+	capitalizedTempat := helper.CapitalizeWords(tempat)
 
 	if upperNama != existing.NamaSiswa {
 		updates["nama_siswa"] = upperNama
@@ -229,9 +230,9 @@ func EditIjazahByAdmin(c *gin.Context) {
 		updates["nisn"] = newNisn
 		auditLog.NISNSebelum, auditLog.NISNSesudah = existing.NISN, newNisn
 	}
-	if tempat != existing.TempatLahir {
-		updates["tempat_lahir"] = helper.CapitalizeWords(tempat)
-		auditLog.TempatSebelum, auditLog.TempatSesudah = existing.TempatLahir, helper.CapitalizeWords(tempat)
+	if capitalizedTempat != existing.TempatLahir {
+		updates["tempat_lahir"] = capitalizedTempat
+		auditLog.TempatSebelum, auditLog.TempatSesudah = existing.TempatLahir, capitalizedTempat
 	}
 	if parsedTanggal.Format("2006-01-02") != existing.TanggalLahir.Format("2006-01-02") {
 		updates["tanggal_lahir"] = parsedTanggal
@@ -255,10 +256,9 @@ func EditIjazahByAdmin(c *gin.Context) {
 		updates["tahun_lulus"] = tahun
 		auditLog.TahunSebelum, auditLog.TahunSesudah = existing.TahunLulus, tahun
 	}
-	capitalizedKeterangan := helper.CapitalizeWords(keterangan)
-	if capitalizedKeterangan != existing.Keterangan {
-		updates["keterangan"] = capitalizedKeterangan
-		auditLog.KeteranganSebelum, auditLog.KeteranganSesudah = existing.Keterangan, capitalizedKeterangan
+	if keterangan != existing.Keterangan {
+		updates["keterangan"] = keterangan
+		auditLog.KeteranganSebelum, auditLog.KeteranganSesudah = existing.Keterangan, keterangan
 	}
 
 	// Logic Pointer No Ijazah
@@ -296,7 +296,7 @@ func EditIjazahByAdmin(c *gin.Context) {
 
 		tmpDir := filepath.Join("uploads", "ijazah")
 		_ = os.MkdirAll(tmpDir, 0755)
-		safeBase := helper.SanitizeFileName(nama)
+		safeBase := helper.SanitizeFileName(upperNama)
 		newFilename := fmt.Sprintf("IJAZAH-%s-%s.pdf", safeBase, newNisn)
 		localPath := filepath.Join(tmpDir, fmt.Sprintf("%d_%s", time.Now().UnixNano(), newFilename))
 

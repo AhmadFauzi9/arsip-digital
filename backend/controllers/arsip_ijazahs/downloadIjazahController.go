@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/xuri/excelize/v2"
 	"gorm.io/gorm"
 )
 
@@ -216,4 +217,67 @@ func DownloadIjazahBatchZip(c *gin.Context) {
 	defer os.Remove(zipPath)
 
 	c.FileAttachment(zipPath, "ijazah_batch.zip")
+}
+
+// DownloadTemplateExcelIjazah menghasilkan template Excel (.xlsx) untuk upload batch metadata arsip ijazah
+func DownloadTemplateExcelIjazah(c *gin.Context) {
+	f := excelize.NewFile()
+	defer f.Close()
+
+	sheetName := "Template Ijazah"
+	f.SetSheetName("Sheet1", sheetName)
+
+	headers := []string{
+		"nama_siswa",
+		"nisn",
+		"kelas",
+		"tempat_lahir",
+		"tanggal_lahir",
+		"bulan_lahir",
+		"tahun_lahir",
+		"tahun_lulus",
+		"keterangan",
+	}
+
+	for colIdx, h := range headers {
+		cell, _ := excelize.CoordinatesToCellName(colIdx+1, 1)
+		f.SetCellValue(sheetName, cell, h)
+	}
+
+	headerStyle, _ := f.NewStyle(&excelize.Style{
+		Font:      &excelize.Font{Bold: true, Color: "FFFFFF"},
+		Fill:      excelize.Fill{Type: "pattern", Color: []string{"4F46E5"}, Pattern: 1},
+		Alignment: &excelize.Alignment{Horizontal: "center", Vertical: "center"},
+	})
+	f.SetRowStyle(sheetName, 1, 1, headerStyle)
+
+	// Dummy data contoh pengisian baris
+	dummyRows := [][]interface{}{
+		{"AHMAD FAUZI", "0051234567", "9A", "Jakarta", "15", "05", "2006", "2023-2024", "Lulus"},
+		{"SITI AMINAH", "0057654321", "9B", "Bandung", "20", "08", "2006", "2023-2024", "Lulus"},
+	}
+
+	for rIdx, row := range dummyRows {
+		rowNum := rIdx + 2
+		for cIdx, val := range row {
+			cell, _ := excelize.CoordinatesToCellName(cIdx+1, rowNum)
+			f.SetCellValue(sheetName, cell, val)
+		}
+	}
+
+	f.SetColWidth(sheetName, "A", "A", 26)
+	f.SetColWidth(sheetName, "B", "B", 18)
+	f.SetColWidth(sheetName, "C", "C", 12)
+	f.SetColWidth(sheetName, "D", "D", 20)
+	f.SetColWidth(sheetName, "E", "G", 15)
+	f.SetColWidth(sheetName, "H", "I", 18)
+
+	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	c.Header("Content-Disposition", "attachment; filename=template_batch_ijazah.xlsx")
+	c.Header("File-Name", "template_batch_ijazah.xlsx")
+	c.Header("Access-Control-Expose-Headers", "Content-Disposition, File-Name")
+
+	if err := f.Write(c.Writer); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghasilkan template Excel"})
+	}
 }

@@ -139,6 +139,7 @@ func UploadBatchSKL(c *gin.Context) {
 	now := time.Now()
 	_ = config.DB.Create(&models.LogUploadBatchSKL{
 		BatchID:        batchID,
+		FileName:       zipFile.Filename,
 		Status:         "processing",
 		TotalFiles:     totalFiles,
 		FilesProcessed: 0,
@@ -289,9 +290,12 @@ func processBatchSKLAsync(batchID string, userID uint, tempDir, extractedDir str
 			tanggalLahir := matchedSiswa.TanggalLahir
 			// Jika Excel kosong, coba parse dari OCR
 			if tanggalLahir.IsZero() && ocrResult.TanggalLahir != "" {
-				if parsed, err := helper.ParseTanggalLahir(ocrResult.TanggalLahir); err == nil {
+				if parsed, err := helper.ParseTanggalLahir(ocrResult.TanggalLahir); err == nil && !parsed.IsZero() {
 					tanggalLahir = parsed
 				}
+			}
+			if tanggalLahir.IsZero() {
+				tanggalLahir = time.Date(1970, 1, 1, 0, 0, 0, 0, time.UTC)
 			}
 
 			// Tahun Lulus
