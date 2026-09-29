@@ -39,7 +39,7 @@ export default function GuruIndexPage() {
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
             <Icon
-              src="/icons/teacher.svg"
+              src="/icons/toga.svg"
               alt="Icon"
               className="w-5 h-5 text-white"
             />

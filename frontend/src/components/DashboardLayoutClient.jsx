@@ -17,7 +17,7 @@ export default function DashboardLayoutClient({ children }) {
         className="content flex-1 min-h-screen transition-all duration-300 p-0"
         style={{ marginLeft: isCollapsed ? "88px" : "250px" }}
       >
-        <div className="w-full max-w-7xl mx-auto p-6 md:p-8 lg:p-10 space-y-6">
+        <div className="w-full max-w-7xl mx-auto p-6 md:p-8 md:pt-2 lg:p-10 space-y-6">
           {children}
         </div>
       </main>

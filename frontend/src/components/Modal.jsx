@@ -11,7 +11,7 @@ import "@/styles/components/modal.css";
 // Variabel untuk menampung fungsi yang akan memperbarui state modal di parent
 let setModalStateFunction = () => {
   console.error(
-    "Modal state setter not initialized. Call initializeModalHelpers first."
+    "Modal state setter not initialized. Call initializeModalHelpers first.",
   );
 };
 
@@ -60,6 +60,8 @@ export default function Modal({
   message,
   onClose,
   onConfirm,
+  children,
+  maxWidth = "max-w-sm",
 }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -75,6 +77,7 @@ export default function Modal({
 
   const isLoading = type === "loading";
   const isConfirm = type === "confirm";
+  const isCustom = Boolean(children) || type === "custom";
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
@@ -103,6 +106,31 @@ export default function Modal({
             {message || "Sedang memproses..."}
           </div>
         </div>
+      ) : isCustom ? (
+        /* === CUSTOM CONTENT / FORM MODAL (DRY) BACKGROUND MODAL UPLOAD SATUAN/BATCH SKL === */
+        <div
+          className={`relative bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.25)] border border-white/60 max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200 z-10`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {title && (
+            <div className="bg-gradient-to-r from-[#23225a] to-indigo-600 p-4 sm:p-5 text-white flex items-center justify-between">
+              <h2 className="text-base sm:text-lg font-bold text-white tracking-wide">
+                {title}
+              </h2>
+              {onClose && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="text-white/80 hover:text-white text-2xl leading-none cursor-pointer"
+                  aria-label="Tutup"
+                >
+                  &times;
+                </button>
+              )}
+            </div>
+          )}
+          <>{children}</>
+        </div>
       ) : (
         /* === STANDARD MODAL (SUCCESS / CONFIRM / ERROR / INFO) === */
         <div className="relative glass-card bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.25)] border border-white/60 max-w-sm w-full p-6 text-center animate-in zoom-in-95 duration-200 z-10">
@@ -128,9 +156,7 @@ export default function Modal({
           )}
 
           {title && (
-            <h3 className="text-lg font-bold text-[#23225a] mb-1">
-              {title}
-            </h3>
+            <h3 className="text-lg font-bold text-[#23225a] mb-1">{title}</h3>
           )}
 
           <div className="text-slate-600 text-sm leading-relaxed mb-6 whitespace-pre-wrap">
@@ -165,6 +191,6 @@ export default function Modal({
         </div>
       )}
     </div>,
-    document.body
+    document.body,
   );
 }
