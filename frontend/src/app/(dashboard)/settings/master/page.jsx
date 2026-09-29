@@ -155,7 +155,8 @@ export default function MasterSettingsPage() {
             }`
           : "/master/tahun/export/excel";
 
-      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("token") : null;
       const res = await fetch(api(url), {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -181,7 +182,7 @@ export default function MasterSettingsPage() {
       showFeedback(
         "error",
         err.message || "Gagal mengekspor file Excel",
-        "Kesalahan Ekspor"
+        "Kesalahan Ekspor",
       );
     } finally {
       setExporting(false);
@@ -189,7 +190,7 @@ export default function MasterSettingsPage() {
   };
 
   return (
-    <div className="container" style={{ paddingBottom: 40 }}>
+    <div style={{ paddingBottom: 40 }}>
       {/* HEADER */}
       <div className="glass-card bg-white/80 backdrop-blur-xl rounded-2xl p-4 flex justify-between items-center shadow-sm border border-white/50 mb-6">
         <div className="flex items-center gap-3">
@@ -201,7 +202,9 @@ export default function MasterSettingsPage() {
             />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">Pengaturan Master Data</h1>
+            <h1 className="text-xl font-bold text-slate-800">
+              Pengaturan Master Data
+            </h1>
             <Breadcrumb />
           </div>
         </div>
@@ -340,9 +343,10 @@ export default function MasterSettingsPage() {
             <div className="glass-card bg-emerald-50/70 border-emerald-200/60 rounded-2xl p-4 mb-6 text-emerald-900 flex items-center gap-3 text-sm">
               <span className="text-2xl">🤖</span>
               <div>
-                <b>Arsitektur Auto-Seed:</b> Master Kelas dan Tahun Ajaran secara otomatis
-                terbentuk dan terdaftar di database saat berkas dokumen siswa (Ijazah / KK / SKL) diunggah.
-                Pengguna tidak perlu melakukan input manual yang berulang.
+                <b>Arsitektur Auto-Seed:</b> Master Kelas dan Tahun Ajaran
+                secara otomatis terbentuk dan terdaftar di database saat berkas
+                dokumen siswa (Ijazah / KK / SKL) diunggah. Pengguna tidak perlu
+                melakukan input manual yang berulang.
               </div>
             </div>
 
@@ -393,7 +397,9 @@ export default function MasterSettingsPage() {
                 </div>
                 <div
                   className={`text-3xl font-extrabold mt-2 ${
-                    statistik.kelas_tanpa_wali > 0 ? "text-rose-600" : "text-emerald-600"
+                    statistik.kelas_tanpa_wali > 0
+                      ? "text-rose-600"
+                      : "text-emerald-600"
                   }`}
                 >
                   {statistik.kelas_tanpa_wali}
@@ -414,30 +420,40 @@ export default function MasterSettingsPage() {
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
-                    <div className="text-xs font-bold text-slate-500 uppercase">TOTAL SISWA TERDAFTAR</div>
+                    <div className="text-xs font-bold text-slate-500 uppercase">
+                      TOTAL SISWA TERDAFTAR
+                    </div>
                     <div className="text-2xl font-extrabold text-blue-600 mt-2">
                       {dashboardStats.total_siswa}
                     </div>
                   </div>
 
                   <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
-                    <div className="text-xs font-bold text-slate-500 uppercase">TOTAL GURU & STAF</div>
+                    <div className="text-xs font-bold text-slate-500 uppercase">
+                      TOTAL GURU & STAF
+                    </div>
                     <div className="text-2xl font-extrabold text-purple-600 mt-2">
                       {dashboardStats.total_guru}
                     </div>
                   </div>
 
                   <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
-                    <div className="text-xs font-bold text-slate-500 uppercase">ARSIP IJAZAH (UPLOAD)</div>
+                    <div className="text-xs font-bold text-slate-500 uppercase">
+                      ARSIP IJAZAH (UPLOAD)
+                    </div>
                     <div className="text-xl font-extrabold text-emerald-600 mt-2">
-                      {dashboardStats.arsip_ijazah?.sudah_upload} / {dashboardStats.arsip_ijazah?.total}
+                      {dashboardStats.arsip_ijazah?.sudah_upload} /{" "}
+                      {dashboardStats.arsip_ijazah?.total}
                     </div>
                   </div>
 
                   <div className="glass-card p-5 rounded-2xl bg-white/70 border border-white/60 shadow-sm">
-                    <div className="text-xs font-bold text-slate-500 uppercase">BERKAS SISWA (LENGKAP)</div>
+                    <div className="text-xs font-bold text-slate-500 uppercase">
+                      BERKAS SISWA (LENGKAP)
+                    </div>
                     <div className="text-xl font-extrabold text-blue-600 mt-2">
-                      {dashboardStats.berkas_siswa?.lengkap} / {dashboardStats.berkas_siswa?.total}
+                      {dashboardStats.berkas_siswa?.lengkap} /{" "}
+                      {dashboardStats.berkas_siswa?.total}
                     </div>
                   </div>
                 </div>

@@ -1,24 +1,13 @@
 // FILE: frontend/src/app/(dashboard)/settings/page.jsx
 "use client";
 
-import { useEffect, useState } from "react";
-import Sidebar from "@/components/Sidebar";
+import { useState } from "react";
 import Modal from "@/components/Modal";
-import StorageSelector from "@/components/StorageSelector";
-import MasterKelas from "@/components/MasterKelas";
-import MasterTahun from "@/components/MasterTahun";
 import AccessManager from "@/components/AccessManager";
-import { makeAuthenticatedRequest } from "@/utils/auth";
-import { api } from "@/utils/config";
 import Breadcrumb from "@/components/ui/Breadcrumb";
-
-import "@/styles/settings.css";
+import Icon from "@/components/ui/Icon";
 
 export default function SettingsPage() {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [storageType, setStorageType] = useState("");
-
   const [modal, setModal] = useState({
     isOpen: false,
     type: "info",
@@ -37,86 +26,28 @@ export default function SettingsPage() {
   const showError = (err) =>
     openModal("error", err?.message || err.toString(), "Kesalahan");
 
-  useEffect(() => {
-    const savedCollapsed = localStorage.getItem("sidebarCollapsed") === "true";
-    setIsSidebarCollapsed(savedCollapsed);
-  }, []);
-
-  useEffect(() => {
-    async function fetchSettings() {
-      setLoading(true);
-      try {
-        const res = await makeAuthenticatedRequest(api("/settings/"), {
-          method: "GET",
-        });
-
-        let settingsArr = [];
-        if (Array.isArray(res)) settingsArr = res;
-        else if (res && Array.isArray(res.settings)) settingsArr = res.settings;
-        else if (res && Array.isArray(res.data)) settingsArr = res.data;
-        else if (res && typeof res === "object") {
-          const maybeArray = Object.values(res).find((v) => Array.isArray(v));
-          if (maybeArray) settingsArr = maybeArray;
-        }
-
-        const storage = settingsArr.find(
-          (s) =>
-            (s.key && s.key.toLowerCase() === "storage_type") ||
-            (s.Key && String(s.Key).toLowerCase() === "storage_type")
-        );
-        if (storage) {
-          const val = storage.value ?? storage.Value ?? storage.Value;
-          setStorageType(val || "");
-        }
-      } catch (err) {
-        console.warn("⚠️ Gagal fetch settings awal:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchSettings();
-  }, []);
-
   return (
-    <div className="settings-body">
-      <div className="container">
-        <div className="card-header">
-          <img
-            src="https://img.icons8.com/material-outlined/48/settings.png"
-            alt="Settings icon"
-            className="icons"
-          />
-          <div className="title">
-            <h1>Settings</h1>
+    <div>
+      {/* HEADER */}
+      <div className="glass-card bg-white/80 backdrop-blur-xl rounded-2xl p-4 flex justify-between items-center shadow-sm border border-white/50 mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
+            <Icon
+              src="/icons/settings-white.svg"
+              className="w-5 h-5 text-white"
+              alt="Settings"
+            />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-slate-800">Settings</h1>
             <Breadcrumb />
           </div>
         </div>
+      </div>
 
-        <div className="card">
-          <MasterKelas
-            onSuccess={showSuccess}
-            onError={showError}
-            apiPrefix="/master"
-          />
-          <MasterTahun
-            onSuccess={showSuccess}
-            onError={showError}
-            apiPrefix="/master"
-          />
-
-          <StorageSelector
-            initialValue={storageType}
-            onSaved={(val) => {
-              setStorageType(val);
-              showSuccess("Jenis penyimpanan berhasil diperbarui.");
-            }}
-            onError={showError}
-          />
-
-          {/* SECTION: Add Access */}
-          <AccessManager onSuccess={showSuccess} onError={showError} />
-        </div>
+      {/* MAIN CARD: Add Access */}
+      <div className="glass-card p-6 sm:p-8 rounded-2xl border border-white/40 bg-white/70 backdrop-blur-xl shadow-sm">
+        <AccessManager onSuccess={showSuccess} onError={showError} />
       </div>
 
       <Modal
