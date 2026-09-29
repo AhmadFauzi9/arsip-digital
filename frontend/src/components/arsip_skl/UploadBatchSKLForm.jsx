@@ -211,6 +211,7 @@ export default function UploadBatchSKLForm({
             )}
             <button
               type="submit"
+              form={formId}
               className="bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-full px-6 py-2 text-sm font-bold shadow-[0_8px_20px_rgba(79,70,229,0.3)] hover:shadow-[0_12px_28px_rgba(79,70,229,0.4)] hover:-translate-y-0.5 transition-all cursor-pointer"
             >
               Upload
