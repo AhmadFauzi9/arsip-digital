@@ -57,7 +57,7 @@ export default function Sidebar() {
     const heightMap = {
       raport: 105,
       ijazah: 170,
-      skl: 140,
+      skl: 105,
       "induk siswa": 105,
       settings: settingsHeight,
     };
@@ -920,30 +920,16 @@ export default function Sidebar() {
               >
                 <li>
                   <Link
-                    href="/upload_skl"
-                    className={getSubmenuItemClass(isActive("/upload_skl"))}
-                    data-tooltip="Upload SKL"
-                  >
-                    <Icon
-                      src="/icons/upload-cloud.svg"
-                      className="icon"
-                      aria-hidden="true"
-                    />
-                    <span className="description">Upload SKL</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link
                     href="/arsip_skl"
                     className={getSubmenuItemClass(isActive("/arsip_skl"))}
-                    data-tooltip="List SKL"
+                    data-tooltip="Arsip SKL"
                   >
                     <Icon
                       src="/icons/list-check-2-white.svg"
                       className="icon"
                       aria-hidden="true"
                     />
-                    <span className="description">List SKL</span>
+                    <span className="description">Arsip SKL</span>
                   </Link>
                 </li>
                 <li>
@@ -1279,16 +1265,6 @@ export default function Sidebar() {
               {activeFlyout === "skl" && (
                 <div className="space-y-0.5">
                   <Link
-                    href="/upload_skl"
-                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
-                  >
-                    <Icon
-                      src="/icons/upload-cloud.svg"
-                      className="w-3.5 h-3.5 flex-shrink-0"
-                    />
-                    <span>Upload SKL</span>
-                  </Link>
-                  <Link
                     href="/arsip_skl"
                     className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-white/90 hover:bg-white/10 hover:text-white text-xs font-medium transition-all text-left w-full"
                   >
@@ -1296,7 +1272,7 @@ export default function Sidebar() {
                       src="/icons/list-check-2-white.svg"
                       className="w-3.5 h-3.5 flex-shrink-0"
                     />
-                    <span>List SKL</span>
+                    <span>Arsip SKL</span>
                   </Link>
                   <Link
                     href="/log_upload_skl"

@@ -233,8 +233,6 @@ func DownloadTemplateExcelIjazah(c *gin.Context) {
 		"kelas",
 		"tempat_lahir",
 		"tanggal_lahir",
-		"bulan_lahir",
-		"tahun_lahir",
 		"tahun_lulus",
 		"keterangan",
 	}
@@ -253,8 +251,8 @@ func DownloadTemplateExcelIjazah(c *gin.Context) {
 
 	// Dummy data contoh pengisian baris
 	dummyRows := [][]interface{}{
-		{"AHMAD FAUZI", "0051234567", "9A", "Jakarta", "15", "05", "2006", "2023-2024", "Lulus"},
-		{"SITI AMINAH", "0057654321", "9B", "Bandung", "20", "08", "2006", "2023-2024", "Lulus"},
+		{"AHMAD FAUZI", "0051234567", "9A", "Jakarta", "15/05/2006", "2023-2024", "Tidak ada tanggungan"},
+		{"SITI AMINAH", "0057654321", "9B", "Bandung", "20/08/2006", "2023-2024", "Tidak ada tanggungan"},
 	}
 
 	for rIdx, row := range dummyRows {
@@ -269,8 +267,7 @@ func DownloadTemplateExcelIjazah(c *gin.Context) {
 	f.SetColWidth(sheetName, "B", "B", 18)
 	f.SetColWidth(sheetName, "C", "C", 12)
 	f.SetColWidth(sheetName, "D", "D", 20)
-	f.SetColWidth(sheetName, "E", "G", 15)
-	f.SetColWidth(sheetName, "H", "I", 18)
+	f.SetColWidth(sheetName, "E", "G", 18)
 
 	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	c.Header("Content-Disposition", "attachment; filename=template_batch_ijazah.xlsx")

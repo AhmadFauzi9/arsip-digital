@@ -88,32 +88,34 @@ export default function ToolbarTrashActions({
   };
 
   return (
-    <div className="container-filters">
-      <div className="toolbar-actions">
-        <button
-          id="restoreSelectedBtn"
-          onClick={() => handleConfirmAndDo("restore")}
-          title="Restore Selected"
-        >
-          <Icon
-            src="/icons/undo-green.svg"
-            alt="Restore"
-            className="toolbar-button restore-icon"
-          />
-        </button>
+    <div className="flex items-center gap-1.5 p-1 px-2 bg-gradient-to-tr from-violet-600 to-indigo-500 border border-slate-200/80 rounded-xl shadow-sm flex-shrink-0">
+      <button
+        id="restoreSelectedBtn"
+        type="button"
+        onClick={() => handleConfirmAndDo("restore")}
+        title="Restore Selected"
+        className="p-1 rounded-lg text-slate-100 hover:text-emerald-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
+      >
+        <Icon
+          src="/icons/undo-green.svg"
+          alt="Restore"
+          className="w-5 h-5"
+        />
+      </button>
 
-        <button
-          id="deletePermanentBtn"
-          onClick={() => handleConfirmAndDo("delete")}
-          title="Permanen Delete Selected"
-        >
-          <Icon
-            src="/icons/trash-list.svg"
-            alt="Delete Permanent"
-            className="toolbar-button delete-all-icon"
-          />
-        </button>
-      </div>
+      <button
+        id="deletePermanentBtn"
+        type="button"
+        onClick={() => handleConfirmAndDo("delete")}
+        title="Permanen Delete Selected"
+        className="p-1 rounded-lg text-slate-100 hover:text-rose-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200/60 transition-all duration-150 active:scale-95 flex items-center justify-center cursor-pointer"
+      >
+        <Icon
+          src="/icons/trash-list.svg"
+          alt="Delete Permanent"
+          className="w-5 h-5"
+        />
+      </button>
     </div>
   );
 }

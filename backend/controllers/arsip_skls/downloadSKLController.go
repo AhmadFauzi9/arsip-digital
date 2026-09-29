@@ -22,6 +22,7 @@ import (
 // DownloadTemplateExcelSKL menghasilkan file template excel untuk upload batch SKL
 func DownloadTemplateExcelSKL(c *gin.Context) {
 	f := excelize.NewFile()
+	defer f.Close()
 	sheetName := "Template SKL"
 	f.SetSheetName("Sheet1", sheetName)
 
@@ -32,8 +33,6 @@ func DownloadTemplateExcelSKL(c *gin.Context) {
 		"kelas",
 		"tempat_lahir",
 		"tanggal_lahir",
-		"bulan_lahir",
-		"tahun_lahir",
 		"tahun_lulus",
 		"keterangan",
 	}
@@ -66,8 +65,8 @@ func DownloadTemplateExcelSKL(c *gin.Context) {
 
 	// Baris Dummy Data Contoh
 	dummyData := [][]interface{}{
-		{"Ahmad Fauzi", "0012345678", "9A", "Jakarta", "15", "08", "2008", "2023/2024", "LULUS"},
-		{"Siti Aminah", "0087654321", "9B", "Bandung", "22", "11", "2008", "2023/2024", "LULUS"},
+		{"Ahmad Fauzi", "0012345678", "9A", "Jakarta", "15/08/2008", "2023/2024", "Tidak ada tanggungan"},
+		{"Siti Aminah", "0087654321", "9B", "Bandung", "22/11/2008", "2023/2024", "Tidak ada tanggungan"},
 	}
 
 	for rowIdx, row := range dummyData {

@@ -738,129 +738,138 @@ export default function LogPerubahanIjazahPage() {
 
   // === RENDER (Dipertahankan) ===
   return (
-    <div className="arsip-ijazah-body">
-      <div className="container">
-        <div className="card-header">
-          <Icon
-            src="/icons/event-date-&-time.svg"
-            alt="Log Icon"
-            className="icon-title"
-          />
-          <div className="title">
-            <h1>Riwayat Ijazah</h1>
+    <div className="w-full space-y-6">
+      {/* HEADER */}
+      <div className="glass-card bg-white/85 backdrop-blur-xl rounded-2xl p-4 sm:px-6 sm:py-4 shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-white/60 flex flex-wrap justify-between items-center gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20 flex-shrink-0">
+            <Icon
+              src="/icons/event-date-&-time.svg"
+              alt="Riwayat"
+              className="w-5 h-5 text-white"
+            />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-slate-800">Riwayat Ijazah</h1>
             <Breadcrumb />
           </div>
-          <div className="title">
-            <div className="container-search">
-              <input
-                type="text"
-                placeholder="Cari..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+        </div>
+        <div className="w-full sm:w-auto flex-1 max-w-sm sm:max-w-xs">
+          <input
+            type="text"
+            id="searchInput"
+            className="w-full box-border px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all shadow-sm"
+            placeholder="Cari..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {/* MAIN CARD: FILTER TOOLBAR & TABEL */}
+      <div className="glass-card bg-white/90 backdrop-blur-xl rounded-2xl p-5 md:p-6 border border-white/60 shadow-sm">
+        {/* BARIS FILTER & AKSI */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 w-full mb-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* ItemsPerPageSelector */}
+            <ItemsPerPageSelector
+              itemsPerPage={itemsPerPage}
+              totalFilteredItems={filtered.length}
+              onItemsPerPageChange={handleItemsPerPageChange}
+            />
+
+            {/* FilterLog */}
+            <FilterLog
+              data={logData}
+              filter={{
+                nisn: filterNISN,
+                updatedBy: filterUpdatedBy,
+                tahun: filterTahun,
+                bulan: filterBulan,
+                tanggal: filterTanggal,
+                alasan: "",
+                sortBy: sortBy,
+              }}
+              onFilterChange={(key, value) => {
+                if (key === "nisn") setFilterNISN(value);
+                if (key === "updatedBy") setFilterUpdatedBy(value);
+                if (key === "tahun") setFilterTahun(value);
+                if (key === "bulan") setFilterBulan(value);
+                if (key === "tanggal") setFilterTanggal(value);
+                if (key === "sortBy") setSortBy(value);
+              }}
+            />
+          </div>
+
+          {/* ToolbarLogActions */}
+          <ToolbarLogActions
+            selectedItems={selectedItemsArray}
+            deleteEndpoint="/log_perubahan_ijazah/delete/batch"
+            onExport={handleExport}
+            onClearSelection={() => setSelectedIds(new Set())}
+            onActionSuccess={onActionSuccess}
+            openModal={safeOpenModal}
+          />
+        </div>
+
+        {/* === TABLE === */}
+        <div className="container-table">
+          <div className="container-ijazah-table">
+            <table className="ijazah-table">
+              <thead>
+                <tr>
+                  <th rowSpan={2}>
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      onChange={(e) => toggleSelectAll(e.target.checked)}
+                    />
+                  </th>
+                  <th rowSpan={2}>No</th>
+                  <th colSpan={2}>NAMA SISWA</th>
+                  <th colSpan={2}>NISN</th>
+                  <th colSpan={2}>TTL</th>
+                  <th colSpan={2}>KELAS</th>
+                  <th colSpan={2}>TAHUN LULUS</th>
+                  <th colSpan={2}>KETERANGAN</th>
+                  <th colSpan={2}>NOMOR IJAZAH</th>
+                  <th colSpan={2}>NOMOR KEPUTUSAN</th>
+                  <th rowSpan={2}>UPDATER</th>
+                  <th rowSpan={2}>Waktu Perubahan</th>
+                  <th rowSpan={2}>AKSI</th>
+                </tr>
+                <tr>
+                  <th>Sebelum</th>
+                  <th>Sesudah</th>
+                  <th>Sebelum</th>
+                  <th>Sesudah</th>
+                  <th>Sebelum</th>
+                  <th>Sesudah</th>
+                  <th>Sebelum</th>
+                  <th>Sesudah</th>
+                  <th>Sebelum</th>
+                  <th>Sesudah</th>
+                  <th>Sebelum</th>
+                  <th>Sesudah</th>
+                  <th>Sebelum</th>
+                  <th>Sesudah</th>
+                  <th>Sebelum</th>
+                  <th>Sesudah</th>
+                </tr>
+              </thead>
+              <tbody>{renderRows()}</tbody>
+            </table>
           </div>
         </div>
 
-        <div className="card">
-          <div className="container-table">
-            <div className="filters">
-              {/* ItemsPerPageSelector */}
-              <ItemsPerPageSelector
-                itemsPerPage={itemsPerPage}
-                totalFilteredItems={filtered.length}
-                onItemsPerPageChange={handleItemsPerPageChange}
-              />
-
-              {/* FilterLog */}
-              <FilterLog
-                data={logData}
-                filter={{
-                  nisn: filterNISN,
-                  updatedBy: filterUpdatedBy,
-                  tahun: filterTahun,
-                  bulan: filterBulan,
-                  tanggal: filterTanggal,
-                  alasan: "",
-                  sortBy: sortBy,
-                }}
-                onFilterChange={(key, value) => {
-                  if (key === "nisn") setFilterNISN(value);
-                  if (key === "updatedBy") setFilterUpdatedBy(value);
-                  if (key === "tahun") setFilterTahun(value);
-                  if (key === "bulan") setFilterBulan(value);
-                  if (key === "tanggal") setFilterTanggal(value);
-                  if (key === "sortBy") setSortBy(value);
-                }}
-              />
-
-              {/* ToolbarLogActions */}
-              <ToolbarLogActions
-                selectedItems={selectedItemsArray}
-                deleteEndpoint="/log_perubahan_ijazah/delete/batch"
-                onExport={handleExport}
-                onClearSelection={() => setSelectedIds(new Set())}
-                onActionSuccess={onActionSuccess}
-                openModal={safeOpenModal}
-              />
-            </div>
-
-            {/* === TABLE === */}
-            <div className="container-ijazah-table">
-              <table className="ijazah-table">
-                <thead>
-                  <tr>
-                    <th rowSpan={2}>
-                      <input
-                        ref={selectAllRef}
-                        type="checkbox"
-                        onChange={(e) => toggleSelectAll(e.target.checked)}
-                      />
-                    </th>
-                    <th rowSpan={2}>No</th>
-                    <th colSpan={2}>NAMA SISWA</th>
-                    <th colSpan={2}>NISN</th>
-                    <th colSpan={2}>TTL</th>
-                    <th colSpan={2}>KELAS</th>
-                    <th colSpan={2}>TAHUN LULUS</th>
-                    <th colSpan={2}>KETERANGAN</th>
-                    <th colSpan={2}>NOMOR IJAZAH</th>
-                    <th colSpan={2}>NOMOR KEPUTUSAN</th>
-                    <th rowSpan={2}>UPDATER</th>
-                    <th rowSpan={2}>Waktu Perubahan</th>
-                    <th rowSpan={2}>AKSI</th>
-                  </tr>
-                  <tr>
-                    <th>Sebelum</th>
-                    <th>Sesudah</th>
-                    <th>Sebelum</th>
-                    <th>Sesudah</th>
-                    <th>Sebelum</th>
-                    <th>Sesudah</th>
-                    <th>Sebelum</th>
-                    <th>Sesudah</th>
-                    <th>Sebelum</th>
-                    <th>Sesudah</th>
-                    <th>Sebelum</th>
-                    <th>Sesudah</th>
-                    <th>Sebelum</th>
-                    <th>Sesudah</th>
-                    <th>Sebelum</th>
-                    <th>Sesudah</th>
-                  </tr>
-                </thead>
-                <tbody>{renderRows()}</tbody>
-              </table>
-            </div>
-
-            {/* Pagination */}
-            <Pagination
-              totalItems={totalItems}
-              itemsPerPage={itemsPerPageToUse}
-              currentPage={currentPage}
-              onPageChange={handlePageChange}
-            />
-          </div>
+        {/* Pagination */}
+        <div className="mt-4 flex justify-center sm:justify-start">
+          <Pagination
+            totalItems={totalItems}
+            itemsPerPage={itemsPerPageToUse}
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+          />
         </div>
       </div>
 
