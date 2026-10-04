@@ -632,9 +632,10 @@ export default function LogPerubahanIjazahPage() {
           } hover:bg-violet-50/40`}
         >
           {/* 1. Checkbox */}
-          {/* 1. Checkbox */}
           <td
-            className="w-[44px] min-w-[44px] max-w-[44px] sticky left-0 z-10 text-center px-2 py-1 border-b border-r border-slate-200 bg-white group-hover:bg-[#f5f3ff] transition-colors"
+            className={`w-[38px] min-w-[38px] max-w-[38px] text-center px-1.5 py-1 border-b border-r border-slate-200 ${
+              idx % 2 === 0 ? "bg-white" : "bg-slate-50"
+            } group-hover:bg-[#f5f3ff] transition-colors`}
           >
             <input
               type="checkbox"
@@ -652,15 +653,17 @@ export default function LogPerubahanIjazahPage() {
 
           {/* 2. No */}
           <td
-            className="w-[48px] min-w-[48px] max-w-[48px] sticky left-[44px] z-10 text-center px-2 py-1 border-b border-r border-slate-200 bg-white group-hover:bg-[#f5f3ff] text-xs text-slate-600 font-medium transition-colors"
+            className={`w-[42px] min-w-[42px] max-w-[42px] text-center px-1.5 py-1 border-b border-r border-slate-200 ${
+              idx % 2 === 0 ? "bg-white" : "bg-slate-50"
+            } group-hover:bg-[#f5f3ff] text-xs text-slate-600 font-medium transition-colors`}
           >
             {startIndex + idx + 1}
           </td>
 
           {/* 3. NAMA SEBELUM */}
           <td
-            className={`px-2 py-1 border-b border-r border-slate-100 text-xs min-w-[125px] w-[125px] max-w-[150px] ${
-              !isNamaDifferent ? "text-center" : ""
+            className={`px-1.5 py-1 border-b border-r border-slate-100 text-start text-xs min-w-[185px] w-[185px] max-w-[200px] ${
+              !isNamaDifferent ? "text-st" : ""
             }`}
           >
             {renderDiffValue(
@@ -671,8 +674,8 @@ export default function LogPerubahanIjazahPage() {
           </td>
           {/* 4. NAMA SESUDAH */}
           <td
-            className={`px-2 py-1 border-b border-r-2 border-slate-200/80 text-xs min-w-[125px] w-[125px] max-w-[150px] ${
-              !isNamaDifferent ? "text-center" : ""
+            className={`px-1.5 py-1 border-b border-r-2 border-slate-200/80 text-start text-xs min-w-[185px] w-[185px] max-w-[200px] ${
+              !isNamaDifferent ? "text-start" : ""
             }`}
           >
             {renderDiffValue(
@@ -684,7 +687,7 @@ export default function LogPerubahanIjazahPage() {
 
           {/* 5. NISN SEBELUM */}
           <td
-            className={`px-2 py-1 border-b border-r border-slate-100 text-xs min-w-[95px] w-[95px] ${
+            className={`px-1.5 py-1 border-b border-r border-slate-100 text-xs min-w-[80px] w-[80px] ${
               !isNisnDifferent ? "text-center" : ""
             }`}
           >
@@ -696,7 +699,7 @@ export default function LogPerubahanIjazahPage() {
           </td>
           {/* 6. NISN SESUDAH */}
           <td
-            className={`px-2 py-1 border-b border-r-2 border-slate-200/80 text-xs min-w-[95px] w-[95px] ${
+            className={`px-1.5 py-1 border-b border-r-2 border-slate-200/80 text-xs min-w-[80px] w-[80px] ${
               !isNisnDifferent ? "text-center" : ""
             }`}
           >
@@ -709,8 +712,8 @@ export default function LogPerubahanIjazahPage() {
 
           {/* 7. TTL SEBELUM */}
           <td
-            className={`px-2 py-1 border-b border-r border-slate-100 text-xs min-w-[120px] w-[120px] ${
-              !isTtlDifferent ? "text-center" : ""
+            className={`px-1.5 py-1 border-b border-r border-slate-100 text-start text-xs min-w-[200px] w-[200px] max-w-[200px] ${
+              !isTtlDifferent ? "text-start" : ""
             }`}
           >
             {renderDiffValue(
@@ -726,8 +729,8 @@ export default function LogPerubahanIjazahPage() {
           </td>
           {/* 8. TTL SESUDAH */}
           <td
-            className={`px-2 py-1 border-b border-r-2 border-slate-200/80 text-xs min-w-[120px] w-[120px] ${
-              !isTtlDifferent ? "text-center" : ""
+            className={`px-1.5 py-1 border-b border-r-2 border-slate-200/80 text-start text-xs min-w-[200px] w-[200px] max-w-[200px] ${
+              !isTtlDifferent ? "text-start" : ""
             }`}
           >
             {renderDiffValue(
@@ -744,7 +747,7 @@ export default function LogPerubahanIjazahPage() {
 
           {/* 9. KELAS SEBELUM */}
           <td
-            className={`px-2 py-1 border-b border-r border-slate-100 text-xs min-w-[65px] w-[65px] ${
+            className={`px-1 py-1 border-b border-r border-slate-100 text-center text-xs min-w-[85px] w-[85px] ${
               !isKelasDifferent ? "text-center" : ""
             }`}
           >
@@ -756,7 +759,7 @@ export default function LogPerubahanIjazahPage() {
           </td>
           {/* 10. KELAS SESUDAH */}
           <td
-            className={`px-2 py-1 border-b border-r-2 border-slate-200/80 text-xs min-w-[65px] w-[65px] ${
+            className={`px-1 py-1 border-b border-r-2 border-slate-200/80 text-center text-xs min-w-[85px] w-[85px] ${
               !isKelasDifferent ? "text-center" : ""
             }`}
           >
@@ -768,7 +771,7 @@ export default function LogPerubahanIjazahPage() {
           </td>
 
           {/* 11. TAHUN LULUS SEBELUM */}
-          <td className="px-2 py-1 border-b border-r border-slate-100 text-xs text-center min-w-[85px] w-[85px]">
+          <td className="px-1 py-1 border-b border-r border-slate-100 text-xs text-center min-w-[95px] w-[95px]">
             {renderDiffValue(
               getCellValue(tahunSblm, tahunSsdh, true),
               isTahunDifferent,
@@ -776,7 +779,7 @@ export default function LogPerubahanIjazahPage() {
             )}
           </td>
           {/* 12. TAHUN LULUS SESUDAH */}
-          <td className="px-2 py-1 border-b border-r-2 border-slate-200/80 text-xs text-center min-w-[85px] w-[85px]">
+          <td className="px-1 py-1 border-b border-r-2 border-slate-200/80 text-xs text-center min-w-[95px] w-[95px]">
             {renderDiffValue(
               getCellValue(tahunSblm, tahunSsdh, false),
               isTahunDifferent,
@@ -785,7 +788,7 @@ export default function LogPerubahanIjazahPage() {
           </td>
 
           {/* 13. KETERANGAN SEBELUM */}
-          <td className="px-2 py-1 border-b border-r border-slate-100 text-xs min-w-[120px] w-[120px] max-w-[160px]">
+          <td className="px-1.5 py-1 border-b border-r border-slate-100 text-xs min-w-[200px] w-[200px] max-w-[200px]">
             <div
               className={`scrollbar-ket ${!isKetDifferent ? "text-center" : ""}`}
             >
@@ -797,7 +800,7 @@ export default function LogPerubahanIjazahPage() {
             </div>
           </td>
           {/* 14. KETERANGAN SESUDAH */}
-          <td className="px-2 py-1 border-b border-r-2 border-slate-200/80 text-xs min-w-[120px] w-[120px] max-w-[160px]">
+          <td className="px-1.5 py-1 border-b border-r-2 border-slate-200/80 text-xs min-w-[200px] w-[200px] max-w-[200px]">
             <div
               className={`scrollbar-ket ${!isKetDifferent ? "text-center" : ""}`}
             >
@@ -811,7 +814,7 @@ export default function LogPerubahanIjazahPage() {
 
           {/* 15. NO IJAZAH SEBELUM */}
           <td
-            className={`px-2 py-1 border-b border-r border-slate-100 text-xs min-w-[110px] w-[110px] ${
+            className={`px-1.5 py-1 border-b border-r border-slate-100 text-xs min-w-[200px] w-[200px] ${
               !isNoIjazahDifferent ? "text-center" : ""
             }`}
           >
@@ -823,7 +826,7 @@ export default function LogPerubahanIjazahPage() {
           </td>
           {/* 16. NO IJAZAH SESUDAH */}
           <td
-            className={`px-2 py-1 border-b border-r-2 border-slate-200/80 text-xs min-w-[110px] w-[110px] ${
+            className={`px-1.5 py-1 border-b border-r-2 border-slate-200/80 text-xs min-w-[200px] w-[200px] ${
               !isNoIjazahDifferent ? "text-center" : ""
             }`}
           >
@@ -836,7 +839,7 @@ export default function LogPerubahanIjazahPage() {
 
           {/* 17. NO KEPUTUSAN SEBELUM */}
           <td
-            className={`px-2 py-1 border-b border-r border-slate-100 text-xs min-w-[110px] w-[110px] ${
+            className={`px-1.5 py-1 border-b border-r border-slate-100 text-xs min-w-[200px] w-[200px] ${
               !isNoKeputusanDifferent ? "text-center" : ""
             }`}
           >
@@ -848,7 +851,7 @@ export default function LogPerubahanIjazahPage() {
           </td>
           {/* 18. NO KEPUTUSAN SESUDAH */}
           <td
-            className={`px-2 py-1 border-b border-r-2 border-slate-200/80 text-xs min-w-[110px] w-[110px] ${
+            className={`px-1.5 py-1 border-b border-r-2 border-slate-200/80 text-xs min-w-[200px] w-[200px] ${
               !isNoKeputusanDifferent ? "text-center" : ""
             }`}
           >
@@ -860,16 +863,18 @@ export default function LogPerubahanIjazahPage() {
           </td>
 
           {/* 19. DIPERBARUI OLEH (ID) */}
-          <td className="px-2 py-1 border-b border-r border-slate-100 text-xs text-slate-600 text-center whitespace-nowrap min-w-[75px] w-[75px]">
+          <td className="px-1 py-1 border-b border-r border-slate-100 text-xs text-slate-600 text-center whitespace-nowrap min-w-[62px] w-[62px]">
             {safeGet(item, "UpdatedBy") === 1 ? "admin" : "-" || "-"}
           </td>
           {/* 20. TGL/WAKTU PERUBAHAN */}
-          <td className="px-2 py-1 border-b border-r border-slate-100 text-xs text-slate-600 text-center whitespace-nowrap min-w-[130px] w-[130px]">
+          <td className="px-1.5 py-1 border-b border-r border-slate-100 text-xs text-slate-600 text-center whitespace-nowrap min-w-[125px] w-[125px]">
             {formatDateTime(item.UpdatedAt || item.CreatedAt)}
           </td>
           {/* 21. AKSI (Tombol Single Delete) */}
           <td
-            className="w-[60px] min-w-[60px] sticky right-0 z-10 text-center px-2 py-1 border-b border-slate-200 bg-white group-hover:bg-[#f5f3ff] shadow-[-4px_0_12px_rgba(0,0,0,0.05)] transition-colors"
+            className={`w-[48px] min-w-[48px] text-center px-1 py-1 border-b border-slate-200 ${
+              idx % 2 === 0 ? "bg-white" : "bg-slate-50"
+            } group-hover:bg-[#f5f3ff] transition-colors`}
           >
             <button
               className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-100 transition-all duration-150 active:scale-95 inline-flex items-center justify-center cursor-pointer"
@@ -966,13 +971,13 @@ export default function LogPerubahanIjazahPage() {
 
         {/* === TABLE === */}
         <div className="container-table">
-          <div className="container-ijazah-table">
-            <table className="ijazah-table">
+          <div className="container-ijazah-table bg-white">
+            <table className="ijazah-table w-full border-separate border-spacing-0">
               <thead>
                 <tr className="bg-[#ede9fe] border-b border-indigo-200/60">
                   <th
                     rowSpan={2}
-                    className="w-[44px] min-w-[44px] max-w-[44px] sticky left-0 z-20 bg-[#ede9fe] text-center border-r border-b border-indigo-200/60 px-2 py-1"
+                    className="w-[38px] min-w-[38px] max-w-[38px] bg-[#ede9fe] text-center border-r border-b border-indigo-200/60 px-1.5 py-1"
                   >
                     <input
                       ref={selectAllRef}
@@ -983,124 +988,124 @@ export default function LogPerubahanIjazahPage() {
                   </th>
                   <th
                     rowSpan={2}
-                    className="w-[48px] min-w-[48px] max-w-[48px] sticky left-[44px] z-20 bg-[#ede9fe] text-center border-r border-b border-indigo-200/60 text-[11px] font-bold text-indigo-950 uppercase tracking-wider px-2 py-1"
+                    className="w-[42px] min-w-[42px] max-w-[42px] bg-[#ede9fe] text-center border-r border-b border-indigo-200/60 text-[11px] font-bold text-indigo-950 uppercase tracking-wider px-1.5 py-1"
                   >
                     No
                   </th>
                   <th
                     colSpan={2}
-                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-2 py-1 whitespace-nowrap"
+                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-1.5 py-1 whitespace-nowrap"
                   >
                     NAMA SISWA
                   </th>
                   <th
                     colSpan={2}
-                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-2 py-1 whitespace-nowrap"
+                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-1.5 py-1 whitespace-nowrap"
                   >
                     NISN
                   </th>
                   <th
                     colSpan={2}
-                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-2 py-1 whitespace-nowrap"
+                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-1.5 py-1 whitespace-nowrap"
                   >
                     TTL
                   </th>
                   <th
                     colSpan={2}
-                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-2 py-1 whitespace-nowrap"
+                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-1 py-1 whitespace-nowrap"
                   >
                     KELAS
                   </th>
                   <th
                     colSpan={2}
-                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-2 py-1 whitespace-nowrap"
+                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-1 py-1 whitespace-nowrap"
                   >
                     TAHUN LULUS
                   </th>
                   <th
                     colSpan={2}
-                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-2 py-1 whitespace-nowrap"
+                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-1.5 py-1 whitespace-nowrap"
                   >
                     KETERANGAN
                   </th>
                   <th
                     colSpan={2}
-                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-2 py-1 whitespace-nowrap"
+                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-1.5 py-1 whitespace-nowrap"
                   >
                     NOMOR IJAZAH
                   </th>
                   <th
                     colSpan={2}
-                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-2 py-1 whitespace-nowrap"
+                    className="text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r-2 border-b border-indigo-200/80 px-1.5 py-1 whitespace-nowrap"
                   >
                     NOMOR KEPUTUSAN
                   </th>
                   <th
                     rowSpan={2}
-                    className="min-w-[75px] text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r border-b border-indigo-200/60 px-2 py-1 whitespace-nowrap"
+                    className="min-w-[62px] w-[62px] text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r border-b border-indigo-200/60 px-1 py-1 whitespace-nowrap"
                   >
                     UPDATER
                   </th>
                   <th
                     rowSpan={2}
-                    className="min-w-[130px] text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r border-b border-indigo-200/60 px-2 py-1 whitespace-nowrap"
+                    className="min-w-[125px] w-[125px] text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-r border-b border-indigo-200/60 px-1.5 py-1 whitespace-nowrap"
                   >
                     Waktu Perubahan
                   </th>
                   <th
                     rowSpan={2}
-                    className="w-[60px] min-w-[60px] sticky right-0 z-20 bg-[#ede9fe] text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 shadow-[-4px_0_12px_rgba(0,0,0,0.05)] border-b border-indigo-200/60 px-2 py-1 whitespace-nowrap"
+                    className="w-[48px] min-w-[48px] bg-[#ede9fe] text-center text-xs uppercase font-semibold tracking-wider text-indigo-900/80 border-b border-indigo-200/60 px-1 py-1 whitespace-nowrap"
                   >
                     AKSI
                   </th>
                 </tr>
                 <tr className="bg-[#ede9fe] border-b border-indigo-200/60">
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[125px] w-[125px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[105px] w-[105px] py-1 px-1.5">
                     Sebelum
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[125px] w-[125px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[105px] w-[105px] py-1 px-1.5">
                     Sesudah
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[95px] w-[95px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[80px] w-[80px] py-1 px-1.5">
                     Sebelum
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[95px] w-[95px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[80px] w-[80px] py-1 px-1.5">
                     Sesudah
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[120px] w-[120px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[200px] w-[200px] py-1 px-1.5">
                     Sebelum
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[120px] w-[120px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[200px] w-[200px] py-1 px-1.5">
                     Sesudah
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[65px] w-[65px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[85px] w-[85px] py-1 px-1">
                     Sebelum
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[65px] w-[65px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[85px] w-[85px] py-1 px-1">
                     Sesudah
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[85px] w-[85px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[95px] w-[95px] py-1 px-1">
                     Sebelum
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[85px] w-[85px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[95px] w-[95px] py-1 px-1">
                     Sesudah
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[120px] w-[120px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[200px] w-[200px] py-1 px-1.5">
                     Sebelum
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[120px] w-[120px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[200px] w-[200px] py-1 px-1.5">
                     Sesudah
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[110px] w-[110px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[200px] w-[200px] py-1 px-1.5">
                     Sebelum
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[110px] w-[110px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[200px] w-[200px] py-1 px-1.5">
                     Sesudah
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[110px] w-[110px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r border-indigo-200/60 border-b min-w-[200px] w-[200px] py-1 px-1.5">
                     Sebelum
                   </th>
-                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[110px] w-[110px] py-1 px-2">
+                  <th className="text-center text-[11px] font-medium text-indigo-700/80 border-r-2 border-indigo-200/80 border-b min-w-[200px] w-[200px] py-1 px-1.5">
                     Sesudah
                   </th>
                 </tr>
